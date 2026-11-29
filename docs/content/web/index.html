@@ -1401,6 +1401,17 @@ html body #contactOverlay .contact-admin-card .notifications-footer .btn:disable
 }
 </style>
 
+<style id="jgs-workspace-dropdown-parity-v2">
+/* Account dropdown and every select use the My Uploads workspace palette: panel fill, border, avatar ring, highlight and select fill. */
+html body #menuWrap #dropdown.dropdown{background:rgba(13,15,34,.91)!important;background-image:none!important;border:1px solid #292b43!important;border-radius:20px!important;box-shadow:0 22px 50px rgba(0,0,0,.45)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+html body #menuWrap #dropdown.dropdown .dd-top{border-bottom-color:#292b43!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible,html body #menuWrap #dropdown.dropdown #topBell.dd-item:hover,html body #menuWrap #dropdown.dropdown #topBell.dd-item:focus-visible{background:linear-gradient(110deg,rgba(139,92,246,.18),rgba(37,99,235,.10))!important;border-color:rgba(167,139,250,.34)!important;color:#f7f7ff!important}
+html body #menuWrap #dropdown.dropdown #ddAvatar{background:linear-gradient(135deg,#7c3aed,#2563eb)!important;border-color:#8b5cf6!important;box-shadow:0 0 0 5px rgba(139,92,246,.14),0 12px 32px rgba(0,0,0,.28)!important}
+html body .profile #avatar,html body .profile .avatar{background:linear-gradient(135deg,#7c3aed,#2563eb)!important;border-color:#8b5cf6!important}
+html body select{background:#0b0e20!important;border:1px solid #30324d!important;border-radius:10px!important;color:#f7f7ff!important;outline:none!important}
+html body select:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.14)!important}
+html body select option{background:#111426!important;color:#f7f7ff!important}
+</style>
 </head>
 <body class="jgs-app-page">
 
@@ -1485,7 +1496,6 @@ function body(g){
   +'<div class="by">by <a href="'+author+'">'+au+'</a></div>'
   +'<div class="stats"><span><i class="fa-solid fa-download" aria-hidden="true"></i> '+downloads+' downloads</span><span><i class="fa-solid fa-tag" aria-hidden="true"></i> v'+version+'</span><span><i class="fa-solid fa-hard-drive" aria-hidden="true"></i> '+fsize(g.file_size)+'</span></div>'
   +'<div class="actions"><button class="btn primary" id="dlBtn" data-id="'+esc(g.id)+'" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> Download</button>'
-  +'<button class=\"btn share-app-btn\" id=\"shareApp\" type=\"button\" aria-label=\"Share app\"><i class=\"fa-solid fa-share-nodes\" aria-hidden=\"true\"></i> Share</button>'
   +(safeSrc?'<a class="btn source-btn" href="'+safeSrc+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-code" aria-hidden="true"></i> Source</a>':'')
   +'<a class="btn" href="'+author+'"><i class="fa-solid fa-user-group" aria-hidden="true"></i> More by author</a>'
   +'</div></div></section>';
@@ -1571,7 +1581,6 @@ async function load(){
   activateAppTab(__jgsTab);
   var dl=$('dlBtn');
   if(dl)dl.onclick=function(){window.open(API+'/api/store/download?id='+encodeURIComponent(this.dataset.id),'_blank')};
-  var sa=$('shareApp');if(sa)sa.onclick=async function(){var u=location.href;try{if(navigator.share){await navigator.share({title:g.title||'App',url:u})}else{await navigator.clipboard.writeText(u);var o=sa.innerHTML;sa.innerHTML='<i class="fa-solid fa-check" aria-hidden="true"></i> Link copied';setTimeout(function(){sa.innerHTML=o},1600)}}catch(e){}};
   renderMore(g);
  }
 
@@ -4232,7 +4241,6 @@ html body header.topline .top-actions .btn.upload i,html body #topUpload i{color
 html body .app-hero .actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
 html body .app-hero .actions .source-btn{order:2!important}
 html body .app-hero .actions .btn.primary{order:1!important}
-html body .app-hero .actions .share-app-btn{order:1!important;display:inline-flex!important}
 html body .app-hero .actions a:not(.source-btn){order:3!important}
 html body .app-hero .actions .btn{transform:none!important;transition:none!important;animation:none!important}
 html body .btn-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
@@ -4736,7 +4744,7 @@ html body.jgs-panel-expanded main.page .layout>.side .nav-btn .nav-ico i::before
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090b1b">
-<title>Public profile</title>
+<title>Public Profile · Joystick Go Store</title>
 <script id="jgs-image-fallbacks">
 (function(){
 var LOGO='https://raw.githubusercontent.com/NYC0DEV/Joystick_Go_Store/main/docs/content/logo.png';
@@ -5970,24 +5978,50 @@ html body #contactOverlay .contact-admin-card .notifications-footer .btn:disable
 }
 </style>
 
-<style id="jgs-public-profile-filter-v3">
-/* Only the index's filter buttons (All Apps / Games / Emulators / Tools); the rest of the profile is untouched. */
-html body .pf-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 2px 16px}
-html body .pf-btn{display:inline-flex;align-items:center;gap:10px;min-height:42px;padding:10px 14px;border:1px solid transparent;border-radius:11px;background:transparent;color:#b7bad2;font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:13px;font-weight:700;line-height:1;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation;transition:none}
-html body .pf-btn:hover{background:#ffffff0a;color:#fff}
-html body .pf-btn .pf-ico{display:inline-grid;place-items:center;width:19px;font-size:18px;color:#aeb3ca}
-html body .pf-btn:hover .pf-ico,html body .pf-btn.active .pf-ico{color:#fff}
-html body .pf-btn.active,html body .pf-btn.active:hover{background:rgba(124,58,237,.13);border-color:rgba(167,139,250,.34);color:#f7f5ff}
-html body #apps>.empty{grid-column:1/-1}
-@media(max-width:800px){html body .pf-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}html body .pf-btn{width:100%;padding:10px;font-size:11px;min-height:46px}html body .pf-btn .pf-ico{font-size:18px}}
+<style id="jgs-workspace-dropdown-parity-v2">
+/* Account dropdown and every select use the My Uploads workspace palette: panel fill, border, avatar ring, highlight and select fill. */
+html body #menuWrap #dropdown.dropdown{background:rgba(13,15,34,.91)!important;background-image:none!important;border:1px solid #292b43!important;border-radius:20px!important;box-shadow:0 22px 50px rgba(0,0,0,.45)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+html body #menuWrap #dropdown.dropdown .dd-top{border-bottom-color:#292b43!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible,html body #menuWrap #dropdown.dropdown #topBell.dd-item:hover,html body #menuWrap #dropdown.dropdown #topBell.dd-item:focus-visible{background:linear-gradient(110deg,rgba(139,92,246,.18),rgba(37,99,235,.10))!important;border-color:rgba(167,139,250,.34)!important;color:#f7f7ff!important}
+html body #menuWrap #dropdown.dropdown #ddAvatar{background:linear-gradient(135deg,#7c3aed,#2563eb)!important;border-color:#8b5cf6!important;box-shadow:0 0 0 5px rgba(139,92,246,.14),0 12px 32px rgba(0,0,0,.28)!important}
+html body select{background:#0b0e20!important;border:1px solid #30324d!important;border-radius:10px!important;color:#f7f7ff!important;outline:none!important}
+html body select:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.14)!important}
+html body select option{background:#111426!important;color:#f7f7ff!important}
 </style>
-<style id="jgs-public-profile-share-actions">
-/* Share sits in an action row exactly like the app page's Download / More by author row, on PC and mobile. */
-html body .pshare-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px;margin-top:15px!important;padding:0}
-html body .profile .pshare-row #shareMobile.btn{position:static!important;top:auto!important;right:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:auto!important;height:40px!important;min-height:40px!important;padding:0 14px!important;border:1px solid #393b56!important;border-radius:10px!important;background:rgba(255,255,255,.04)!important;background-image:none!important;color:#e2e4f6!important;font-family:Inter,"Segoe UI",system-ui,sans-serif!important;font-size:12px!important;font-weight:700!important;line-height:normal!important;letter-spacing:normal!important;box-shadow:none!important;transform:none!important;transition:none!important}
-html body .profile .pshare-row #shareMobile.btn i{display:inline-block!important;font-size:12px!important;margin:0!important;color:inherit!important}
-html body .profile .pshare-row #shareMobile.btn span{display:inline!important}
-html body .profile .pshare-row #shareMobile.btn:hover{background:#242842!important;border-color:#626286!important;color:#f7f7ff!important}
+<style id="jgs-public-profile-filter-card-v2">
+/* Public profile = the old profile, plus only the index's filter, box and card around the apps. */
+html body [data-profile-panel][hidden]{display:none!important}
+/* the index's .layout rule is !important and outranks the generic [hidden] rule, so the apps layout needs an ID-scoped hide */
+html body #profileAppsLayout[hidden]{display:none!important}
+/* filter: same buttons as the index */
+html body #profileAppsLayout .side{overscroll-behavior:contain}
+html body #profileAppsLayout .side .nav-btn{font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+html body #profileAppsLayout .side .nav-btn.active,html body #profileAppsLayout .side .nav-btn.active:hover,html body #profileAppsLayout .side .nav-btn.active:focus{background:rgba(124,58,237,.13)!important;background-image:none!important;color:#f7f5ff!important}
+@media(max-width:900px){html body #profileAppsLayout .side .nav-btn .nav-ico{font-size:18px!important;line-height:18px!important}}
+/* background: the index's framed box */
+html body #profileAppsLayout .content-panel{display:flex;flex-direction:column;min-height:calc(100dvh - var(--jgs-top-h) - var(--jgs-bottom-h) - 170px);padding:30px!important}
+html body #profileAppsLayout .content-panel>.section.active{flex:1 1 auto;display:flex;flex-direction:column}
+html body #profileAppsLayout .pager{margin-top:auto;padding-top:20px}
+/* card: the index's grid and card */
+html body #profileAppsLayout #apps.grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important;gap:20px 14px!important;align-content:start}
+html body #profileAppsLayout #apps>.empty{grid-column:1/-1}
+html body #profileAppsLayout #apps .card{gap:14px!important}
+html body #profileAppsLayout #apps .card .thumb{width:96px!important;height:96px!important;min-width:96px!important;min-height:96px!important;max-width:96px!important;max-height:96px!important;flex:0 0 96px!important;aspect-ratio:1/1!important}
+html body #profileAppsLayout #apps .card .thumb>img{width:100%!important;height:100%!important;object-fit:cover!important}
+@media(max-width:800px){
+ html body #profileAppsLayout .content-panel{min-height:0;padding:18px!important}
+ html body #profileAppsLayout #apps.grid{grid-template-columns:minmax(0,1fr)!important;gap:20px 12px!important}
+}
+@media(max-width:719px){
+ html body #profileAppsLayout #apps .card .thumb{width:84px!important;height:84px!important;min-width:84px!important;min-height:84px!important;max-width:84px!important;max-height:84px!important;flex-basis:84px!important}
+}
+@media(max-width:500px){html body #profileAppsLayout .content-panel{padding:14px!important}}
+/* heading and count pill: exactly the old profile's */
+html body #profileAppsLayout .section-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;margin:0 2px 14px!important}
+html body #profileAppsLayout .section-head h1{margin:0!important;font-size:21px!important;line-height:1.2!important;letter-spacing:-.035em!important;font-weight:850!important}
+html body #profileAppsLayout .section-head p{margin:5px 0 0!important;color:#969ab6!important;font-size:11px!important;line-height:1.55!important}
+html body #profileAppsLayout .count{flex:0 0 auto!important;padding:7px 10px!important;border:1px solid rgba(139,92,246,.31)!important;border-radius:999px!important;background:rgba(124,58,237,.125)!important;color:#d9ccff!important;font-size:10px!important;font-weight:800!important}
+@media(max-width:520px){html body #profileAppsLayout .section-head{align-items:flex-start!important}html body #profileAppsLayout .section-head h1{font-size:18px!important}}
 </style>
 </head>
 <body class="jgs-profile-page">
@@ -6021,10 +6055,11 @@ html body .profile .pshare-row #shareMobile.btn:hover{background:#242842!importa
 <section class="profile panel" aria-label="Public author profile">
  <div class="avatar" id="avatar">J</div>
  <div class="profile-copy">
+  <p class="eyebrow">Joystick Go Store · Public profile</p>
   <div class="username" id="username">Public profile</div>
   <div class="handle" id="handle">Profile information</div>
   <p class="bio" id="bio">No bio provided.</p>
-  <div class="pshare-row"><button class="btn" id="shareMobile" type="button" aria-label="Share profile"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share</button></div>
+  <button class="btn profile-share-mobile" id="shareMobile" type="button" aria-label="Share profile"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>Share</span></button>
  </div>
 </section>
 <nav class="profile-tabs" aria-label="Profile sections">
@@ -6032,21 +6067,25 @@ html body .profile .pshare-row #shareMobile.btn:hover{background:#242842!importa
  <button class="profile-tab" type="button" data-profile-tab="about" aria-pressed="false"><i class="fa-regular fa-user" aria-hidden="true"></i><span>About</span></button>
  <a class="profile-tab back-tab" href="/" title="Back to store"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Back to store</span></a>
 </nav>
-<section class="profile-content" data-profile-panel="apps" aria-label="Applications by author">
+<div class="layout" data-profile-panel="apps" id="profileAppsLayout">
+<nav class="side" aria-label="Store navigation">
+<button class="nav-btn active" data-pcat="all" type="button" aria-pressed="true"><span class="nav-ico"><i class="fa-solid fa-basket-shopping"></i></span> All Apps</button>
+<button class="nav-btn" data-pcat="game" type="button" aria-pressed="false"><span class="nav-ico"><i class="fa-solid fa-gamepad"></i></span> Games</button>
+<button class="nav-btn" data-pcat="emulator" type="button" aria-pressed="false"><span class="nav-ico"><i class="fa-solid fa-microchip"></i></span> Emulators</button>
+<button class="nav-btn" data-pcat="tool" type="button" aria-pressed="false"><span class="nav-ico"><i class="fa-solid fa-wrench"></i></span> Tools</button>
+</nav>
+<section class="content-panel" aria-live="polite" aria-label="Applications by author">
+<section class="section active">
  <div class="section-head"><div><h1>Applications by this author</h1><p>Published applications associated with this profile.</p></div><span class="count" id="appCount">Applications</span></div>
- <div class="pf-filter" id="profileFilter" role="group" aria-label="Filter applications">
-  <button class="pf-btn active" data-pcat="all" type="button" aria-pressed="true"><span class="pf-ico"><i class="fa-solid fa-basket-shopping"></i></span> All Apps</button>
-  <button class="pf-btn" data-pcat="game" type="button" aria-pressed="false"><span class="pf-ico"><i class="fa-solid fa-gamepad"></i></span> Games</button>
-  <button class="pf-btn" data-pcat="emulator" type="button" aria-pressed="false"><span class="pf-ico"><i class="fa-solid fa-microchip"></i></span> Emulators</button>
-  <button class="pf-btn" data-pcat="tool" type="button" aria-pressed="false"><span class="pf-ico"><i class="fa-solid fa-wrench"></i></span> Tools</button>
- </div>
- <div class="apps" id="apps" aria-busy="true">
+ <div class="grid" id="apps" aria-busy="true">
 <article class="card jgs-skel-card" aria-hidden="true"><div class="jgs-sk-top"><span class="jgs-sk jgs-sk-thumb"></span><span class="jgs-sk-lines"><span class="jgs-sk jgs-sk-line w70"></span><span class="jgs-sk jgs-sk-line w40"></span></span></div><span class="jgs-sk jgs-sk-line w90"></span><span class="jgs-sk jgs-sk-line w60"></span><span class="jgs-sk jgs-sk-btn"></span></article>
 <article class="card jgs-skel-card" aria-hidden="true"><div class="jgs-sk-top"><span class="jgs-sk jgs-sk-thumb"></span><span class="jgs-sk-lines"><span class="jgs-sk jgs-sk-line w70"></span><span class="jgs-sk jgs-sk-line w40"></span></span></div><span class="jgs-sk jgs-sk-line w90"></span><span class="jgs-sk jgs-sk-line w60"></span><span class="jgs-sk jgs-sk-btn"></span></article>
 <article class="card jgs-skel-card" aria-hidden="true"><div class="jgs-sk-top"><span class="jgs-sk jgs-sk-thumb"></span><span class="jgs-sk-lines"><span class="jgs-sk jgs-sk-line w70"></span><span class="jgs-sk jgs-sk-line w40"></span></span></div><span class="jgs-sk jgs-sk-line w90"></span><span class="jgs-sk jgs-sk-line w60"></span><span class="jgs-sk jgs-sk-btn"></span></article>
  </div>
  <div class="pager" id="profilePager"><button class="btn" data-pg="prev" disabled type="button">◀</button><span class="status">1 / 1</span><button class="btn" data-pg="next" disabled type="button">▶</button></div>
 </section>
+</section>
+</div>
 <section class="profile-content about-panel panel" data-profile-panel="about" aria-label="About this author" hidden>
  <div class="section-head"><div><h1>About</h1><p>Public profile information and account details.</p></div><span class="count">Profile</span></div>
  <div class="about-grid">
@@ -6096,8 +6135,8 @@ function asList(value){
 }
 function matchesId(game){const vals=[game.author_id,game.authorId,game.user_id,game.userId,game.uploader_id,game.uploaderId,game.account_id,game.accountId,game.profile_id,game.profileId,game.owner_id,game.ownerId,game.creator_id,game.creatorId,game.author_user_id,game.authorUserId,game.created_by,game.createdBy].filter(v=>v!==undefined&&v!==null).map(String);return !!id&&vals.includes(String(id))}
 const JGS_PER=6;let jgsAll=[],jgsPage=1,jgsCat='all';function jgsList(){return jgsCat==='all'?jgsAll:jgsAll.filter(g=>catKey(g&&g.category)===jgsCat)}function renderApps(games){jgsAll=Array.isArray(games)?games:[];if(jgsPage>Math.max(1,Math.ceil(jgsAll.length/JGS_PER)))jgsPage=1;jgsDraw()}function jgsDraw(){const list=jgsList();const tp=Math.max(1,Math.ceil(list.length/JGS_PER));if(jgsPage>tp)jgsPage=tp;renderAppsPage(list.slice((jgsPage-1)*JGS_PER,jgsPage*JGS_PER));const n=list.length;$('appCount').textContent=n+' '+(n===1?'application':'applications');const tc=$('appTabCount');if(tc)tc.textContent=String(jgsAll.length);if(!n&&jgsAll.length){const em=$('apps').querySelector('.empty');if(em)em.textContent='No applications in this category yet.'}let pg=$('profilePager');if(!pg){pg=document.createElement('div');pg.id='profilePager';pg.className='pager';$('apps').after(pg)}pg.innerHTML='<button class="btn" data-pg="prev" '+(jgsPage<=1?'disabled':'')+' type="button">◀</button><span class="status">'+jgsPage+' / '+tp+'</span><button class="btn" data-pg="next" '+(jgsPage>=tp?'disabled':'')+' type="button">▶</button>';pg.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;jgsPage+=b.dataset.pg==='next'?1:-1;jgsDraw();$('apps').scrollIntoView({block:'start'})}))}
-document.querySelectorAll('[data-pcat]').forEach(btn=>btn.addEventListener('click',()=>{jgsCat=btn.getAttribute('data-pcat')||'all';jgsPage=1;document.querySelectorAll('[data-pcat]').forEach(x=>{const on=x===btn;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false')});jgsDraw()}));
 function renderAppsPage(games){$('appCount').textContent=`${games.length} ${games.length===1?'application':'applications'}`;const tabCount=$('appTabCount');if(tabCount)tabCount.textContent=String(games.length);const root=$('apps');root.setAttribute('aria-busy','false');root.replaceChildren();if(!games.length){const el=document.createElement('div');el.className='panel empty';el.textContent='No published applications were found for this author yet.';root.append(el);return}games.forEach(g=>{const appId=first(g.id,g.app_id,g.appId,g.store_game_id,g.storeGameId);const has=appId!==undefined&&appId!==null&&String(appId).trim()!=='';const href=has?('/app/'+encodeURIComponent(String(appId))):'/';const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const src=first(g.image_data,g.icon_url,g.icon,g.image_url,g.thumbnail);const img=(typeof src==='string'&&/^(https:\/\/|data:image\/|\/)/i.test(src))?src:'/content/game/game1.png';const cat0=String(first(g.category,g.type,'App'));const cat=cat0.charAt(0).toUpperCase()+cat0.slice(1);const pn=document.querySelector('.profile h1');const au=E(first(g.display_name,g.author,g.username,pn&&pn.textContent,''));const categoryIcon=catIcon(g.category);const wrap=document.createElement('div');wrap.innerHTML='<article class="card" data-id="'+E(appId)+'" tabindex="0" role="link" aria-label="Open application: '+E(first(g.title,g.name,'Untitled application'))+'"><span class="card-version-badge" title="Current version">v'+E(first(g.version,'1.0'))+'</span><div><div class="card-top"><div class="thumb">'+(img?'<img src="'+E(img)+'" alt="" loading="lazy">':'<i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i>')+'<span class="card-cat-badge" title="'+E(cat)+'" aria-label="Category: '+E(cat)+'"><i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i></span></div><div style="min-width:0"><h3>'+E(first(g.title,g.name,'Untitled application'))+'</h3></div></div></div><p>'+E(first(g.description,''))+'</p><div class="meta"><span><i class="fa-solid fa-download"></i> '+(Number(g.downloads)||0).toLocaleString()+'</span><a>'+(au?'By '+au:'')+'</a></div><div class="card-actions"><button class="btn" data-dl="'+E(appId)+'" type="button"><i class="fa-solid fa-download"></i> Download</button>'+(g.source_link&&/^https?:\/\//i.test(g.source_link)?'<a class="btn" href="'+E(g.source_link)+'" target="_blank" rel="noopener"><i class="fa-solid fa-code"></i> Source</a>':'')+'</div></article>';const card=wrap.firstElementChild;const __stash=()=>{try{localStorage.setItem('jgs_app_'+appId,JSON.stringify({t:Date.now(),g:g}))}catch(_){}};card.addEventListener('pointerdown',__stash);const dl=card.querySelector('[data-dl]');if(dl)dl.addEventListener('click',ev=>{ev.stopPropagation();if(has){window.open(API+'/api/store/download?id='+encodeURIComponent(String(appId)),'_blank');(function(){var now=Date.now(),key=String(appId||''),last=window.__jgsDownloadToastState||{id:'',at:0};if(last.id!==key||now-last.at>=1800){window.__jgsDownloadToastState={id:key,at:now};toast('Download started','success')}})()}});card.addEventListener('click',event=>{if(event.target&&event.target.closest&&event.target.closest('a,button'))return;if(has)jgsGo(href)});card.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target===card){event.preventDefault();if(has)jgsGo(href)}});root.append(card)})}
+document.querySelectorAll('[data-pcat]').forEach(btn=>btn.addEventListener('click',()=>{jgsCat=btn.getAttribute('data-pcat')||'all';jgsPage=1;document.querySelectorAll('[data-pcat]').forEach(x=>{const on=x===btn;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false')});jgsDraw()}));
 function activateProfileTab(name){
  document.querySelectorAll('[data-profile-tab]').forEach(button=>{
   const active=button.getAttribute('data-profile-tab')===name;
@@ -6202,7 +6241,7 @@ resolvedUsername=cleanUsername(first(user&&user.username,user&&user.login,user&&
 $('username').textContent=display;$('handle').textContent=cleanUsername(first(user&&user.username,user&&user.login,uname,'author'))+' · Profile ID '+id;const aboutBio=$('aboutBio'),aboutUsername=$('aboutUsername'),aboutId=$('aboutId');if(aboutBio)aboutBio.textContent=String(first(user&&user.bio,'No bio provided.'));if(aboutUsername)aboutUsername.textContent=cleanUsername(first(user&&user.username,user&&user.login,uname,display));if(aboutId)aboutId.textContent=String(id||'—');
 const color=String(user&&user.username_color||'#ffffff');if(/^#[\da-f]{6}$/i.test(color)){$('username').style.color=color;$('avatar').style.setProperty('--user-color',color)}
 $('bio').textContent=(function(v){v=String(v==null?'':v).trim();return(v==='undefined'||v==='null'||!v)?'No bio provided.':v})(first(user&&user.bio,''));avatar(user||{});renderApps(authorApps);
-($('shareMobile')||{addEventListener:function(){}}).addEventListener('click',async(e)=>{if(e&&e.currentTarget){e.currentTarget.style.setProperty('transform','none','important');e.currentTarget.style.setProperty('transition','none','important');e.currentTarget.style.setProperty('animation','none','important')}const url=location.origin+'/profile/'+encodeURIComponent(id)+(resolvedUsername?'?username='+encodeURIComponent(resolvedUsername):'');try{if(navigator.share)await navigator.share({text:'View this public profile and applications.',url});else{await navigator.clipboard.writeText(url);toast('Profile URL copied')}}catch(e){if(e&&e.name!=='AbortError')toast('Could not share profile')}})
+($('shareMobile')||{addEventListener:function(){}}).addEventListener('click',async(e)=>{if(e&&e.currentTarget){e.currentTarget.style.setProperty('transform','none','important');e.currentTarget.style.setProperty('transition','none','important');e.currentTarget.style.setProperty('animation','none','important')}const url=location.origin+'/profile/'+encodeURIComponent(id)+(resolvedUsername?'?username='+encodeURIComponent(resolvedUsername):'');try{if(navigator.share)await navigator.share({title:display+' · Joystick Go Store',text:'View '+display+'’s public profile and applications.',url});else{await navigator.clipboard.writeText(url);toast('Profile URL copied')}}catch(e){if(e&&e.name!=='AbortError')toast('Could not share profile')}})
 }
 load().catch(e=>{const message=String(e&&e.message||'Request failed');$('apps').setAttribute('aria-busy','false');$('username').textContent='Unable to load profile';$('handle').textContent=message;const el=document.createElement('div');el.className='panel error';const p=document.createElement('p');p.textContent='The public profile request failed. Please try again.';const retry=document.createElement('button');retry.className='btn primary';retry.type='button';retry.textContent='Try again';retry.addEventListener('click',()=>{retry.disabled=true;retry.textContent='Trying again…';$('username').textContent='Public profile';$('handle').textContent='Profile information';$('appCount').textContent='Applications';$('apps').innerHTML='<div class="panel loading" aria-label="Updating profile"></div>';load().catch(err=>{retry.disabled=false;retry.textContent='Try again';$('handle').textContent=String(err&&err.message||'Request failed')})});el.append(p,retry);$('apps').replaceChildren(el)});
 })();
@@ -8851,7 +8890,6 @@ html body header.topline .top-actions .btn.upload i,html body #topUpload i{color
 html body .app-hero .actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
 html body .app-hero .actions .source-btn{order:2!important}
 html body .app-hero .actions .btn.primary{order:1!important}
-html body .app-hero .actions .share-app-btn{order:1!important;display:inline-flex!important}
 html body .app-hero .actions a:not(.source-btn){order:3!important}
 html body .app-hero .actions .btn{transform:none!important;transition:none!important;animation:none!important}
 html body .btn-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
@@ -9153,6 +9191,31 @@ html body nav.profile-tabs{border-radius:20px!important}
 html body .profile-tab.active,html body .profile-tab.is-active,html body .profile-tab[aria-selected="true"]{background:rgba(124,58,237,.13)!important;background-image:none!important;border:1px solid rgba(167,139,250,.34)!important;color:#f7f5ff!important;border-radius:11px!important}
 html body .count,html body .profile-content .count,html body .section-head .count{background:rgba(124,58,237,.125)!important;border:1px solid rgba(139,92,246,.31)!important;color:#d9ccff!important}
 </style>
+<script>
+(function(){
+ var API='https://joystick-store-proxy.joystick-go-store.workers.dev';
+ function tok(){try{return localStorage.getItem('jgs_token')||sessionStorage.getItem('jgs_session_token')||''}catch(_){return''}}
+ function show(n){
+  n=Math.max(0,Number(n)||0);
+  var b=document.getElementById('bellBadge');
+  if(b){b.textContent=n>99?'99+':String(n);b.hidden=n<=0}
+  try{localStorage.setItem('jgs_unread_cache',String(n))}catch(_){}
+  if(window.jgSetFaviconBadge)window.jgSetFaviconBadge(n);
+  else if(window.__jgsFav)window.__jgsFav(n);
+ }
+ function refresh(){
+  var t=tok();if(!t)return;
+  fetch(API+'/api/user/notifications',{headers:{Accept:'application/json',Authorization:'Bearer '+t},cache:'no-store'})
+   .then(function(r){return r.ok?r.json():null})
+   .then(function(d){if(!d)return;var l=Array.isArray(d)?d:(d.notifications||[]);show(l.filter(function(n){return !n.is_read}).length)})
+   .catch(function(){});
+ }
+ refresh();
+ setInterval(refresh,30000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh()});
+ window.addEventListener('storage',function(e){if(e.key==='jgs_token')refresh()});
+})();
+<\/script>
 <script id="jgs-index-all-apps-card-flag">(function(){function flag(){var body=document.body;var active=document.querySelector('[data-cat="all"].active');var all=!!active||!!(body&&body.classList&&body.classList.contains('jgs-all-apps-view'));document.querySelectorAll('#grid .card').forEach(function(card){card.dataset.jgsAllApps=all?'1':'0'})}function init(){flag();var root=document.getElementById('grid');if(root&&window.MutationObserver)new MutationObserver(flag).observe(root,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('[data-cat]'))setTimeout(flag,0)})})();<style id="jgs-card-notification-parity">
 html body #dropdown .jgs-dropdown-notification{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;min-height:40px!important;padding:10px 12px!important;text-align:left!important;box-sizing:border-box!important}
 html body #dropdown .jgs-dropdown-notification .badge{margin-left:auto!important;position:static!important;flex:0 0 auto!important}
@@ -11532,6 +11595,17 @@ html body #menuWrap #dropdown.dropdown #bellBadge[hidden]{display:none!important
 html body #menuWrap #avatarBtn #topAvatar.avatar{background:linear-gradient(135deg,#7c3aed,#2563eb)!important;border:0!important;box-shadow:0 8px 20px rgba(37,99,235,.25)!important}
 html body #menuWrap #dropdown.dropdown #ddName,html body #menuWrap #dropdown.dropdown #ddSub{display:block!important;width:auto!important;max-width:100%!important;text-align:left!important;margin-left:0!important;margin-right:auto!important}
 </style>
+<style id="jgs-workspace-dropdown-parity-v2">
+/* Account dropdown and every select use the My Uploads workspace palette: panel fill, border, avatar ring, highlight and select fill. */
+html body #menuWrap #dropdown.dropdown{background:rgba(13,15,34,.91)!important;background-image:none!important;border:1px solid #292b43!important;border-radius:20px!important;box-shadow:0 22px 50px rgba(0,0,0,.45)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+html body #menuWrap #dropdown.dropdown .dd-top{border-bottom-color:#292b43!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible,html body #menuWrap #dropdown.dropdown #topBell.dd-item:hover,html body #menuWrap #dropdown.dropdown #topBell.dd-item:focus-visible{background:linear-gradient(110deg,rgba(139,92,246,.18),rgba(37,99,235,.10))!important;border-color:rgba(167,139,250,.34)!important;color:#f7f7ff!important}
+html body #menuWrap #dropdown.dropdown #ddAvatar{background:linear-gradient(135deg,#7c3aed,#2563eb)!important;border-color:#8b5cf6!important;box-shadow:0 0 0 5px rgba(139,92,246,.14),0 12px 32px rgba(0,0,0,.28)!important}
+html body .profile #avatar,html body .profile .avatar{background:linear-gradient(135deg,#7c3aed,#2563eb)!important;border-color:#8b5cf6!important}
+html body select{background:#0b0e20!important;border:1px solid #30324d!important;border-radius:10px!important;color:#f7f7ff!important;outline:none!important}
+html body select:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.14)!important}
+html body select option{background:#111426!important;color:#f7f7ff!important}
+</style>
 </head>
 <body class="jgs-home-page">
 <script id="jgs-splash-boot">window.jgsSplashDone=function(){};</script>
@@ -13723,7 +13797,6 @@ html body header.topline .top-actions .btn.upload i,html body #topUpload i{color
 html body .app-hero .actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
 html body .app-hero .actions .source-btn{order:2!important}
 html body .app-hero .actions .btn.primary{order:1!important}
-html body .app-hero .actions .share-app-btn{order:1!important;display:inline-flex!important}
 html body .app-hero .actions a:not(.source-btn){order:3!important}
 html body .app-hero .actions .btn{transform:none!important;transition:none!important;animation:none!important}
 html body .btn-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
