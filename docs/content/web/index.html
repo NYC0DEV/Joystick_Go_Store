@@ -1496,6 +1496,7 @@ function body(g){
   +'<div class="by">by <a href="'+author+'">'+au+'</a></div>'
   +'<div class="stats"><span><i class="fa-solid fa-download" aria-hidden="true"></i> '+downloads+' downloads</span><span><i class="fa-solid fa-tag" aria-hidden="true"></i> v'+version+'</span><span><i class="fa-solid fa-hard-drive" aria-hidden="true"></i> '+fsize(g.file_size)+'</span></div>'
   +'<div class="actions"><button class="btn primary" id="dlBtn" data-id="'+esc(g.id)+'" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> Download</button>'
+  +'<button class="btn" id="shareAppBtn" type="button"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> <span>Share</span></button>'
   +(safeSrc?'<a class="btn source-btn" href="'+safeSrc+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-code" aria-hidden="true"></i> Source</a>':'')
   +'<a class="btn" href="'+author+'"><i class="fa-solid fa-user-group" aria-hidden="true"></i> More by author</a>'
   +'</div></div></section>';
@@ -6055,7 +6056,6 @@ html body #profileAppsLayout .count{flex:0 0 auto!important;padding:7px 10px!imp
 <section class="profile panel" aria-label="Public author profile">
  <div class="avatar" id="avatar">J</div>
  <div class="profile-copy">
-  <p class="eyebrow">Joystick Go Store · Public profile</p>
   <div class="username" id="username">Public profile</div>
   <div class="handle" id="handle">Profile information</div>
   <p class="bio" id="bio">No bio provided.</p>
@@ -6238,7 +6238,7 @@ if(!user&&authorApps.length){
 if(!user&&!authorApps.length){$('username').textContent='Public profile unavailable';$('handle').textContent='The profile could not be found.';$('apps').setAttribute('aria-busy','false');if($('appTabCount'))$('appTabCount').textContent='0';const errorPanel=document.createElement('div');errorPanel.className='panel error';errorPanel.textContent=lastError?String(lastError.message):'No profile or published applications were returned for this ID.';$('apps').replaceChildren(errorPanel);return}
 const display=cleanUsername(first(user&&user.display_name,user&&user.username,user&&user.login,user&&user.name,uname,'Author'));
 resolvedUsername=cleanUsername(first(user&&user.username,user&&user.login,user&&user.name,uname,hintedUsername,routeUsername,''));
-$('username').textContent=display;$('handle').textContent=cleanUsername(first(user&&user.username,user&&user.login,uname,'author'))+' · Profile ID '+id;const aboutBio=$('aboutBio'),aboutUsername=$('aboutUsername'),aboutId=$('aboutId');if(aboutBio)aboutBio.textContent=String(first(user&&user.bio,'No bio provided.'));if(aboutUsername)aboutUsername.textContent=cleanUsername(first(user&&user.username,user&&user.login,uname,display));if(aboutId)aboutId.textContent=String(id||'—');
+$('username').textContent=display;document.title=display+' · Joystick Go Store';$('handle').textContent=cleanUsername(first(user&&user.username,user&&user.login,uname,'author'))+' · Profile ID '+id;const aboutBio=$('aboutBio'),aboutUsername=$('aboutUsername'),aboutId=$('aboutId');if(aboutBio)aboutBio.textContent=String(first(user&&user.bio,'No bio provided.'));if(aboutUsername)aboutUsername.textContent=cleanUsername(first(user&&user.username,user&&user.login,uname,display));if(aboutId)aboutId.textContent=String(id||'—');
 const color=String(user&&user.username_color||'#ffffff');if(/^#[\da-f]{6}$/i.test(color)){$('username').style.color=color;$('avatar').style.setProperty('--user-color',color)}
 $('bio').textContent=(function(v){v=String(v==null?'':v).trim();return(v==='undefined'||v==='null'||!v)?'No bio provided.':v})(first(user&&user.bio,''));avatar(user||{});renderApps(authorApps);
 ($('shareMobile')||{addEventListener:function(){}}).addEventListener('click',async(e)=>{if(e&&e.currentTarget){e.currentTarget.style.setProperty('transform','none','important');e.currentTarget.style.setProperty('transition','none','important');e.currentTarget.style.setProperty('animation','none','important')}const url=location.origin+'/profile/'+encodeURIComponent(id)+(resolvedUsername?'?username='+encodeURIComponent(resolvedUsername):'');try{if(navigator.share)await navigator.share({title:display+' · Joystick Go Store',text:'View '+display+'’s public profile and applications.',url});else{await navigator.clipboard.writeText(url);toast('Profile URL copied')}}catch(e){if(e&&e.name!=='AbortError')toast('Could not share profile')}})
@@ -14596,5 +14596,37 @@ html body nav.profile-tabs{border-radius:20px!important}
 html body .profile-tab.active,html body .profile-tab.is-active,html body .profile-tab[aria-selected="true"]{background:rgba(124,58,237,.13)!important;background-image:none!important;border:1px solid rgba(167,139,250,.34)!important;color:#f7f5ff!important;border-radius:11px!important}
 html body .count,html body .profile-content .count,html body .section-head .count{background:rgba(124,58,237,.125)!important;border:1px solid rgba(139,92,246,.31)!important;color:#d9ccff!important}
 </style>
+<style id="jgs-requested-fixes-v1">
+/* Profile card: same look as the store cards (radius, border, padding, natural height) */
+html body section.profile.panel{position:relative!important;min-height:0!important;height:auto!important;padding:17px!important;border:1px solid rgba(130,164,205,.20)!important;border-radius:15px!important;box-shadow:none!important}
+/* Profile share button: same top-right spot on desktop and mobile */
+html body .profile-share-mobile{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:absolute!important;top:12px!important;right:12px!important;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;padding:0!important}
+html body .profile-share-mobile i{font-size:15px!important;margin:0!important}
+html body .profile-share-mobile span{display:none!important}
+/* Applications / About tab frame matches the card radius */
+html body nav.profile-tabs{border-radius:15px!important}
+/* App detail: Share sits in the action row with Download and uses the same button style as More by author */
+html body .app-hero .actions #shareAppBtn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important}
+</style>
+<script id="jgs-app-share-button">
+(function(){
+ document.addEventListener('click',async function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#shareAppBtn'):null;
+  if(!b)return;
+  e.preventDefault();
+  var url=location.href.split('#')[0];
+  var h=document.querySelector('.app-hero h1');
+  var title=(h&&h.textContent.trim())||document.title;
+  var label=b.querySelector('span');
+  try{
+   if(navigator.share){await navigator.share({title:title+' · Joystick Go Store',url:url});return}
+   await navigator.clipboard.writeText(url);
+   if(label){label.textContent='Link copied';setTimeout(function(){label.textContent='Share'},1600)}
+  }catch(err){
+   if(err&&err.name!=='AbortError'&&label){label.textContent='Share failed';setTimeout(function(){label.textContent='Share'},1600)}
+  }
+ },false);
+})();
+</script>
 </body>
 </html>
