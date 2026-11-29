@@ -1253,6 +1253,154 @@ html body #menuWrap #dropdown.dropdown #bellBadge[hidden]{display:none!important
 html body #menuWrap #avatarBtn #topAvatar.avatar{background:linear-gradient(135deg,#7c3aed,#2563eb)!important;border:0!important;box-shadow:0 8px 20px rgba(37,99,235,.25)!important}
 html body #menuWrap #dropdown.dropdown #ddName,html body #menuWrap #dropdown.dropdown #ddSub{display:block!important;width:auto!important;max-width:100%!important;text-align:left!important;margin-left:0!important;margin-right:auto!important}
 </style>
+<script id="jgs-live-favicon-notification-counter">
+(function(){
+  'use strict';
+  if (window.__jgsLiveFaviconCounterV4 === document) return;
+  window.__jgsLiveFaviconCounterV4 = document;
+  var ICON_URL = 'https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/convert/logo.avif';
+  var link = document.getElementById('jgs-live-favicon') || document.querySelector('link[rel="icon"]');
+  if (!link) { link = document.createElement('link'); link.id = 'jgs-live-favicon'; link.rel = 'icon'; document.head.appendChild(link); }
+  var logo = new Image();
+  logo.crossOrigin = 'anonymous';
+  var canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 64;
+  var ctx = canvas.getContext('2d');
+  var last = -1;
+  var forcedCount = null;
+  function readCount(){
+    var n = 0;
+    try { n = Math.max(0, Number(localStorage.getItem('jgs_unread_cache')) || 0); } catch (_) {}
+    document.querySelectorAll('#bellBadge,#navBadge,#unreadBadge,[data-jgs-unread-badge]').forEach(function(node){
+      var value = (node.textContent || '').trim();
+      if (!node.hidden && value) n = Math.max(n, value === '99+' ? 100 : (parseInt(value, 10) || 0));
+    });
+    return n;
+  }
+  function draw(){
+    if (!ctx || !logo.complete || !logo.naturalWidth) return;
+    var n = forcedCount === null ? readCount() : forcedCount;
+    if (n === last) return;
+    last = n;
+    ctx.clearRect(0, 0, 64, 64);
+    var w = logo.naturalWidth, h = logo.naturalHeight, scale = Math.min(64 / w, 64 / h);
+    var dw = w * scale, dh = h * scale;
+    ctx.drawImage(logo, (64 - dw) / 2, (64 - dh) / 2, dw, dh);
+    if (n > 0) {
+      var label = n > 99 ? '99+' : String(n);
+      // Bigger counter in the favicon: same pill look as the My Uploads favicon counter, larger on the 64px canvas.
+      var h = 36, bw = label.length > 2 ? 54 : label.length > 1 ? 44 : 36;
+      var px = 64 - bw - 2, py = 64 - h - 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px, py, bw, h, h / 2); else ctx.rect(px, py, bw, h);
+      ctx.fillStyle = '#ff1a1a'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 ' + (label.length > 2 ? '19px' : label.length > 1 ? '22px' : '26px') + ' Arial,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, px + bw / 2, py + h / 2 + 1);
+    }
+    try { link.type = 'image/png'; link.href = canvas.toDataURL('image/png'); link.setAttribute('sizes', '32x32'); } catch (_) {}
+  }
+  window.jgSetFaviconBadge = function(count){
+    var n = Math.max(0, Number(count) || 0);
+    forcedCount = n;
+    try { localStorage.setItem('jgs_unread_cache', String(n)); } catch (_) {}
+    draw();
+  };
+  function watch(){
+    document.querySelectorAll('#bellBadge,#navBadge,#unreadBadge,[data-jgs-unread-badge]').forEach(function(node){
+      if (node.__jgsFaviconCounterObserved) return;
+      node.__jgsFaviconCounterObserved = true;
+      new MutationObserver(function(){ forcedCount = null; draw(); }).observe(node, {attributes:true,childList:true,characterData:true,subtree:true});
+    });
+    draw();
+  }
+  logo.onload = function(){ forcedCount = null; watch(); };
+  logo.onerror = function(){ link.href = ICON_URL; link.type = 'image/avif'; };
+  logo.src = ICON_URL;
+  watch();
+  document.addEventListener('DOMContentLoaded', watch);
+  window.addEventListener('storage', function(){ forcedCount = null; draw(); });
+  window.addEventListener('focus', function(){ forcedCount = null; draw(); });
+  window.addEventListener('jgs:notifications-updated', function(){ forcedCount = null; draw(); });
+})();
+<\/script>
+<style id="jgs-final-dropdown-badge-card-v1">
+/* Account dropdown: the same dark workspace panel as My Uploads (rgba(13,15,34,.91) fill, #292b43 border). */
+html body #menuWrap #dropdown.dropdown{background:rgba(13,15,34,.97)!important;background-image:none!important;border:1px solid #292b43!important;border-radius:16px!important;box-shadow:0 22px 50px rgba(0,0,0,.45)!important;color:#f7f7ff!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+html body #menuWrap #dropdown.dropdown .dd-top{border-bottom:1px solid #292b43!important;margin-bottom:6px!important;padding-bottom:12px!important}
+html body #menuWrap #dropdown.dropdown #ddName{color:#f7f7ff!important;-webkit-text-fill-color:#f7f7ff!important;background:none!important;background-image:none!important}
+html body #menuWrap #dropdown.dropdown #ddSub{color:#969ab6!important;-webkit-text-fill-color:#969ab6!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item{color:#b7bad2!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;border:1px solid transparent!important;border-radius:11px!important;box-shadow:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible{color:#f7f5ff!important;background:rgba(124,58,237,.13)!important;border-color:rgba(167,139,250,.34)!important;outline:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item svg.jgs-dropdown-icon,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible>svg.jgs-dropdown-icon{color:currentColor!important;stroke:currentColor!important;fill:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout,html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout i{color:#fb7185!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout:focus-visible{color:#fda4af!important;background:rgba(251,113,133,.1)!important;border-color:rgba(251,113,133,.3)!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item,html body #menuWrap #dropdown.dropdown #topBell.dd-item.jgs-dropdown-notification{color:#b7bad2!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;border:1px solid transparent!important;border-radius:11px!important;box-shadow:none!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item:hover,html body #menuWrap #dropdown.dropdown #topBell.dd-item:focus-visible{color:#f7f5ff!important;background:rgba(124,58,237,.13)!important;border-color:rgba(167,139,250,.34)!important;outline:none!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item svg.jgs-dropdown-icon{color:currentColor!important;stroke:currentColor!important;fill:none!important}
+html body #menuWrap #dropdown.dropdown #ddLogout::before{background:#292b43!important;left:12px!important;right:12px!important}
+/* Notification counter: same box as the My Uploads sidebar counter (17px pill, 1.5px #0f111f ring, 9px text). */
+html body #menuWrap #dropdown.dropdown #topBell #bellBadge.badge,html body #menuWrap #dropdown.dropdown #bellBadge{position:static!important;top:auto!important;right:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 auto!important;width:auto!important;min-width:17px!important;height:17px!important;padding:0 5px!important;margin-left:auto!important;border-radius:99px!important;background:#7c3aed!important;color:#ffffff!important;font-size:9px!important;font-weight:800!important;line-height:1!important;letter-spacing:.01em!important;border:1.5px solid #0f111f!important;box-shadow:0 0 0 1px rgba(124,58,237,.22)!important}
+html body #menuWrap #dropdown.dropdown #topBell #bellBadge.badge[hidden],html body #menuWrap #dropdown.dropdown #bellBadge[hidden]{display:none!important}
+/* Store cards: same translucent fill, 7% white border, 15px radius and no shadow as My Uploads cards.
+   Container-scoped selectors (.card.card inside #grid, #apps, #moreWrap) outrank the older card rules on every route. */
+html body .card:not(:hover),
+html body #grid .card.card:not(:hover),
+html body #apps .card.card:not(:hover),
+html body #moreWrap .card.card:not(:hover),
+html body .search-results .card.card:not(:hover),
+html body .author-overlay .card.card:not(:hover){background:rgba(255,255,255,.024)!important;background-image:none!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:15px!important;box-shadow:none!important}
+</style>
+<style id="jgs-contact-admin-unified-v1">
+/* Contact Admin: one window design for every page. Desktop and tablet get a centred 640px dialog;
+   phones (700px and under) get a full-screen window. The X lights up on hover or keyboard focus
+   (glyph and tint only), and its border never changes colour. */
+html body #contactOverlay.contact-overlay.contact-admin-overlay{position:fixed!important;inset:0!important;z-index:10220!important;display:none!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:18px!important;width:auto!important;height:auto!important;overflow:hidden!important;overscroll-behavior:contain!important;background:rgba(5,7,18,.74)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+html body #contactOverlay.contact-overlay.contact-admin-overlay.show{display:flex!important}
+html body #contactOverlay .contact-admin-card{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;width:min(640px,100%)!important;max-width:640px!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:min(780px,calc(100dvh - 36px))!important;margin:0!important;padding:0!important;overflow:hidden!important;border:1px solid #292b43!important;border-radius:20px!important;background:rgba(13,15,34,.96)!important;box-shadow:0 30px 90px rgba(0,0,0,.6)!important;color:#f7f7ff!important;text-align:left!important}
+html body #contactOverlay .contact-admin-card .contact-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;flex:0 0 auto!important;min-height:80px!important;margin:0!important;padding:19px 21px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important}
+html body #contactOverlay .contact-admin-card .notifications-heading{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;flex:1 1 auto!important}
+html body #contactOverlay .contact-admin-card .notifications-icon{display:grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;margin:0!important;padding:0!important;border:1px solid rgba(167,139,250,.28)!important;border-radius:13px!important;background:rgba(124,58,237,.18)!important;color:#c4b5fd!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .notifications-icon i{font-size:17px!important;line-height:1!important;color:#c4b5fd!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy{min-width:0!important;flex:1 1 auto!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy h2{margin:0!important;padding:0!important;background:none!important;background-image:none!important;color:#fbfbff!important;-webkit-text-fill-color:#fbfbff!important;font-size:19px!important;font-weight:850!important;line-height:1.2!important;letter-spacing:-.02em!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy p{margin:4px 0 0!important;color:#969ab6!important;font-size:11px!important;font-weight:500!important;line-height:1.45!important}
+html body #contactOverlay .contact-admin-card .close{display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;margin:0 0 0 auto!important;padding:0!important;border:1px solid #393b56!important;border-radius:11px!important;background:#1b1e35!important;color:#f7f7ff!important;box-shadow:none!important;outline:none!important;line-height:1!important;cursor:pointer!important;transition:background-color .15s ease,color .15s ease!important}
+html body #contactOverlay .contact-admin-card .close i{font-size:16px!important;line-height:1!important;color:inherit!important}
+html body #contactOverlay .contact-admin-card .close:focus{outline:none!important;border-color:#393b56!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .close:hover,html body #contactOverlay .contact-admin-card .close:focus-visible{background:rgba(124,58,237,.2)!important;border-color:#393b56!important;color:#ffffff!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .close:hover i,html body #contactOverlay .contact-admin-card .close:focus-visible i{color:#e9d5ff!important}
+html body #contactOverlay .contact-admin-card .close:active{background:rgba(124,58,237,.3)!important;border-color:#393b56!important}
+html body #contactOverlay .contact-admin-card .notifications-scroll{display:block!important;flex:1 1 auto!important;min-height:0!important;margin:0!important;padding:20px 21px 22px!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+html body #contactOverlay .contact-admin-card .field{display:block!important;margin:0!important;padding:0!important}
+html body #contactOverlay .contact-admin-card .field label{display:block!important;margin:0 0 8px!important;padding:0!important;color:#e7e7f5!important;font-size:11px!important;font-weight:800!important;letter-spacing:.12em!important;line-height:1.2!important;text-transform:uppercase!important}
+html body #contactOverlay .contact-admin-card .field textarea{display:block!important;box-sizing:border-box!important;width:100%!important;height:140px!important;min-height:140px!important;max-height:none!important;margin:0!important;padding:12px 13px!important;resize:vertical!important;background:#0b0e20!important;border:1px solid #30324d!important;border-radius:11px!important;color:#ffffff!important;font:inherit!important;font-size:13px!important;line-height:1.6!important;outline:none!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .field textarea::placeholder{color:#6f7392!important}
+html body #contactOverlay .contact-admin-card .field textarea:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.18)!important;outline:none!important}
+html body #contactOverlay .contact-admin-card .status{display:block!important;min-height:16px!important;margin:10px 0 0!important;padding:0!important;color:#969ab6!important;font-size:11px!important;font-weight:700!important;line-height:1.4!important}
+html body #contactOverlay .contact-admin-card .status.ok,html body #contactOverlay .contact-admin-card .status.good{color:#34d399!important}
+html body #contactOverlay .contact-admin-card .status.error,html body #contactOverlay .contact-admin-card .status.err{color:#fb7185!important}
+html body #contactOverlay .contact-admin-card .notifications-footer{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important;flex:0 0 auto!important;margin:0!important;padding:14px 21px calc(14px + env(safe-area-inset-bottom,0px))!important;border:0!important;border-top:1px solid rgba(255,255,255,.09)!important;border-radius:0!important;background:rgba(255,255,255,.012)!important;box-shadow:none!important;box-sizing:border-box!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:42px!important;min-width:96px!important;margin:0!important;padding:9px 16px!important;border-radius:10px!important;font-size:13px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;transform:none!important;animation:none!important;box-shadow:none!important;cursor:pointer!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:not(.primary){background:#1b1e35!important;border:1px solid #393b56!important;color:#f7f7ff!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:not(.primary):hover{background:#242842!important;border-color:#4b4e72!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn.primary{background:#7c3aed!important;border:1px solid #8b5cf6!important;color:#ffffff!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn.primary:hover{background:#8b5cf6!important;border-color:#a78bfa!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:disabled{opacity:.6!important;cursor:default!important}
+@media (max-width:700px){
+  html body #contactOverlay.contact-overlay.contact-admin-overlay{inset:0!important;width:100vw!important;height:100dvh!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:rgba(5,7,18,.94)!important}
+  html body #contactOverlay .contact-admin-card{width:100vw!important;max-width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:rgba(13,15,34,.99)!important}
+  html body #contactOverlay .contact-admin-card .contact-head{min-height:calc(76px + env(safe-area-inset-top,0px))!important;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 12px!important;gap:10px!important}
+  html body #contactOverlay .contact-admin-card .notifications-scroll{display:flex!important;flex-direction:column!important;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px))!important}
+  html body #contactOverlay .contact-admin-card .field{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important}
+  html body #contactOverlay .contact-admin-card .field textarea{flex:1 1 auto!important;height:auto!important;min-height:200px!important}
+  html body #contactOverlay .contact-admin-card .notifications-footer{justify-content:stretch!important;gap:8px!important;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))!important}
+  html body #contactOverlay .contact-admin-card .notifications-footer .btn{flex:1 1 0!important;min-width:0!important;min-height:44px!important}
+}
+</style>
+
 </head>
 <body class="jgs-app-page">
 
@@ -5647,6 +5795,154 @@ html body #menuWrap #dropdown.dropdown #bellBadge[hidden]{display:none!important
 html body #menuWrap #avatarBtn #topAvatar.avatar{background:linear-gradient(135deg,#7c3aed,#2563eb)!important;border:0!important;box-shadow:0 8px 20px rgba(37,99,235,.25)!important}
 html body #menuWrap #dropdown.dropdown #ddName,html body #menuWrap #dropdown.dropdown #ddSub{display:block!important;width:auto!important;max-width:100%!important;text-align:left!important;margin-left:0!important;margin-right:auto!important}
 </style>
+<script id="jgs-live-favicon-notification-counter">
+(function(){
+  'use strict';
+  if (window.__jgsLiveFaviconCounterV4 === document) return;
+  window.__jgsLiveFaviconCounterV4 = document;
+  var ICON_URL = 'https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/convert/logo.avif';
+  var link = document.getElementById('jgs-live-favicon') || document.querySelector('link[rel="icon"]');
+  if (!link) { link = document.createElement('link'); link.id = 'jgs-live-favicon'; link.rel = 'icon'; document.head.appendChild(link); }
+  var logo = new Image();
+  logo.crossOrigin = 'anonymous';
+  var canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 64;
+  var ctx = canvas.getContext('2d');
+  var last = -1;
+  var forcedCount = null;
+  function readCount(){
+    var n = 0;
+    try { n = Math.max(0, Number(localStorage.getItem('jgs_unread_cache')) || 0); } catch (_) {}
+    document.querySelectorAll('#bellBadge,#navBadge,#unreadBadge,[data-jgs-unread-badge]').forEach(function(node){
+      var value = (node.textContent || '').trim();
+      if (!node.hidden && value) n = Math.max(n, value === '99+' ? 100 : (parseInt(value, 10) || 0));
+    });
+    return n;
+  }
+  function draw(){
+    if (!ctx || !logo.complete || !logo.naturalWidth) return;
+    var n = forcedCount === null ? readCount() : forcedCount;
+    if (n === last) return;
+    last = n;
+    ctx.clearRect(0, 0, 64, 64);
+    var w = logo.naturalWidth, h = logo.naturalHeight, scale = Math.min(64 / w, 64 / h);
+    var dw = w * scale, dh = h * scale;
+    ctx.drawImage(logo, (64 - dw) / 2, (64 - dh) / 2, dw, dh);
+    if (n > 0) {
+      var label = n > 99 ? '99+' : String(n);
+      // Bigger counter in the favicon: same pill look as the My Uploads favicon counter, larger on the 64px canvas.
+      var h = 36, bw = label.length > 2 ? 54 : label.length > 1 ? 44 : 36;
+      var px = 64 - bw - 2, py = 64 - h - 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px, py, bw, h, h / 2); else ctx.rect(px, py, bw, h);
+      ctx.fillStyle = '#ff1a1a'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 ' + (label.length > 2 ? '19px' : label.length > 1 ? '22px' : '26px') + ' Arial,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, px + bw / 2, py + h / 2 + 1);
+    }
+    try { link.type = 'image/png'; link.href = canvas.toDataURL('image/png'); link.setAttribute('sizes', '32x32'); } catch (_) {}
+  }
+  window.jgSetFaviconBadge = function(count){
+    var n = Math.max(0, Number(count) || 0);
+    forcedCount = n;
+    try { localStorage.setItem('jgs_unread_cache', String(n)); } catch (_) {}
+    draw();
+  };
+  function watch(){
+    document.querySelectorAll('#bellBadge,#navBadge,#unreadBadge,[data-jgs-unread-badge]').forEach(function(node){
+      if (node.__jgsFaviconCounterObserved) return;
+      node.__jgsFaviconCounterObserved = true;
+      new MutationObserver(function(){ forcedCount = null; draw(); }).observe(node, {attributes:true,childList:true,characterData:true,subtree:true});
+    });
+    draw();
+  }
+  logo.onload = function(){ forcedCount = null; watch(); };
+  logo.onerror = function(){ link.href = ICON_URL; link.type = 'image/avif'; };
+  logo.src = ICON_URL;
+  watch();
+  document.addEventListener('DOMContentLoaded', watch);
+  window.addEventListener('storage', function(){ forcedCount = null; draw(); });
+  window.addEventListener('focus', function(){ forcedCount = null; draw(); });
+  window.addEventListener('jgs:notifications-updated', function(){ forcedCount = null; draw(); });
+})();
+<\/script>
+<style id="jgs-final-dropdown-badge-card-v1">
+/* Account dropdown: the same dark workspace panel as My Uploads (rgba(13,15,34,.91) fill, #292b43 border). */
+html body #menuWrap #dropdown.dropdown{background:rgba(13,15,34,.97)!important;background-image:none!important;border:1px solid #292b43!important;border-radius:16px!important;box-shadow:0 22px 50px rgba(0,0,0,.45)!important;color:#f7f7ff!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+html body #menuWrap #dropdown.dropdown .dd-top{border-bottom:1px solid #292b43!important;margin-bottom:6px!important;padding-bottom:12px!important}
+html body #menuWrap #dropdown.dropdown #ddName{color:#f7f7ff!important;-webkit-text-fill-color:#f7f7ff!important;background:none!important;background-image:none!important}
+html body #menuWrap #dropdown.dropdown #ddSub{color:#969ab6!important;-webkit-text-fill-color:#969ab6!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item{color:#b7bad2!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;border:1px solid transparent!important;border-radius:11px!important;box-shadow:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible{color:#f7f5ff!important;background:rgba(124,58,237,.13)!important;border-color:rgba(167,139,250,.34)!important;outline:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item svg.jgs-dropdown-icon,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible>svg.jgs-dropdown-icon{color:currentColor!important;stroke:currentColor!important;fill:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout,html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout i{color:#fb7185!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout:focus-visible{color:#fda4af!important;background:rgba(251,113,133,.1)!important;border-color:rgba(251,113,133,.3)!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item,html body #menuWrap #dropdown.dropdown #topBell.dd-item.jgs-dropdown-notification{color:#b7bad2!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;border:1px solid transparent!important;border-radius:11px!important;box-shadow:none!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item:hover,html body #menuWrap #dropdown.dropdown #topBell.dd-item:focus-visible{color:#f7f5ff!important;background:rgba(124,58,237,.13)!important;border-color:rgba(167,139,250,.34)!important;outline:none!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item svg.jgs-dropdown-icon{color:currentColor!important;stroke:currentColor!important;fill:none!important}
+html body #menuWrap #dropdown.dropdown #ddLogout::before{background:#292b43!important;left:12px!important;right:12px!important}
+/* Notification counter: same box as the My Uploads sidebar counter (17px pill, 1.5px #0f111f ring, 9px text). */
+html body #menuWrap #dropdown.dropdown #topBell #bellBadge.badge,html body #menuWrap #dropdown.dropdown #bellBadge{position:static!important;top:auto!important;right:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 auto!important;width:auto!important;min-width:17px!important;height:17px!important;padding:0 5px!important;margin-left:auto!important;border-radius:99px!important;background:#7c3aed!important;color:#ffffff!important;font-size:9px!important;font-weight:800!important;line-height:1!important;letter-spacing:.01em!important;border:1.5px solid #0f111f!important;box-shadow:0 0 0 1px rgba(124,58,237,.22)!important}
+html body #menuWrap #dropdown.dropdown #topBell #bellBadge.badge[hidden],html body #menuWrap #dropdown.dropdown #bellBadge[hidden]{display:none!important}
+/* Store cards: same translucent fill, 7% white border, 15px radius and no shadow as My Uploads cards.
+   Container-scoped selectors (.card.card inside #grid, #apps, #moreWrap) outrank the older card rules on every route. */
+html body .card:not(:hover),
+html body #grid .card.card:not(:hover),
+html body #apps .card.card:not(:hover),
+html body #moreWrap .card.card:not(:hover),
+html body .search-results .card.card:not(:hover),
+html body .author-overlay .card.card:not(:hover){background:rgba(255,255,255,.024)!important;background-image:none!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:15px!important;box-shadow:none!important}
+</style>
+<style id="jgs-contact-admin-unified-v1">
+/* Contact Admin: one window design for every page. Desktop and tablet get a centred 640px dialog;
+   phones (700px and under) get a full-screen window. The X lights up on hover or keyboard focus
+   (glyph and tint only), and its border never changes colour. */
+html body #contactOverlay.contact-overlay.contact-admin-overlay{position:fixed!important;inset:0!important;z-index:10220!important;display:none!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:18px!important;width:auto!important;height:auto!important;overflow:hidden!important;overscroll-behavior:contain!important;background:rgba(5,7,18,.74)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+html body #contactOverlay.contact-overlay.contact-admin-overlay.show{display:flex!important}
+html body #contactOverlay .contact-admin-card{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;width:min(640px,100%)!important;max-width:640px!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:min(780px,calc(100dvh - 36px))!important;margin:0!important;padding:0!important;overflow:hidden!important;border:1px solid #292b43!important;border-radius:20px!important;background:rgba(13,15,34,.96)!important;box-shadow:0 30px 90px rgba(0,0,0,.6)!important;color:#f7f7ff!important;text-align:left!important}
+html body #contactOverlay .contact-admin-card .contact-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;flex:0 0 auto!important;min-height:80px!important;margin:0!important;padding:19px 21px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important}
+html body #contactOverlay .contact-admin-card .notifications-heading{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;flex:1 1 auto!important}
+html body #contactOverlay .contact-admin-card .notifications-icon{display:grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;margin:0!important;padding:0!important;border:1px solid rgba(167,139,250,.28)!important;border-radius:13px!important;background:rgba(124,58,237,.18)!important;color:#c4b5fd!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .notifications-icon i{font-size:17px!important;line-height:1!important;color:#c4b5fd!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy{min-width:0!important;flex:1 1 auto!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy h2{margin:0!important;padding:0!important;background:none!important;background-image:none!important;color:#fbfbff!important;-webkit-text-fill-color:#fbfbff!important;font-size:19px!important;font-weight:850!important;line-height:1.2!important;letter-spacing:-.02em!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy p{margin:4px 0 0!important;color:#969ab6!important;font-size:11px!important;font-weight:500!important;line-height:1.45!important}
+html body #contactOverlay .contact-admin-card .close{display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;margin:0 0 0 auto!important;padding:0!important;border:1px solid #393b56!important;border-radius:11px!important;background:#1b1e35!important;color:#f7f7ff!important;box-shadow:none!important;outline:none!important;line-height:1!important;cursor:pointer!important;transition:background-color .15s ease,color .15s ease!important}
+html body #contactOverlay .contact-admin-card .close i{font-size:16px!important;line-height:1!important;color:inherit!important}
+html body #contactOverlay .contact-admin-card .close:focus{outline:none!important;border-color:#393b56!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .close:hover,html body #contactOverlay .contact-admin-card .close:focus-visible{background:rgba(124,58,237,.2)!important;border-color:#393b56!important;color:#ffffff!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .close:hover i,html body #contactOverlay .contact-admin-card .close:focus-visible i{color:#e9d5ff!important}
+html body #contactOverlay .contact-admin-card .close:active{background:rgba(124,58,237,.3)!important;border-color:#393b56!important}
+html body #contactOverlay .contact-admin-card .notifications-scroll{display:block!important;flex:1 1 auto!important;min-height:0!important;margin:0!important;padding:20px 21px 22px!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+html body #contactOverlay .contact-admin-card .field{display:block!important;margin:0!important;padding:0!important}
+html body #contactOverlay .contact-admin-card .field label{display:block!important;margin:0 0 8px!important;padding:0!important;color:#e7e7f5!important;font-size:11px!important;font-weight:800!important;letter-spacing:.12em!important;line-height:1.2!important;text-transform:uppercase!important}
+html body #contactOverlay .contact-admin-card .field textarea{display:block!important;box-sizing:border-box!important;width:100%!important;height:140px!important;min-height:140px!important;max-height:none!important;margin:0!important;padding:12px 13px!important;resize:vertical!important;background:#0b0e20!important;border:1px solid #30324d!important;border-radius:11px!important;color:#ffffff!important;font:inherit!important;font-size:13px!important;line-height:1.6!important;outline:none!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .field textarea::placeholder{color:#6f7392!important}
+html body #contactOverlay .contact-admin-card .field textarea:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.18)!important;outline:none!important}
+html body #contactOverlay .contact-admin-card .status{display:block!important;min-height:16px!important;margin:10px 0 0!important;padding:0!important;color:#969ab6!important;font-size:11px!important;font-weight:700!important;line-height:1.4!important}
+html body #contactOverlay .contact-admin-card .status.ok,html body #contactOverlay .contact-admin-card .status.good{color:#34d399!important}
+html body #contactOverlay .contact-admin-card .status.error,html body #contactOverlay .contact-admin-card .status.err{color:#fb7185!important}
+html body #contactOverlay .contact-admin-card .notifications-footer{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important;flex:0 0 auto!important;margin:0!important;padding:14px 21px calc(14px + env(safe-area-inset-bottom,0px))!important;border:0!important;border-top:1px solid rgba(255,255,255,.09)!important;border-radius:0!important;background:rgba(255,255,255,.012)!important;box-shadow:none!important;box-sizing:border-box!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:42px!important;min-width:96px!important;margin:0!important;padding:9px 16px!important;border-radius:10px!important;font-size:13px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;transform:none!important;animation:none!important;box-shadow:none!important;cursor:pointer!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:not(.primary){background:#1b1e35!important;border:1px solid #393b56!important;color:#f7f7ff!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:not(.primary):hover{background:#242842!important;border-color:#4b4e72!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn.primary{background:#7c3aed!important;border:1px solid #8b5cf6!important;color:#ffffff!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn.primary:hover{background:#8b5cf6!important;border-color:#a78bfa!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:disabled{opacity:.6!important;cursor:default!important}
+@media (max-width:700px){
+  html body #contactOverlay.contact-overlay.contact-admin-overlay{inset:0!important;width:100vw!important;height:100dvh!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:rgba(5,7,18,.94)!important}
+  html body #contactOverlay .contact-admin-card{width:100vw!important;max-width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:rgba(13,15,34,.99)!important}
+  html body #contactOverlay .contact-admin-card .contact-head{min-height:calc(76px + env(safe-area-inset-top,0px))!important;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 12px!important;gap:10px!important}
+  html body #contactOverlay .contact-admin-card .notifications-scroll{display:flex!important;flex-direction:column!important;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px))!important}
+  html body #contactOverlay .contact-admin-card .field{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important}
+  html body #contactOverlay .contact-admin-card .field textarea{flex:1 1 auto!important;height:auto!important;min-height:200px!important}
+  html body #contactOverlay .contact-admin-card .notifications-footer{justify-content:stretch!important;gap:8px!important;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))!important}
+  html body #contactOverlay .contact-admin-card .notifications-footer .btn{flex:1 1 0!important;min-width:0!important;min-height:44px!important}
+}
+</style>
+
 </head>
 <body class="jgs-profile-page">
 
@@ -14011,14 +14307,17 @@ html body.jgs-panel-expanded main.page .layout>.side .nav-btn .nav-ico i::before
     ctx.drawImage(logo, (64 - dw) / 2, (64 - dh) / 2, dw, dh);
     if (n > 0) {
       var label = n > 99 ? '99+' : String(n);
-      var radius = label.length > 2 ? 11 : 10;
-      var x = 64 - radius - 1, y = radius + 1;
-      ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#ef303b'; ctx.fill();
+      // Bigger counter in the favicon: same pill look as the My Uploads favicon counter, larger on the 64px canvas.
+      var h = 36, bw = label.length > 2 ? 54 : label.length > 1 ? 44 : 36;
+      var px = 64 - bw - 2, py = 64 - h - 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px, py, bw, h, h / 2); else ctx.rect(px, py, bw, h);
+      ctx.fillStyle = '#ff1a1a'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 ' + (label.length > 2 ? '7px' : '9px') + ' Arial,sans-serif';
+      ctx.font = '900 ' + (label.length > 2 ? '19px' : label.length > 1 ? '22px' : '26px') + ' Arial,sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, x, y + 0.5);
+      ctx.fillText(label, px + bw / 2, py + h / 2 + 1);
     }
     try { link.type = 'image/png'; link.href = canvas.toDataURL('image/png'); link.setAttribute('sizes', '32x32'); } catch (_) {}
   }
@@ -14047,5 +14346,79 @@ html body.jgs-panel-expanded main.page .layout>.side .nav-btn .nav-ico i::before
 })();
 </script>
 
+<style id="jgs-final-dropdown-badge-card-v1">
+/* Account dropdown: the same dark workspace panel as My Uploads (rgba(13,15,34,.91) fill, #292b43 border). */
+html body #menuWrap #dropdown.dropdown{background:rgba(13,15,34,.97)!important;background-image:none!important;border:1px solid #292b43!important;border-radius:16px!important;box-shadow:0 22px 50px rgba(0,0,0,.45)!important;color:#f7f7ff!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+html body #menuWrap #dropdown.dropdown .dd-top{border-bottom:1px solid #292b43!important;margin-bottom:6px!important;padding-bottom:12px!important}
+html body #menuWrap #dropdown.dropdown #ddName{color:#f7f7ff!important;-webkit-text-fill-color:#f7f7ff!important;background:none!important;background-image:none!important}
+html body #menuWrap #dropdown.dropdown #ddSub{color:#969ab6!important;-webkit-text-fill-color:#969ab6!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item{color:#b7bad2!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;border:1px solid transparent!important;border-radius:11px!important;box-shadow:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible{color:#f7f5ff!important;background:rgba(124,58,237,.13)!important;border-color:rgba(167,139,250,.34)!important;outline:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item svg.jgs-dropdown-icon,html body #menuWrap #dropdown.dropdown .dd-item.dd-item:focus-visible>svg.jgs-dropdown-icon{color:currentColor!important;stroke:currentColor!important;fill:none!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout,html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout i{color:#fb7185!important}
+html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout:hover,html body #menuWrap #dropdown.dropdown .dd-item.dd-item.logout:focus-visible{color:#fda4af!important;background:rgba(251,113,133,.1)!important;border-color:rgba(251,113,133,.3)!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item,html body #menuWrap #dropdown.dropdown #topBell.dd-item.jgs-dropdown-notification{color:#b7bad2!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;border:1px solid transparent!important;border-radius:11px!important;box-shadow:none!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item:hover,html body #menuWrap #dropdown.dropdown #topBell.dd-item:focus-visible{color:#f7f5ff!important;background:rgba(124,58,237,.13)!important;border-color:rgba(167,139,250,.34)!important;outline:none!important}
+html body #menuWrap #dropdown.dropdown #topBell.dd-item svg.jgs-dropdown-icon{color:currentColor!important;stroke:currentColor!important;fill:none!important}
+html body #menuWrap #dropdown.dropdown #ddLogout::before{background:#292b43!important;left:12px!important;right:12px!important}
+/* Notification counter: same box as the My Uploads sidebar counter (17px pill, 1.5px #0f111f ring, 9px text). */
+html body #menuWrap #dropdown.dropdown #topBell #bellBadge.badge,html body #menuWrap #dropdown.dropdown #bellBadge{position:static!important;top:auto!important;right:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 auto!important;width:auto!important;min-width:17px!important;height:17px!important;padding:0 5px!important;margin-left:auto!important;border-radius:99px!important;background:#7c3aed!important;color:#ffffff!important;font-size:9px!important;font-weight:800!important;line-height:1!important;letter-spacing:.01em!important;border:1.5px solid #0f111f!important;box-shadow:0 0 0 1px rgba(124,58,237,.22)!important}
+html body #menuWrap #dropdown.dropdown #topBell #bellBadge.badge[hidden],html body #menuWrap #dropdown.dropdown #bellBadge[hidden]{display:none!important}
+/* Store cards: same translucent fill, 7% white border, 15px radius and no shadow as My Uploads cards.
+   Container-scoped selectors (.card.card inside #grid, #apps, #moreWrap) outrank the older card rules on every route. */
+html body .card:not(:hover),
+html body #grid .card.card:not(:hover),
+html body #apps .card.card:not(:hover),
+html body #moreWrap .card.card:not(:hover),
+html body .search-results .card.card:not(:hover),
+html body .author-overlay .card.card:not(:hover){background:rgba(255,255,255,.024)!important;background-image:none!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:15px!important;box-shadow:none!important}
+</style>
+<style id="jgs-contact-admin-unified-v1">
+/* Contact Admin: one window design for every page. Desktop and tablet get a centred 640px dialog;
+   phones (700px and under) get a full-screen window. The X lights up on hover or keyboard focus
+   (glyph and tint only), and its border never changes colour. */
+html body #contactOverlay.contact-overlay.contact-admin-overlay{position:fixed!important;inset:0!important;z-index:10220!important;display:none!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:18px!important;width:auto!important;height:auto!important;overflow:hidden!important;overscroll-behavior:contain!important;background:rgba(5,7,18,.74)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+html body #contactOverlay.contact-overlay.contact-admin-overlay.show{display:flex!important}
+html body #contactOverlay .contact-admin-card{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;width:min(640px,100%)!important;max-width:640px!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:min(780px,calc(100dvh - 36px))!important;margin:0!important;padding:0!important;overflow:hidden!important;border:1px solid #292b43!important;border-radius:20px!important;background:rgba(13,15,34,.96)!important;box-shadow:0 30px 90px rgba(0,0,0,.6)!important;color:#f7f7ff!important;text-align:left!important}
+html body #contactOverlay .contact-admin-card .contact-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;flex:0 0 auto!important;min-height:80px!important;margin:0!important;padding:19px 21px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important}
+html body #contactOverlay .contact-admin-card .notifications-heading{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;flex:1 1 auto!important}
+html body #contactOverlay .contact-admin-card .notifications-icon{display:grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;margin:0!important;padding:0!important;border:1px solid rgba(167,139,250,.28)!important;border-radius:13px!important;background:rgba(124,58,237,.18)!important;color:#c4b5fd!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .notifications-icon i{font-size:17px!important;line-height:1!important;color:#c4b5fd!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy{min-width:0!important;flex:1 1 auto!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy h2{margin:0!important;padding:0!important;background:none!important;background-image:none!important;color:#fbfbff!important;-webkit-text-fill-color:#fbfbff!important;font-size:19px!important;font-weight:850!important;line-height:1.2!important;letter-spacing:-.02em!important}
+html body #contactOverlay .contact-admin-card .notifications-heading-copy p{margin:4px 0 0!important;color:#969ab6!important;font-size:11px!important;font-weight:500!important;line-height:1.45!important}
+html body #contactOverlay .contact-admin-card .close{display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;margin:0 0 0 auto!important;padding:0!important;border:1px solid #393b56!important;border-radius:11px!important;background:#1b1e35!important;color:#f7f7ff!important;box-shadow:none!important;outline:none!important;line-height:1!important;cursor:pointer!important;transition:background-color .15s ease,color .15s ease!important}
+html body #contactOverlay .contact-admin-card .close i{font-size:16px!important;line-height:1!important;color:inherit!important}
+html body #contactOverlay .contact-admin-card .close:focus{outline:none!important;border-color:#393b56!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .close:hover,html body #contactOverlay .contact-admin-card .close:focus-visible{background:rgba(124,58,237,.2)!important;border-color:#393b56!important;color:#ffffff!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .close:hover i,html body #contactOverlay .contact-admin-card .close:focus-visible i{color:#e9d5ff!important}
+html body #contactOverlay .contact-admin-card .close:active{background:rgba(124,58,237,.3)!important;border-color:#393b56!important}
+html body #contactOverlay .contact-admin-card .notifications-scroll{display:block!important;flex:1 1 auto!important;min-height:0!important;margin:0!important;padding:20px 21px 22px!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+html body #contactOverlay .contact-admin-card .field{display:block!important;margin:0!important;padding:0!important}
+html body #contactOverlay .contact-admin-card .field label{display:block!important;margin:0 0 8px!important;padding:0!important;color:#e7e7f5!important;font-size:11px!important;font-weight:800!important;letter-spacing:.12em!important;line-height:1.2!important;text-transform:uppercase!important}
+html body #contactOverlay .contact-admin-card .field textarea{display:block!important;box-sizing:border-box!important;width:100%!important;height:140px!important;min-height:140px!important;max-height:none!important;margin:0!important;padding:12px 13px!important;resize:vertical!important;background:#0b0e20!important;border:1px solid #30324d!important;border-radius:11px!important;color:#ffffff!important;font:inherit!important;font-size:13px!important;line-height:1.6!important;outline:none!important;box-shadow:none!important}
+html body #contactOverlay .contact-admin-card .field textarea::placeholder{color:#6f7392!important}
+html body #contactOverlay .contact-admin-card .field textarea:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.18)!important;outline:none!important}
+html body #contactOverlay .contact-admin-card .status{display:block!important;min-height:16px!important;margin:10px 0 0!important;padding:0!important;color:#969ab6!important;font-size:11px!important;font-weight:700!important;line-height:1.4!important}
+html body #contactOverlay .contact-admin-card .status.ok,html body #contactOverlay .contact-admin-card .status.good{color:#34d399!important}
+html body #contactOverlay .contact-admin-card .status.error,html body #contactOverlay .contact-admin-card .status.err{color:#fb7185!important}
+html body #contactOverlay .contact-admin-card .notifications-footer{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important;flex:0 0 auto!important;margin:0!important;padding:14px 21px calc(14px + env(safe-area-inset-bottom,0px))!important;border:0!important;border-top:1px solid rgba(255,255,255,.09)!important;border-radius:0!important;background:rgba(255,255,255,.012)!important;box-shadow:none!important;box-sizing:border-box!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:42px!important;min-width:96px!important;margin:0!important;padding:9px 16px!important;border-radius:10px!important;font-size:13px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;transform:none!important;animation:none!important;box-shadow:none!important;cursor:pointer!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:not(.primary){background:#1b1e35!important;border:1px solid #393b56!important;color:#f7f7ff!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:not(.primary):hover{background:#242842!important;border-color:#4b4e72!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn.primary{background:#7c3aed!important;border:1px solid #8b5cf6!important;color:#ffffff!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn.primary:hover{background:#8b5cf6!important;border-color:#a78bfa!important}
+html body #contactOverlay .contact-admin-card .notifications-footer .btn:disabled{opacity:.6!important;cursor:default!important}
+@media (max-width:700px){
+  html body #contactOverlay.contact-overlay.contact-admin-overlay{inset:0!important;width:100vw!important;height:100dvh!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:rgba(5,7,18,.94)!important}
+  html body #contactOverlay .contact-admin-card{width:100vw!important;max-width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:rgba(13,15,34,.99)!important}
+  html body #contactOverlay .contact-admin-card .contact-head{min-height:calc(76px + env(safe-area-inset-top,0px))!important;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 12px!important;gap:10px!important}
+  html body #contactOverlay .contact-admin-card .notifications-scroll{display:flex!important;flex-direction:column!important;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px))!important}
+  html body #contactOverlay .contact-admin-card .field{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important}
+  html body #contactOverlay .contact-admin-card .field textarea{flex:1 1 auto!important;height:auto!important;min-height:200px!important}
+  html body #contactOverlay .contact-admin-card .notifications-footer{justify-content:stretch!important;gap:8px!important;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))!important}
+  html body #contactOverlay .contact-admin-card .notifications-footer .btn{flex:1 1 0!important;min-width:0!important;min-height:44px!important}
+}
+</style>
 </body>
 </html>
