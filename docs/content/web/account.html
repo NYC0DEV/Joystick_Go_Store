@@ -245,7 +245,7 @@ a{color:inherit}
 .pw-eye:hover,.pw-eye.is-on{color:var(--ink);background:rgba(255,255,255,.05)}
 .key-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
 .key-value{
-  display:flex;align-items:center;min-height:46px;padding:12px 14px;
+  display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:12px 14px;
   border:1px solid var(--line);border-radius:11px;background:var(--field);
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   font-size:14px;font-weight:700;letter-spacing:.08em;
@@ -258,9 +258,13 @@ a{color:inherit}
 .profile-field .field-label,.profile-field > label{font-size:12px}
 .profile-field-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:11px;line-height:1.5;color:var(--muted)}
 .field-tag{display:inline-flex;align-items:center;min-height:22px;padding:3px 9px;border:1px solid var(--line-strong);border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.08em;line-height:1;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+/* Keep autofill identity fields available to password managers without showing them visually. */
+.visually-hidden-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
 /* Account reset key: dashed separator border, password needed to reveal */
 .subcard.reset-key{border-style:dashed;border-color:#4b4e72}
 .reset-unlock{display:grid;gap:8px;margin-top:16px;padding-top:16px;border-top:1px dashed var(--line-strong)}
+#bioInput{display:block;overflow-x:hidden!important;overflow-y:hidden!important;resize:none!important;scrollbar-width:none}
+#bioInput::-webkit-scrollbar{display:none;width:0;height:0}
 
 /* Buttons and status */
 .btn{
@@ -484,7 +488,6 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
           <div class="field profile-field">
             <div class="profile-field-head">
               <span class="field-label" id="usernameLabel">Username</span>
-              <span class="field-tag">Read-only</span>
             </div>
             <div class="readonly" aria-labelledby="usernameLabel"><span class="grad-name" id="displayUsername">—</span></div>
             <div class="profile-field-foot"><span>Your public name.</span></div>
@@ -543,6 +546,8 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
           <button class="btn" id="copyResetKey" type="button" disabled>Copy</button>
         </div>
         <form class="reset-unlock" id="resetKeyUnlock" novalidate hidden>
+          <label class="visually-hidden-input" for="resetKeyUsername">Account username</label>
+          <input type="text" name="username" id="resetKeyUsername" class="visually-hidden-input" autocomplete="username" spellcheck="false" aria-label="Account username">
           <div class="field">
             <label for="resetKeyPassword">Account password</label>
             <div class="pw-wrap">
@@ -1015,6 +1020,7 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
     } catch (_) {}
     if (name === "notifications") loadNotifications();
     if (name === "profile") renderProfile();
+    fitBio();
   }
 
   function renderUser() {
@@ -1031,6 +1037,7 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
     $("displayUsername").textContent = accountName;
     $("profileUsername").textContent = accountName;
     $("passwordUsername").value = accountName;
+    $("resetKeyUsername").value = accountName;
     $("bioInput").value = String(currentUser.bio || "");
     updateBioCount();
     $("publicProfileTop").href = profileUrl === "Not available" ? "/profile" : profileUrl;
@@ -1045,8 +1052,17 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
   function renderProfile() {
     $("profileBioDisplay").textContent = String(currentUser && currentUser.bio || "No bio set yet.");
   }
+  function fitBio() {
+    var box = $("bioInput");
+    if (!box) return;
+    box.style.overflowY = "hidden";
+    box.style.height = "auto";
+    var borderSize = box.offsetHeight - box.clientHeight;
+    box.style.height = Math.max(140, box.scrollHeight + borderSize) + "px";
+  }
   function updateBioCount() {
     $("bioCount").textContent = String($("bioInput").value.length);
+    fitBio();
   }
 
   async function initialise() {
@@ -1157,6 +1173,9 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
     paintResetKey();
   }
   function openResetKeyUnlock() {
+    if (currentUser) {
+      $("resetKeyUsername").value = String(first(currentUser.username, currentUser.login, currentUser.display_name, "")).replace(/^@+/, "");
+    }
     $("resetKeyUnlock").hidden = false;
     setStatus("unlockStatus", "");
     $("resetKeyPassword").focus();
@@ -1184,7 +1203,9 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
     button.disabled = true;
     setStatus("unlockStatus", "Checking password…");
     try {
-      var result = await apiFetch("/api/user/reset-key/reveal", { method: "POST", body: JSON.stringify({ password: password }) });
+      var username = String($("resetKeyUsername").value || "").trim();
+      if (!username) throw new Error("Your account username is not available. Refresh the page and try again.");
+      var result = await apiFetch("/api/user/reset-key/reveal", { method: "POST", body: JSON.stringify({ username: username, password: password }) });
       if (!result || !result.resetKey) throw new Error("The server did not return a reset key.");
       revealedResetKey = String(result.resetKey);
       resetKeyRevealed = true;
@@ -1192,9 +1213,9 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
       paintResetKey();
       setStatus("resetKeyStatus", "");
     } catch (e) {
-      var message = e.status === 401 || e.status === 403 ? "Password is incorrect."
-        : (e.status === 404 || e.status >= 500) ? "Could not check your password right now. Try again later."
-        : e.message;
+      // Show the server's own reason (for example "Invalid password"). Our wording is only for a dropped connection.
+      var message = e.status || /timed out|did not return|username is not available/i.test(e.message) ? e.message
+        : "Could not reach the server. Check your connection and try again.";
       setStatus("unlockStatus", message, "error");
     } finally {
       button.disabled = false;
@@ -1483,6 +1504,7 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
     $("ddProfileLink").addEventListener("click", function () { setMenu(false); });
 
     $("bioInput").addEventListener("input", updateBioCount);
+    window.addEventListener("resize", fitBio);
     $("saveProfile").addEventListener("click", saveProfile);
     $("copyProfileIdProfile").addEventListener("click", copyProfileUrl);
     $("passwordForm").addEventListener("submit", changePassword);
@@ -1540,5 +1562,57 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
   });
 })();
 </script>
+
+<style id="jgs-account-index-footer-match">
+/* Match account footer to the shared index.html footer. */
+html body .main-bottom-bar{
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;
+  height:58px!important;min-height:58px!important;max-height:58px!important;
+  z-index:10050!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  background:#0f111f!important;border-top:1px solid #27273a!important;padding:0 72px!important;box-sizing:border-box!important;
+}
+html body .main-bottom-bar .copyright{
+  position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  color:#606078!important;font-size:10px!important;font-weight:600!important;letter-spacing:.12em!important;
+  text-transform:uppercase!important;white-space:nowrap!important;text-align:center!important;
+}
+html body .main-bottom-bar .bottom-links{
+  position:absolute!important;right:18px!important;top:50%!important;transform:translateY(-50%)!important;
+  display:flex!important;align-items:center!important;gap:14px!important;
+}
+html body .main-bottom-bar .footer-icon-link{
+  box-sizing:border-box!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  max-width:34px!important;max-height:34px!important;padding:0!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;color:#606078!important;text-decoration:none!important;border-radius:50%!important;line-height:1!important;
+}
+html body .main-bottom-bar .footer-icon-link:hover{color:#fff!important;background:#ffffff0d!important}
+html body .main-bottom-bar .footer-icon-link img{
+  display:block!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;
+  max-width:18px!important;max-height:18px!important;object-fit:contain!important;object-position:center!important;
+  filter:brightness(0) invert(1)!important;opacity:.55!important;
+}
+html body .main-bottom-bar .footer-icon-link:hover img{opacity:1!important}
+html body .main-bottom-bar .footer-icon-link i{font-size:16px!important;color:inherit!important}
+html body .main-bottom-bar .atariage-link img{
+  width:20px!important;height:20px!important;border-radius:5px!important;filter:none!important;opacity:.72!important;
+}
+html body .key-value{justify-content:center!important;text-align:center!important}
+@media(max-width:800px){
+  html body .main-bottom-bar{
+    height:auto!important;min-height:92px!important;max-height:none!important;
+    padding:9px 12px calc(9px + env(safe-area-inset-bottom))!important;
+    display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:5px!important;
+  }
+  html body .main-bottom-bar .bottom-links{
+    position:static!important;transform:none!important;order:1!important;justify-content:center!important;
+    width:100%!important;gap:12px!important;
+  }
+  html body .main-bottom-bar .copyright{
+    position:static!important;transform:none!important;order:2!important;width:100%!important;max-width:100%!important;
+    white-space:normal!important;text-align:center!important;font-size:8px!important;line-height:1.25!important;letter-spacing:.06em!important;
+  }
+}
+</style>
+
 </body>
 </html>
