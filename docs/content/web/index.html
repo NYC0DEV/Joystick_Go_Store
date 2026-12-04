@@ -44,6 +44,32 @@ document.addEventListener('error',function(e){fix(e.target)},true);
 document.addEventListener('DOMContentLoaded',function(){var im=document.images;for(var i=0;i<im.length;i++){if(im[i].complete&&!im[i].naturalWidth&&im[i].src)fix(im[i])}});
 })();
 </script>
+<script id="jgs-image-hold">
+(function(){
+  'use strict';
+  var DEF='https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/game/game1.avif';
+  var DONE=window.__jgsImgDone||(window.__jgsImgDone={});
+  var SEL='.thumb img,.d-thumb img,.more-thumb img,.app-image img,.app-cover img,.app-icon img,.cover img';
+  function isTile(i){return !!(i&&i.tagName==='IMG'&&i.matches&&i.matches(SEL))}
+  function hold(i){
+    if(!isTile(i))return;
+    var k=i.getAttribute('src')||'';
+    if(!k||DONE[k]){i.classList.remove('jgs-img-wait');return}
+    i.classList.add('jgs-img-wait');
+  }
+  function scan(n){
+    if(!n||n.nodeType!==1)return;
+    hold(n);
+    if(n.querySelectorAll)n.querySelectorAll(SEL).forEach(hold);
+  }
+  document.addEventListener('load',function(e){var t=e.target;if(!isTile(t))return;DONE[t.getAttribute('src')||'']=1;t.classList.remove('jgs-img-wait')},true);
+  document.addEventListener('error',function(e){var t=e.target;if(isTile(t))t.classList.add('jgs-img-wait')},true);
+  new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(scan)})}).observe(document.documentElement,{childList:true,subtree:true});
+  scan(document.documentElement);
+  try{var w=new Image();w.onload=function(){DONE[DEF]=1};w.src=DEF;window.__jgsDefaultArt=w}catch(_){}
+})();
+</script>
+
 <title>Joystick Go Store</title>
 <script id="jgs-tpl-app" type="text/html">
 <!DOCTYPE html>
@@ -89,6 +115,32 @@ document.addEventListener('error',function(e){fix(e.target)},true);
 document.addEventListener('DOMContentLoaded',function(){var im=document.images;for(var i=0;i<im.length;i++){if(im[i].complete&&!im[i].naturalWidth&&im[i].src)fix(im[i])}});
 })();
 <\/script>
+<script id="jgs-image-hold">
+(function(){
+  'use strict';
+  var DEF='https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/game/game1.avif';
+  var DONE=window.__jgsImgDone||(window.__jgsImgDone={});
+  var SEL='.thumb img,.d-thumb img,.more-thumb img,.app-image img,.app-cover img,.app-icon img,.cover img';
+  function isTile(i){return !!(i&&i.tagName==='IMG'&&i.matches&&i.matches(SEL))}
+  function hold(i){
+    if(!isTile(i))return;
+    var k=i.getAttribute('src')||'';
+    if(!k||DONE[k]){i.classList.remove('jgs-img-wait');return}
+    i.classList.add('jgs-img-wait');
+  }
+  function scan(n){
+    if(!n||n.nodeType!==1)return;
+    hold(n);
+    if(n.querySelectorAll)n.querySelectorAll(SEL).forEach(hold);
+  }
+  document.addEventListener('load',function(e){var t=e.target;if(!isTile(t))return;DONE[t.getAttribute('src')||'']=1;t.classList.remove('jgs-img-wait')},true);
+  document.addEventListener('error',function(e){var t=e.target;if(isTile(t))t.classList.add('jgs-img-wait')},true);
+  new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(scan)})}).observe(document.documentElement,{childList:true,subtree:true});
+  scan(document.documentElement);
+  try{var w=new Image();w.onload=function(){DONE[DEF]=1};w.src=DEF;window.__jgsDefaultArt=w}catch(_){}
+})();
+<\/script>
+
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -4625,6 +4677,14 @@ html body section.profile.panel #shareMobile.profile-share-mobile{display:inline
 html body section.profile.panel #shareMobile.profile-share-mobile span{display:inline!important;position:static!important;width:auto!important;height:auto!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important;clip:auto!important;clip-path:none!important;overflow:visible!important;visibility:visible!important;opacity:1!important;font-size:12px!important;line-height:1!important;white-space:nowrap!important;color:#f7f7ff!important}
 html body section.profile.panel #shareMobile.profile-share-mobile i{display:inline-block!important;width:auto!important;height:auto!important;font-size:13px!important;margin:0!important}
 </style>
+<style id="jgs-visual-final-app">
+/* Thumbnails: hold each image until it has fully loaded, then fade it in (no default-image flash) */
+html body :is(.thumb,.d-thumb,.more-thumb,.app-image,.app-cover,.app-icon,.cover) img.jgs-img-wait,html body .card .thumb img.jgs-img-wait,html body .card .thumb > img.jgs-img-wait{opacity:0!important}
+html body .thumb img,html body .d-thumb img,html body .more-thumb img,html body .app-image img,html body .app-cover img,html body .app-icon img,html body .cover img{transition:opacity .2s ease}
+@media (prefers-reduced-motion:reduce){html body .thumb img,html body .app-cover img{transition:none!important}}
+/* Version tag on cards: plain text instead of a pill */
+html body .card .card-version-badge{background:transparent!important;background-image:none!important;border:0 none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important;color:#969ab6!important;font-size:11px!important;font-weight:700!important;letter-spacing:0!important;line-height:1.2!important;text-transform:none!important;min-width:0!important;min-height:0!important;height:auto!important;width:auto!important;white-space:nowrap!important}
+</style>
 <script id="jgs-round3-js">
 (function(){
   'use strict';
@@ -4944,6 +5004,32 @@ document.addEventListener('error',function(e){fix(e.target)},true);
 document.addEventListener('DOMContentLoaded',function(){var im=document.images;for(var i=0;i<im.length;i++){if(im[i].complete&&!im[i].naturalWidth&&im[i].src)fix(im[i])}});
 })();
 <\/script>
+<script id="jgs-image-hold">
+(function(){
+  'use strict';
+  var DEF='https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/game/game1.avif';
+  var DONE=window.__jgsImgDone||(window.__jgsImgDone={});
+  var SEL='.thumb img,.d-thumb img,.more-thumb img,.app-image img,.app-cover img,.app-icon img,.cover img';
+  function isTile(i){return !!(i&&i.tagName==='IMG'&&i.matches&&i.matches(SEL))}
+  function hold(i){
+    if(!isTile(i))return;
+    var k=i.getAttribute('src')||'';
+    if(!k||DONE[k]){i.classList.remove('jgs-img-wait');return}
+    i.classList.add('jgs-img-wait');
+  }
+  function scan(n){
+    if(!n||n.nodeType!==1)return;
+    hold(n);
+    if(n.querySelectorAll)n.querySelectorAll(SEL).forEach(hold);
+  }
+  document.addEventListener('load',function(e){var t=e.target;if(!isTile(t))return;DONE[t.getAttribute('src')||'']=1;t.classList.remove('jgs-img-wait')},true);
+  document.addEventListener('error',function(e){var t=e.target;if(isTile(t))t.classList.add('jgs-img-wait')},true);
+  new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(scan)})}).observe(document.documentElement,{childList:true,subtree:true});
+  scan(document.documentElement);
+  try{var w=new Image();w.onload=function(){DONE[DEF]=1};w.src=DEF;window.__jgsDefaultArt=w}catch(_){}
+})();
+<\/script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
@@ -6294,7 +6380,7 @@ function asList(value){
 }
 function matchesId(game){const vals=[game.author_id,game.authorId,game.user_id,game.userId,game.uploader_id,game.uploaderId,game.account_id,game.accountId,game.profile_id,game.profileId,game.owner_id,game.ownerId,game.creator_id,game.creatorId,game.author_user_id,game.authorUserId,game.created_by,game.createdBy].filter(v=>v!==undefined&&v!==null).map(String);return !!id&&vals.includes(String(id))}
 const JGS_PER=6;let jgsAll=[],jgsPage=1,jgsCat='all';function jgsList(){return jgsCat==='all'?jgsAll:jgsAll.filter(g=>catKey(g&&g.category)===jgsCat)}function renderApps(games){jgsAll=Array.isArray(games)?games:[];if(jgsPage>Math.max(1,Math.ceil(jgsAll.length/JGS_PER)))jgsPage=1;jgsDraw()}function jgsDraw(){const list=jgsList();const tp=Math.max(1,Math.ceil(list.length/JGS_PER));if(jgsPage>tp)jgsPage=tp;renderAppsPage(list.slice((jgsPage-1)*JGS_PER,jgsPage*JGS_PER));const n=list.length;$('appCount').textContent=n+' '+(n===1?'application':'applications');const tc=$('appTabCount');if(tc)tc.textContent=String(jgsAll.length);if(!n&&jgsAll.length){const em=$('apps').querySelector('.empty');if(em)em.textContent='No applications in this category yet.'}let pg=$('profilePager');if(!pg){pg=document.createElement('div');pg.id='profilePager';pg.className='pager';$('apps').after(pg)}pg.innerHTML='<button class="btn" data-pg="prev" '+(jgsPage<=1?'disabled':'')+' type="button">◀</button><span class="status">'+jgsPage+' / '+tp+'</span><button class="btn" data-pg="next" '+(jgsPage>=tp?'disabled':'')+' type="button">▶</button>';pg.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;jgsPage+=b.dataset.pg==='next'?1:-1;jgsDraw();$('apps').scrollIntoView({block:'start'})}))}
-function renderAppsPage(games){$('appCount').textContent=`${games.length} ${games.length===1?'application':'applications'}`;const tabCount=$('appTabCount');if(tabCount)tabCount.textContent=String(games.length);const root=$('apps');root.setAttribute('aria-busy','false');root.replaceChildren();if(!games.length){const el=document.createElement('div');el.className='panel empty';el.textContent='No published applications were found for this author yet.';root.append(el);return}games.forEach(g=>{const appId=first(g.id,g.app_id,g.appId,g.store_game_id,g.storeGameId);const has=appId!==undefined&&appId!==null&&String(appId).trim()!=='';const href=has?('/app/'+encodeURIComponent(String(appId))):'/';const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const src=first(g.image_data,g.icon_url,g.icon,g.image_url,g.thumbnail);const img=(typeof src==='string'&&/^(https:\/\/|data:image\/|\/)/i.test(src))?src:'https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/game/game1.avif';const cat0=String(first(g.category,g.type,'App'));const cat=cat0.charAt(0).toUpperCase()+cat0.slice(1);const pn=document.querySelector('.profile h1');const au=E(first(g.display_name,g.author,g.username,pn&&pn.textContent,''));const categoryIcon=catIcon(g.category);const wrap=document.createElement('div');wrap.innerHTML='<article class="card" data-id="'+E(appId)+'" tabindex="0" role="link" aria-label="Open application: '+E(first(g.title,g.name,'Untitled application'))+'"><span class="card-version-badge" title="Current version">v'+E(first(g.version,'1.0'))+'</span><div><div class="card-top"><div class="thumb">'+(img?'<img src="'+E(img)+'" alt="" loading="lazy">':'<i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i>')+'<span class="card-cat-badge" title="'+E(cat)+'" aria-label="Category: '+E(cat)+'"><i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i></span></div><div style="min-width:0"><h3>'+E(first(g.title,g.name,'Untitled application'))+'</h3></div></div></div><p>'+E(first(g.description,''))+'</p><div class="meta"><span><i class="fa-solid fa-download"></i> '+(Number(g.downloads)||0).toLocaleString()+'</span><a>'+(au?'By '+au:'')+'</a></div><div class="card-actions"><button class="btn" data-dl="'+E(appId)+'" type="button"><i class="fa-solid fa-download"></i> Download</button>'+(g.source_link&&/^https?:\/\//i.test(g.source_link)?'<a class="btn" href="'+E(g.source_link)+'" target="_blank" rel="noopener"><i class="fa-solid fa-code"></i> Source</a>':'')+'</div></article>';const card=wrap.firstElementChild;const __stash=()=>{try{localStorage.setItem('jgs_app_'+appId,JSON.stringify({t:Date.now(),g:g}))}catch(_){}};card.addEventListener('pointerdown',__stash);const dl=card.querySelector('[data-dl]');if(dl)dl.addEventListener('click',ev=>{ev.stopPropagation();if(has){window.open(API+'/api/store/download?id='+encodeURIComponent(String(appId)),'_blank');(function(){var now=Date.now(),key=String(appId||''),last=window.__jgsDownloadToastState||{id:'',at:0};if(last.id!==key||now-last.at>=1800){window.__jgsDownloadToastState={id:key,at:now};toast('Download started','success')}})()}});card.addEventListener('click',event=>{if(event.target&&event.target.closest&&event.target.closest('a,button'))return;if(has)jgsGo(href)});card.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target===card){event.preventDefault();if(has)jgsGo(href)}});root.append(card)})}
+function renderAppsPage(games){$('appCount').textContent=`${games.length} ${games.length===1?'application':'applications'}`;const tabCount=$('appTabCount');if(tabCount)tabCount.textContent=String(games.length);const root=$('apps');root.setAttribute('aria-busy','false');root.replaceChildren();if(!games.length){const el=document.createElement('div');el.className='panel empty';el.textContent='No published applications were found for this author yet.';root.append(el);return}games.forEach(g=>{const appId=first(g.id,g.app_id,g.appId,g.store_game_id,g.storeGameId);const has=appId!==undefined&&appId!==null&&String(appId).trim()!=='';const href=has?('/app/'+encodeURIComponent(String(appId))):'/';const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const src=first(g.image_data,g.icon_url,g.icon,g.image_url,g.thumbnail);const img=(typeof src==='string'&&/^(https:\/\/|data:image\/|\/)/i.test(src))?src:'https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/game/game1.avif';const cat0=String(first(g.category,g.type,'App'));const cat=cat0.charAt(0).toUpperCase()+cat0.slice(1);const pn=document.querySelector('.profile h1');const au=E(first(g.display_name,g.author,g.username,pn&&pn.textContent,''));const categoryIcon=catIcon(g.category);const wrap=document.createElement('div');wrap.innerHTML='<article class="card" data-id="'+E(appId)+'" tabindex="0" role="link" aria-label="Open application: '+E(first(g.title,g.name,'Untitled application'))+'"><span class="card-version-badge" title="Current version">v'+E(first(g.version,'1.0'))+'</span><div><div class="card-top"><div class="thumb">'+(img?'<img src="'+E(img)+'" alt="" loading="lazy">':'<i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i>')+(jgsCat==='all'?'<span class="card-cat-badge" title="'+E(cat)+'" aria-label="Category: '+E(cat)+'"><i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i></span>':'')+'</div><div style="min-width:0"><h3>'+E(first(g.title,g.name,'Untitled application'))+'</h3></div></div></div><p>'+E(first(g.description,''))+'</p><div class="meta"><span><i class="fa-solid fa-download"></i> '+(Number(g.downloads)||0).toLocaleString()+'</span><a>'+(au?'By '+au:'')+'</a></div><div class="card-actions"><button class="btn" data-dl="'+E(appId)+'" type="button"><i class="fa-solid fa-download"></i> Download</button>'+(g.source_link&&/^https?:\/\//i.test(g.source_link)?'<a class="btn" href="'+E(g.source_link)+'" target="_blank" rel="noopener"><i class="fa-solid fa-code"></i> Source</a>':'')+'</div></article>';const card=wrap.firstElementChild;const __stash=()=>{try{localStorage.setItem('jgs_app_'+appId,JSON.stringify({t:Date.now(),g:g}))}catch(_){}};card.addEventListener('pointerdown',__stash);const dl=card.querySelector('[data-dl]');if(dl)dl.addEventListener('click',ev=>{ev.stopPropagation();if(has){window.open(API+'/api/store/download?id='+encodeURIComponent(String(appId)),'_blank');(function(){var now=Date.now(),key=String(appId||''),last=window.__jgsDownloadToastState||{id:'',at:0};if(last.id!==key||now-last.at>=1800){window.__jgsDownloadToastState={id:key,at:now};toast('Download started','success')}})()}});card.addEventListener('click',event=>{if(event.target&&event.target.closest&&event.target.closest('a,button'))return;if(has)jgsGo(href)});card.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target===card){event.preventDefault();if(has)jgsGo(href)}});root.append(card)})}
 document.querySelectorAll('[data-pcat]').forEach(btn=>btn.addEventListener('click',()=>{jgsCat=btn.getAttribute('data-pcat')||'all';jgsPage=1;document.querySelectorAll('[data-pcat]').forEach(x=>{const on=x===btn;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false')});jgsDraw()}));
 function activateProfileTab(name){
  document.querySelectorAll('[data-profile-tab]').forEach(button=>{
@@ -9435,18 +9521,27 @@ html body section.profile.panel #shareMobile.profile-share-mobile i{display:inli
 <style id="jgs-profile-parity-final">
 /* Public profile avatar: same gradient, ring and shadow as the dropdown small profile */
 html body section.profile.panel #avatar{background-image:linear-gradient(135deg,#7c3aed,#2563eb)!important;background-color:transparent!important;border:0 none!important;box-shadow:0 0 0 5px rgba(139,92,246,.14),0 12px 32px rgba(0,0,0,.28)!important}
-/* Share button: left-aligned like the app page action row, styled like "More by author", icon visible */
-html body section.profile.panel #shareMobile.profile-share-mobile{align-self:flex-start!important;margin:15px 0 0!important;background-color:rgba(255,255,255,.04)!important;background-image:none!important;border:1px solid #393b56!important;color:#e2e4f6!important;border-radius:10px!important;font:700 12px/1 Inter,"Segoe UI",system-ui,sans-serif!important;box-shadow:none!important}
-html body section.profile.panel #shareMobile.profile-share-mobile i{display:inline-block!important;flex:0 0 auto!important;width:1em!important;height:1em!important;font-size:12px!important;line-height:1!important;color:#e2e4f6!important;margin:0!important}
+/* Share button: same design as More by author (resting, hover and pressed), left-aligned like the app action row */
+html body section.profile.panel #shareMobile.profile-share-mobile{align-self:flex-start!important;margin:15px 0 0!important;background-color:rgba(255,255,255,.04)!important;background-image:none!important;border:1px solid #393b56!important;color:#e2e4f6!important;border-radius:10px!important;font:700 12px/normal Inter,"Segoe UI",system-ui,sans-serif!important;box-shadow:none!important;transform:none!important}
+html body section.profile.panel #shareMobile.profile-share-mobile:hover,html body section.profile.panel #shareMobile.profile-share-mobile:active{background-color:#242842!important;border-color:#626286!important;color:#f7f7ff!important}
+html body section.profile.panel #shareMobile.profile-share-mobile i{display:inline-block!important;flex:0 0 auto!important;width:1em!important;height:1em!important;font-size:12px!important;line-height:1!important;color:inherit!important;margin:0!important}
 html body section.profile.panel #shareMobile.profile-share-mobile i::before{display:block!important;width:100%!important;height:100%!important}
-/* Radius system from the app detail page: panels 22px, tab bar 15px, tab buttons 10px, detail frames 14px */
-html body .content-panel,html body .layout>.side{border-radius:22px!important}
+@media (max-width:800px){html body section.profile.panel #shareMobile.profile-share-mobile{width:100%!important;max-width:none!important;min-width:0!important;justify-content:center!important}}
+/* Sidebar active item: same purple-to-blue gradient as the main page sidebar */
+html body #profileAppsLayout .side .nav-btn.active,html body #profileAppsLayout .side .nav-btn.active:hover,html body #profileAppsLayout .side .nav-btn.active:focus{background-color:transparent!important;background-image:linear-gradient(110deg,rgba(124,58,237,.27),rgba(37,99,235,.125))!important}
+/* Radius system from the app detail page: tab bar 15px, tab buttons 10px, About panel 22px, detail frames 14px */
 html body nav.profile-tabs,html body .profile-tabs{border-radius:15px!important}
 html body .profile-tab,html body .profile-tab.active,html body .profile-tab.is-active,html body .profile-tab[aria-selected="true"]{border-radius:10px!important}
 html body .about-panel{border-radius:22px!important}
 html body .about-item,html body .about-bio{border-radius:14px!important}
-/* Applications on the public profile use the same card colour as the main panel */
-html body #apps .card,html body #apps article.card,html body #apps .card.card:not(:hover){background:rgba(13,15,34,.92)!important}
+</style>
+<style id="jgs-visual-final-profile">
+/* Thumbnails: hold each image until it has fully loaded, then fade it in (no default-image flash) */
+html body :is(.thumb,.d-thumb,.more-thumb,.app-image,.app-cover,.app-icon,.cover) img.jgs-img-wait,html body .card .thumb img.jgs-img-wait,html body .card .thumb > img.jgs-img-wait{opacity:0!important}
+html body .thumb img,html body .d-thumb img,html body .more-thumb img,html body .app-image img,html body .app-cover img,html body .app-icon img,html body .cover img{transition:opacity .2s ease}
+@media (prefers-reduced-motion:reduce){html body .thumb img,html body .app-cover img{transition:none!important}}
+/* Version tag on cards: plain text instead of a pill */
+html body .card .card-version-badge{background:transparent!important;background-image:none!important;border:0 none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important;color:#969ab6!important;font-size:11px!important;font-weight:700!important;letter-spacing:0!important;line-height:1.2!important;text-transform:none!important;min-width:0!important;min-height:0!important;height:auto!important;width:auto!important;white-space:nowrap!important}
 </style>
 <script id="jgs-round3-js">
 (function(){
@@ -11936,6 +12031,7 @@ html body select{background:#0b0e20!important;border:1px solid #30324d!important
 html body select:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.14)!important}
 html body select option{background:#111426!important;color:#f7f7ff!important}
 </style>
+
 </head>
 <body class="jgs-home-page">
 <script id="jgs-splash-boot">window.jgsSplashDone=function(){};</script>
@@ -15093,5 +15189,13 @@ html body section.profile.panel #shareMobile.profile-share-mobile i{display:inli
   sync();
 })();
 </script>
+<style id="jgs-visual-final-home">
+/* Thumbnails: hold each image until it has fully loaded, then fade it in (no default-image flash) */
+html body :is(.thumb,.d-thumb,.more-thumb,.app-image,.app-cover,.app-icon,.cover) img.jgs-img-wait,html body .card .thumb img.jgs-img-wait,html body .card .thumb > img.jgs-img-wait{opacity:0!important}
+html body .thumb img,html body .d-thumb img,html body .more-thumb img,html body .app-image img,html body .app-cover img,html body .app-icon img,html body .cover img{transition:opacity .2s ease}
+@media (prefers-reduced-motion:reduce){html body .thumb img,html body .app-cover img{transition:none!important}}
+/* Version tag on cards: plain text instead of a pill */
+html body .card .card-version-badge{background:transparent!important;background-image:none!important;border:0 none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important;color:#969ab6!important;font-size:11px!important;font-weight:700!important;letter-spacing:0!important;line-height:1.2!important;text-transform:none!important;min-width:0!important;min-height:0!important;height:auto!important;width:auto!important;white-space:nowrap!important}
+</style>
 </body>
 </html>
