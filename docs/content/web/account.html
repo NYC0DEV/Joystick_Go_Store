@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f111f">
+<script>
+(function(){try{
+  var s=new URLSearchParams(location.search).get("section");
+  if(s==="profile"||s==="uploads"||s==="notifications"){
+    document.documentElement.setAttribute("data-initial-section", s);
+  }
+}catch(_){}})();
+</script>
+<style id="jgs-initial-section">
+html[data-initial-section] .section{display:none!important}
+html[data-initial-section="profile"] #section-profile,
+html[data-initial-section="uploads"] #section-uploads,
+html[data-initial-section="notifications"] #section-notifications{display:block!important}
+</style>
 <title>Account · Joystick Go Store</title>
 <link id="favicon" rel="icon" type="image/avif" sizes="32x32" href="https://pub-7c358be3a39a4b22946c6f0732501d17.r2.dev/website/logo.avif">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1554,12 +1568,18 @@ html body #contactOverlay .fa-xmark::before{-webkit-mask-image:url("data:image/s
   window.addEventListener("focus", refreshUnread);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshUnread(); });
 
+  function releaseInitialSection() {
+    document.documentElement.removeAttribute("data-initial-section");
+  }
   initialise().then(function () {
+    if (currentUser) {
+      var requested = new URLSearchParams(window.location.search).get("section");
+      if (requested && SECTIONS.indexOf(requested) > -1) setSection(requested);
+    }
+    releaseInitialSection();
     if (!currentUser) return;
-    var requested = new URLSearchParams(window.location.search).get("section");
-    if (requested && SECTIONS.indexOf(requested) > -1) setSection(requested);
     refreshUnread();
-  });
+  }, releaseInitialSection);
 })();
 </script>
 
