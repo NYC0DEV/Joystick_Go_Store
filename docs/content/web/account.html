@@ -3210,8 +3210,18 @@ html body footer.main-bottom-bar.jgs-footer-hidden{transform:translateY(calc(100
   function readJson(value) {
     try { return value ? JSON.parse(value) : null; } catch (_) { return null; }
   }
+  function getTokenCandidates() {
+    var values = [storageGet(localStorage, "jgs_token"), storageGet(sessionStorage, "jgs_session_token")];
+    var unique = [];
+    values.forEach(function (value) {
+      value = value && String(value).trim();
+      if (value && unique.indexOf(value) === -1) unique.push(value);
+    });
+    return unique;
+  }
   function getToken() {
-    return storageGet(localStorage, "jgs_token") || storageGet(sessionStorage, "jgs_session_token") || null;
+    var values = getTokenCandidates();
+    return values.length ? values[0] : null;
   }
   function first() {
     for (var i = 0; i < arguments.length; i++) {
@@ -3260,21 +3270,59 @@ html body footer.main-bottom-bar.jgs-footer-hidden{transform:translateY(calc(100
 
   async function apiFetch(endpoint, options) {
     options = options || {};
-    var headers = Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}, options.headers || {});
-    var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 12000);
-    var response;
-    try {
-      response = await fetch(API + endpoint, Object.assign({}, options, { headers: headers, signal: options.signal || controller.signal }));
-    } catch (e) {
-      if (e.name === "AbortError") throw new Error("Request timed out");
-      throw e;
-    } finally {
-      clearTimeout(timer);
+    var tokens = getTokenCandidates();
+    if (token && tokens.indexOf(token) === -1) tokens.unshift(token);
+    var requestToken = token || tokens[0] || null;
+    var hasCustomAuthorization = !!(options.headers && (options.headers.Authorization || options.headers.authorization));
+
+    async function send(authValue) {
+      var headers = Object.assign(
+        { "Content-Type": "application/json" },
+        authValue ? { Authorization: "Bearer " + authValue } : {},
+        options.headers || {}
+      );
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 12000);
+      var response;
+      try {
+        response = await fetch(API + endpoint, Object.assign({}, options, {
+          headers: headers,
+          signal: options.signal || controller.signal
+        }));
+      } catch (e) {
+        if (e.name === "AbortError") throw new Error("Request timed out");
+        throw e;
+      } finally {
+        clearTimeout(timer);
+      }
+      var raw = await response.text().catch(function () { return ""; });
+      var data = {};
+      if (raw) {
+        try { data = JSON.parse(raw) || {}; }
+        catch (_) { data = { error: raw.trim().slice(0, 500) }; }
+      }
+      return { response: response, data: data };
     }
-    var data = await response.json().catch(function () { return {}; });
-    if (!response.ok) {
-      if (response.status === 401) {
+
+    var result = await send(requestToken);
+    if ((result.response.status === 401 || result.response.status === 403) && !hasCustomAuthorization) {
+      var alternate = tokens.find(function (value) { return value && value !== requestToken; });
+      if (alternate) {
+        var retry = await send(alternate);
+        if (retry.response.ok) {
+          token = alternate;
+          result = retry;
+        } else if (retry.response.status !== 401 && retry.response.status !== 403) {
+          result = retry;
+        } else {
+          // Keep the more useful server response from the retry attempt.
+          result = retry;
+        }
+      }
+    }
+
+    if (!result.response.ok) {
+      if (result.response.status === 401) {
         var dead = true;
         if (endpoint !== "/api/user" && token) {
           try {
@@ -3284,11 +3332,12 @@ html body footer.main-bottom-bar.jgs-footer-hidden{transform:translateY(calc(100
         }
         if (dead) clearSession();
       }
-      var error = new Error(data.error || data.message || "Request failed (" + response.status + ")");
-      error.status = response.status;
+      var error = new Error(result.data.error || result.data.message || "Request failed (" + result.response.status + ")");
+      error.status = result.response.status;
       throw error;
     }
-    return data;
+    if (requestToken) token = token || requestToken;
+    return result.data;
   }
 
   function avatarSource(user) {
