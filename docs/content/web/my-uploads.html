@@ -975,7 +975,116 @@ async function getEditImageBlob(){if(editCroppedBlob)return editCroppedBlob;cons
     if(btn)btn.disabled=false;
   }
 }
-async function createNewVersionSubmit(){if(!editingSubmission)return;const btn=$("submitNewVersion"),file=$("editZipFile")?.files?.[0];let binaryPath=$("editNewBinaryPath")?.value||"";btn.disabled=true;$("editAppStatus").textContent="Preparing new version…";try{const title=$("editTitle").value.trim(),version=$("editVersion").value.trim(),description=$("editDescription").value.trim(),source=$("editSourceLink").value.trim();if(!title)throw Error("Please enter an application title.");if(title.length>maxTitleLen||!/^[A-Za-z_]+$/.test(title))throw Error(`Title must use letters and underscores only and be no longer than ${maxTitleLen} characters.`);if(binarySelectorState.relativePath)binaryPath=fullBinaryPath(binarySelectorState.relativePath,title);if(!file)throw Error("Please upload a new ZIP file.");if(file.size>maxZipSize)throw Error(`This ZIP is ${formatUploadSize(file.size)}; the maximum upload size is ${formatUploadLimit(maxZipSize,maxZipUnit)}.`);if(!binaryPath)throw Error("Please select the main binary from the ZIP.");if(!version||version.length>maxVersionLen)throw Error(`Version is required and must be no longer than ${maxVersionLen} characters.`);if(description.length>maxDescriptionLen)throw Error(`Description cannot exceed ${maxDescriptionLen} characters.`);if(source&&!/^https?:\/\//i.test(source))throw Error("Source link must start with http:// or https://.");if(!editingSubmission.store_game_id)throw Error("This app must be approved before a new version can be submitted.");const fd=new FormData;fd.append("title",title);fd.append("category",editingSubmission.category||"game");fd.append("version",version);fd.append("description",description);if(editingSubmission.install_folder)fd.append("install_folder",editingSubmission.install_folder);fd.append("store_game_id",String(editingSubmission.store_game_id));fd.append("file",file,file.name);if(source)fd.append("source_link",source);fd.append("binary_path",binaryPath);let imageBlob=await getEditImageBlob();if(imageBlob){if(imageBlob.type!=="image/avif")throw Error("Artwork must be uploaded as an AVIF file. Please try again.");fd.append("image",imageBlob,"app-artwork.avif");}const overlay=$("editProgressOverlay");overlay.classList.add("open");$("editProgressFill").style.width="0%";$("editProgressPercent").textContent="0%";if($("editProgressStatus"))$("editProgressStatus").textContent="Preparing upload…";const xhr=new XMLHttpRequest;uploadXHR=xhr;const promise=new Promise((resolve,reject)=>{xhr.open("POST",API+"/api/submissions/update");xhr.setRequestHeader("Authorization","Bearer "+token);xhr.timeout=6e5;xhr.upload.addEventListener("progress",e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100);$("editProgressFill").style.width=pct+"%";$("editProgressPercent").textContent=pct+"%";if($("editProgressStatus"))$("editProgressStatus").textContent=pct<100?"Uploading ZIP and artwork…":"Processing submission…"}});xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText||"{}")}catch(_){}if(xhr.status>=200&&xhr.status<300)resolve(data);else reject(new Error(data.error||data.message||`Upload failed (${xhr.status})`))};xhr.onerror=()=>reject(new Error("Network error during upload."));xhr.ontimeout=()=>reject(new Error("Upload timed out."));xhr.onabort=()=>reject(new Error("Upload cancelled."));xhr.send(fd)});$("cancelEditUpload").onclick=()=>xhr.abort();await promise;overlay.classList.remove("open");uploadXHR=null;showToast("New version submitted for admin review.","success");closeEditApplication();await loadUploads(false)}catch(e){$("editProgressOverlay").classList.remove("open");uploadXHR=null;$("editAppStatus").textContent=e.message;$("editAppStatus").className="status error";showToast(e.message,"error")}finally{btn.disabled=false}}function fullBinaryPath(relative,titleOverride=""){const username=String(currentUser?.username||"user").replace(/^@+/,"").replace(/[^A-Za-z0-9_-]/g,"_")||"user";const safeTitle=String(titleOverride||editingSubmission?.title||"app").replace(/[^A-Za-z0-9]/g,"_")||"app";return`/mnt/sdcard/bin/Joystick_Go_Store/games/${username}/${safeTitle}/${relative}`}async function openBinarySelectorForEdit(submissionId,storeGameId,currentPath){try{showToast("Loading the current ZIP…","info");const url=API+(storeGameId?"/api/store/download?id="+encodeURIComponent(storeGameId):"/api/submissions/download?id="+encodeURIComponent(submissionId));const response=await fetch(url,{headers:token?{Authorization:"Bearer "+token}:{}});if(!response.ok)throw Error("Could not download the current ZIP.");const blob=await response.blob();const file=new File([blob],"application.zip",{type:"application/zip"});binarySelectorState.zipFile=file;binarySelectorState.selectedPath="";binarySelectorState.currentBinaryPath=currentPath||"";binarySelectorState.onSelect=path=>{const full=fullBinaryPath(path);$("editBinaryPath").value=full;$("editCurrentBinaryDisplay").textContent=full;showToast("Binary path updated.","success")};$("binaryModalStatus").textContent="Reading current ZIP…";$("binarySelectorModal").classList.add("open");await loadBinaryTreeFromFile(file)}catch(e){showToast(e.message||"Unable to open ZIP binary selector.","error")}}function openBinarySelectorForNewVersion(){const file=binarySelectorState.zipFile;if(!file){showToast("Choose a ZIP first.","error");return}binarySelectorState.currentBinaryPath=binarySelectorState.relativePath?"/"+binarySelectorState.relativePath:"";binarySelectorState.selectedPath="";binarySelectorState.onSelect=path=>{const full=fullBinaryPath(path,$("editTitle").value.trim());$("editNewBinaryPath").value=full;$("editNewBinaryDisplay").textContent=full;showToast("Binary selected.","success")};$("binaryModalStatus").textContent="Reading ZIP…";$("binarySelectorModal").classList.add("open");loadBinaryTreeFromFile(file)}async function loadBinaryTreeFromFile(file){if(!window.JSZip)throw Error("The ZIP reader did not load. Reload this page and try again.");const container=$("binaryFileTree");container.innerHTML='<div class="empty-state">Reading ZIP contents…</div>';try{const zip=await JSZip.loadAsync(await file.arrayBuffer());const files=Object.keys(zip.files).filter(path=>!zip.files[path].dir).map(path=>({path,size:zip.files[path]._data?.uncompressedSize||0})).sort((a,b)=>a.path.localeCompare(b.path));if(!files.length)throw Error("This ZIP does not contain any files.");const root={folders:new Map,files:[]};for(const fileInfo of files){const parts=fileInfo.path.split("/").filter(Boolean);let node=root;parts.forEach((part,i)=>{if(i===parts.length-1)node.files.push(fileInfo);else{if(!node.folders.has(part))node.folders.set(part,{folders:new Map,files:[]});node=node.folders.get(part)}})}function drawNode(node,target,depth=0){[...node.folders.keys()].sort().forEach(name=>{const folder=document.createElement("details");folder.className="binary-folder";folder.open=depth===0;const summary=document.createElement("summary");summary.textContent="📁 "+name+"/";folder.append(summary);const children=document.createElement("div");children.className="binary-folder-children";folder.append(children);target.append(folder);drawNode(node.folders.get(name),children,depth+1)});node.files.sort((a,b)=>a.path.localeCompare(b.path)).forEach(f=>{const btn=document.createElement("button");btn.type="button";btn.className="binary-file";btn.dataset.path=f.path;btn.innerHTML=`<i class="fa-regular fa-file"></i><span>${escapeHtml(f.path.split("/").pop())}</span><small>${escapeHtml(formatBytes(f.size))}</small>`;btn.addEventListener("click",()=>selectBinaryFile(f.path));if(binarySelectorState.currentBinaryPath&&binarySelectorState.currentBinaryPath.endsWith("/"+f.path)){btn.classList.add("selected");binarySelectorState.selectedPath=f.path}target.append(btn)})}container.replaceChildren();drawNode(root,container);const count=container.querySelectorAll(".binary-file").length;$("binaryModalStatus").textContent=`${count} files found. Select the main executable.`;$("binaryModalStatus").className="binary-modal-status";$("binarySelectBtn").disabled=!binarySelectorState.selectedPath}catch(e){container.innerHTML=`<div class="empty-state">${escapeHtml(e.message)}</div>`;$("binaryModalStatus").textContent=e.message;$("binaryModalStatus").className="binary-modal-status error";throw e}}function selectBinaryFile(path){binarySelectorState.selectedPath=path;binarySelectorState.relativePath=path;$("binaryFileTree").querySelectorAll(".binary-file").forEach(b=>b.classList.toggle("selected",b.dataset.path===path));$("binarySelectBtn").disabled=!path;$("binaryModalStatus").textContent="Selected: "+path;$("binaryModalStatus").className="binary-modal-status good"}async function openVersionManager(id){try{const group=groups.find(g=>g.items.some(v=>String(v.id)===String(id)));if(!group)throw Error("Application versions were not found.");versionManagerGroup=group;versionManagerActiveId=null;const storeId=group.rep.store_game_id;if(storeId){try{const game=await apiFetch("/api/store/"+encodeURIComponent(storeId));versionManagerActiveId=game&&game.game&&game.game.submission_id||game&&game.submission_id||null}catch(_){}}if(!versionManagerActiveId)versionManagerActiveId=group.rep.id;$("versionManagerTitle").textContent="Versions of "+group.rep.title;const versions=[...group.items].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));let html="";if(group.state.key==="approved"&&storeId)html+=`<div class="editor-actions" style="justify-content:flex-start;margin:0 0 14px;padding-top:0;border:0"><button class="btn login-style" type="button" id="createNewVersion">Create New Version</button></div>`;for(const v of versions){const active=String(v.id)===String(versionManagerActiveId),status=String(v.status||"pending");const canDelete=!active&&versions.length>1;const canRevert=!active&&status==="approved"&&!!storeId;html+=`<div class="version-row ${active?"active-version":""}"><div class="version-row-copy"><strong>v${escapeHtml(v.version||"1.0")}</strong> ${active?'<span class="upload-status approved">Active</span>':`<span class="upload-status ${status}">${escapeHtml(status)}</span>`}<small>${escapeHtml(formatDate(v.created_at||v.updated_at))} · ${escapeHtml(formatBytes(v.file_size))} · ${escapeHtml(v.file_name||"ZIP submission")}</small></div><div class="version-row-actions">${status==="approved"?`<button class="btn" type="button" data-edit-version="${escapeHtml(v.id)}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit</button>`:""}<button class="btn" type="button" data-view-version="${escapeHtml(v.id)}"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Details</button><button class="btn" type="button" data-download-version="${escapeHtml(v.id)}"><i class="fa-solid fa-download" aria-hidden="true"></i> Download</button>${canRevert?`<button class="btn" type="button" data-revert-version="${escapeHtml(v.id)}">Revert</button>`:""}${canDelete?`<button class="btn danger" type="button" data-delete-version="${escapeHtml(v.id)}"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete</button>`:""}</div></div>`}if(!html)html='<div class="empty-state">No version history is available.</div>';$("versionManagerContent").innerHTML=html;$("versionManagerModal").classList.add("open");const create=$("createNewVersion");if(create)create.addEventListener("click",()=>{closeVersionManager();openEditApplication(group.rep.id,"new")});$("versionManagerContent").querySelectorAll("[data-edit-version]").forEach(b=>b.addEventListener("click",()=>{const vid=b.dataset.editVersion;closeVersionManager();openEditApplication(vid,"edit",vid);}));$("versionManagerContent").querySelectorAll("[data-view-version]").forEach(b=>b.addEventListener("click",()=>showVersionDetails(b.dataset.viewVersion)));$("versionManagerContent").querySelectorAll("[data-download-version]").forEach(b=>b.addEventListener("click",()=>downloadFile("submission",b.dataset.downloadVersion)));$("versionManagerContent").querySelectorAll("[data-revert-version]").forEach(b=>b.addEventListener("click",()=>revertVersion(b.dataset.revertVersion)));$("versionManagerContent").querySelectorAll("[data-delete-version]").forEach(b=>b.addEventListener("click",()=>deleteVersion(b.dataset.deleteVersion)))}catch(e){showToast(e.message||"Could not open version history.","error")}}function showVersionDetails(id){const v=submissions.find(x=>String(x.id)===String(id));if(!v)return;const source=String(v.source_link||"");const safeSource=/^https?:\/\//i.test(source)?source:"";const image=safeImage(v.image_data);$("versionDetailsTitle").textContent=`${v.title||"Application"} · v${v.version||"1.0"}`;$("versionDetailsContent").innerHTML=`<div class="editor-grid"><div class="editor-field"><span class="jgs-field-label">Status</span><div class="readonly">${escapeHtml(v.status||"Pending")}</div></div><div class="editor-field"><span class="jgs-field-label">File size</span><div class="readonly">${escapeHtml(formatBytes(v.file_size))}</div></div><div class="editor-field full"><span class="jgs-field-label">Description</span><div class="readonly">${escapeHtml(v.description||"No description")}</div></div><div class="editor-field full"><span class="jgs-field-label">Binary path</span><div class="readonly">${escapeHtml(v.binary_path||"Not set")}</div></div><div class="editor-field full"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(v.install_folder||"Not set")}</div></div><div class="editor-field full"><span class="jgs-field-label">Source link</span><div class="readonly">${safeSource?`<a href="${escapeHtml(safeSource)}" target="_blank" rel="noopener noreferrer">${escapeHtml(safeSource)}</a>`:"Not provided"}</div></div><div class="editor-field full"><span class="jgs-field-label">Artwork</span><img src="${escapeHtml(image||DEFAULT_ARTWORK)}" alt="Application artwork" loading="lazy" onerror="jgArt(this)" style="width:154px;height:115px;max-width:100%;border-radius:12px;object-fit:cover;background:#080a17;display:block"></div></div>`;$("versionDetailsModal").classList.add("open")}async function revertVersion(id){const v=submissions.find(x=>String(x.id)===String(id));if(!v||!versionManagerGroup?.rep.store_game_id)return;if(!confirm(`Revert to version ${v.version||"1.0"}? This becomes the active version in the store.`))return;try{await apiFetch("/api/store/"+encodeURIComponent(versionManagerGroup.rep.store_game_id)+"/switch-version",{method:"POST",body:JSON.stringify({submission_id:v.id})});clearStoreCaches();showToast("Active version updated.","success");await loadUploads(false);closeVersionManager()}catch(e){showToast(e.message,"error")}}async function deleteVersion(id){const v=submissions.find(x=>String(x.id)===String(id));if(!v)return;if(!confirm(`Delete version ${v.version||"1.0"}? This cannot be undone.`))return;try{await apiFetch("/api/submissions/"+encodeURIComponent(id)+"/delete",{method:"DELETE"});showToast("Version deleted.","success");await loadUploads(false);closeVersionManager()}catch(e){showToast(e.message,"error")}}function wireEditorControls(){const bind=(id,fn)=>{const el=$(id);if(el)el.addEventListener("click",fn)};bind("closeEditApp",closeEditApplication);bind("closeVersionManager",closeVersionManager);bind("closeVersionDetails",closeVersionDetails);bind("closeBinarySelector",closeBinarySelector);bind("cancelBinarySelect",closeBinarySelector);bind("binarySelectBtn",()=>{if(!binarySelectorState.selectedPath)return;binarySelectorState.onSelect?.(binarySelectorState.selectedPath);closeBinarySelector()});bind("closeEditCrop",closeEditCrop);bind("cancelEditCrop",closeEditCrop);bind("saveEditCrop",saveEditCrop);["editCropZoom","editCropX","editCropY"].forEach(id=>$(id).addEventListener("input",drawEditCrop));const canvas=$("editCropCanvas");canvas.addEventListener("pointerdown",e=>{if(!editCropImage)return;editCropDrag={x:e.clientX,y:e.clientY,cropX:Number($("editCropX").value),cropY:Number($("editCropY").value)};canvas.setPointerCapture?.(e.pointerId);e.preventDefault()});canvas.addEventListener("pointermove",e=>{if(!editCropDrag||!editCropImage)return;const m=editCropMetrics(),r=canvas.getBoundingClientRect(),dx=(e.clientX-editCropDrag.x)*(canvas.width/Math.max(1,r.width)),dy=(e.clientY-editCropDrag.y)*(canvas.height/Math.max(1,r.height));if(m.maxX>0)$("editCropX").value=Math.max(0,Math.min(100,editCropDrag.cropX-dx/m.maxX*100));if(m.maxY>0)$("editCropY").value=Math.max(0,Math.min(100,editCropDrag.cropY-dy/m.maxY*100));drawEditCrop()});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,()=>editCropDrag=null))}async function loadUploads(showLoading=true,refreshUser=false){if(showLoading)$("uploadList").innerHTML='<div class="empty-state upload-refresh-state"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><div>Refreshing your uploads…</div></div>';if(showLoading)$("uploadList").dataset.jgsRendered="0";try{const userRequest=currentUser&&!refreshUser?Promise.resolve({user:currentUser}):apiFetch("/api/user");const[userData,rows]=await Promise.all([userRequest,apiFetch("/api/submissions")]);currentUser=userData&&userData.user||currentUser;if(!currentUser)throw new Error("Your session could not be verified.");const publicProfileTopEl=$("publicProfileTop");if(publicProfileTopEl){const profileUrl=profileURLOf(currentUser);publicProfileTopEl.href=profileUrl==="Not available"?"/profile":profileUrl}const id=userId(currentUser);if(!id)throw new Error("Your account ID is missing.");const own=(Array.isArray(rows)?rows:[]).filter(s=>String(s.author_id)===id);submissions=own;groups=makeGroups(own);const name=String(first(currentUser.display_name,currentUser.username,currentUser.name,"Member"));const accountName=String(first(currentUser.username,currentUser.login,currentUser.display_name,name)).replace(/^@+/,"");$("pageTitle").textContent=accountName;$("pageTitle").textContent=accountName;$("pageTitle").classList.add("jgs-gradient-username");$("accountHandleName").textContent=accountName;if($("accountHandleName"))$("accountHandleName").classList.add("jgs-gradient-username");const av=$("userAvatar");const photo=first(currentUser.avatar_url,currentUser.avatar,currentUser.picture,currentUser.photoURL,currentUser.profile_image,currentUser.profile_picture);if(photo&&/^https?:\/\//i.test(photo)){const existing=av.querySelector("img");if(!(existing&&existing.getAttribute("src")===photo)){const img=document.createElement("img");img.src=photo;img.alt="Profile picture";img.referrerPolicy="no-referrer";img.onerror=()=>{av.textContent="J"};av.replaceChildren(img)}}else av.textContent="J";const profileName=String(first(currentUser.username,currentUser.login,currentUser.display_name,"")).replace(/^@+/,"");const adminNavEl=$("adminNav");if(adminNavEl){const adminConfirmed=Number(currentUser.is_admin)===1;adminNavEl.hidden=!adminConfirmed;adminNavEl.setAttribute("aria-hidden",adminConfirmed?"false":"true")}render()}catch(e){$("resultsLine").textContent="Could not load uploads";$("uploadList").innerHTML=`<div class="empty-state">${escapeHtml(e.message)}<div style="margin-top:12px"><button class="btn" id="retryUploads" type="button">Try again</button></div></div>`;$("uploadList").dataset.jgsRendered="0";const retry=$("retryUploads");if(retry)retry.addEventListener("click",()=>loadUploads(true))}}function openContact(){$("contactOverlay").classList.add("show");$("contactMessage").focus()}function closeContact(){$("contactOverlay").classList.remove("show");$("contactStatus").textContent=""}async function sendContact(){const message=$("contactMessage").value.trim();if(!message){$("contactStatus").textContent="Please write a message.";$("contactStatus").className="status error";return}const b=$("sendContact");b.disabled=true;$("contactStatus").textContent="Sending…";try{await apiFetch("/api/contact",{method:"POST",body:JSON.stringify({message})});$("contactMessage").value="";$("contactStatus").textContent="";$("contactStatus").className="status";showToast("Message sent to admin","success");setTimeout(closeContact,1200)}catch(e){$("contactStatus").textContent=e.message;$("contactStatus").className="status error"}finally{b.disabled=false}}async function init(){try{token=readToken();if(!token){window.location.replace("/login");return}let cachedUser=null;try{cachedUser=JSON.parse(localStorage.getItem("jgs_current_user")||"null")||JSON.parse(sessionStorage.getItem("jgs_session_user")||"null")}catch(_){}if(cachedUser&&typeof cachedUser==="object"){currentUser=cachedUser;const cachedName=String(first(currentUser.username,currentUser.login,currentUser.display_name,currentUser.name,"Member")).replace(/^@+/,"");$("pageTitle").textContent=cachedName;$("pageTitle").classList.add("jgs-gradient-username");const cachedAvatar=$("userAvatar");cachedAvatar.textContent="J"}const limitsTask=loadEditLimits();await loadUploads(false,true);limitsTask.catch(()=>{});if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(document.visibilityState==="visible")loadUploads(false,true)},3e4)}catch(e){if(!/401|Unauthorized/i.test(e.message)){$("uploadList").innerHTML=`<div class="empty-state">${escapeHtml(e.message)}<div style="margin-top:12px"><button class="btn" id="retryInitial" type="button">Try again</button></div></div>`;const retry=$("retryInitial");if(retry)retry.addEventListener("click",init)}}}$("uploadSearch").addEventListener("input",()=>{page=1;render()});$("statusFilter").addEventListener("change",()=>{page=1;render()});$("refreshUploads").addEventListener("click",()=>loadUploads(true));$("contactAdminLink").addEventListener("click",e=>{e.preventDefault();openContact()});$("closeContact").addEventListener("click",closeContact);$("cancelContact").addEventListener("click",closeContact);$("sendContact").addEventListener("click",sendContact);function syncModalScrollLock(){const active=[...document.querySelectorAll(".editor-overlay,.contact-overlay,.edit-progress-overlay")].some(el=>el.classList.contains("open")||el.classList.contains("show"));document.body.classList.toggle("modal-open",active)}const modalLockObserver=new MutationObserver(syncModalScrollLock);document.querySelectorAll(".editor-overlay,.contact-overlay,.edit-progress-overlay").forEach(el=>modalLockObserver.observe(el,{attributes:true,attributeFilter:["class"]}));wireEditorControls();syncModalScrollLock();document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const openWindow=document.querySelector(".editor-overlay.open,.contact-overlay.show,.edit-progress-overlay.open");if(openWindow){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}},true);window.addEventListener("beforeunload",()=>{if(refreshTimer)clearInterval(refreshTimer)});window.jgMyUploadsSignOut=signOutFromUploads;init()})();</script>
+async function createNewVersionSubmit(){if(!editingSubmission)return;const btn=$("submitNewVersion"),file=$("editZipFile")?.files?.[0];let binaryPath=$("editNewBinaryPath")?.value||"";btn.disabled=true;$("editAppStatus").textContent="Preparing new version…";try{const title=$("editTitle").value.trim(),version=$("editVersion").value.trim(),description=$("editDescription").value.trim(),source=$("editSourceLink").value.trim();if(!title)throw Error("Please enter an application title.");if(title.length>maxTitleLen||!/^[A-Za-z_]+$/.test(title))throw Error(`Title must use letters and underscores only and be no longer than ${maxTitleLen} characters.`);if(binarySelectorState.relativePath)binaryPath=fullBinaryPath(binarySelectorState.relativePath,title);if(!file)throw Error("Please upload a new ZIP file.");if(file.size>maxZipSize)throw Error(`This ZIP is ${formatUploadSize(file.size)}; the maximum upload size is ${formatUploadLimit(maxZipSize,maxZipUnit)}.`);if(!binaryPath)throw Error("Please select the main binary from the ZIP.");if(!version||version.length>maxVersionLen)throw Error(`Version is required and must be no longer than ${maxVersionLen} characters.`);if(description.length>maxDescriptionLen)throw Error(`Description cannot exceed ${maxDescriptionLen} characters.`);if(source&&!/^https?:\/\//i.test(source))throw Error("Source link must start with http:// or https://.");if(!editingSubmission.store_game_id)throw Error("This app must be approved before a new version can be submitted.");const fd=new FormData;fd.append("title",title);fd.append("category",editingSubmission.category||"game");fd.append("version",version);fd.append("description",description);if(editingSubmission.install_folder)fd.append("install_folder",editingSubmission.install_folder);fd.append("store_game_id",String(editingSubmission.store_game_id));fd.append("file",file,file.name);if(source)fd.append("source_link",source);fd.append("binary_path",binaryPath);let imageBlob=await getEditImageBlob();if(imageBlob){if(imageBlob.type!=="image/avif")throw Error("Artwork must be uploaded as an AVIF file. Please try again.");fd.append("image",imageBlob,"app-artwork.avif");}const overlay=$("editProgressOverlay");overlay.classList.add("open");$("editProgressFill").style.width="0%";$("editProgressPercent").textContent="0%";if($("editProgressStatus"))$("editProgressStatus").textContent="Preparing upload…";const xhr=new XMLHttpRequest;uploadXHR=xhr;const promise=new Promise((resolve,reject)=>{xhr.open("POST",API+"/api/submissions/update");xhr.setRequestHeader("Authorization","Bearer "+token);xhr.timeout=6e5;xhr.upload.addEventListener("progress",e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100);$("editProgressFill").style.width=pct+"%";$("editProgressPercent").textContent=pct+"%";if($("editProgressStatus"))$("editProgressStatus").textContent=pct<100?"Uploading ZIP and artwork…":"Processing submission…"}});xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText||"{}")}catch(_){}if(xhr.status>=200&&xhr.status<300)resolve(data);else reject(new Error(data.error||data.message||`Upload failed (${xhr.status})`))};xhr.onerror=()=>reject(new Error("Network error during upload."));xhr.ontimeout=()=>reject(new Error("Upload timed out."));xhr.onabort=()=>reject(new Error("Upload cancelled."));xhr.send(fd)});$("cancelEditUpload").onclick=()=>xhr.abort();await promise;overlay.classList.remove("open");uploadXHR=null;showToast("New version submitted for admin review.","success");closeEditApplication();await loadUploads(false)}catch(e){$("editProgressOverlay").classList.remove("open");uploadXHR=null;$("editAppStatus").textContent=e.message;$("editAppStatus").className="status error";showToast(e.message,"error")}finally{btn.disabled=false}}function fullBinaryPath(relative,titleOverride=""){const username=String(currentUser?.username||"user").replace(/^@+/,"").replace(/[^A-Za-z0-9_-]/g,"_")||"user";const safeTitle=String(titleOverride||editingSubmission?.title||"app").replace(/[^A-Za-z0-9]/g,"_")||"app";return`/mnt/sdcard/bin/Joystick_Go_Store/games/${username}/${safeTitle}/${relative}`}async function openBinarySelectorForEdit(submissionId,storeGameId,currentPath){try{showToast("Loading the current ZIP…","info");const url=API+(storeGameId?"/api/store/download?id="+encodeURIComponent(storeGameId):"/api/submissions/download?id="+encodeURIComponent(submissionId));const response=await fetch(url,{headers:token?{Authorization:"Bearer "+token}:{}});if(!response.ok)throw Error("Could not download the current ZIP.");const blob=await response.blob();const file=new File([blob],"application.zip",{type:"application/zip"});binarySelectorState.zipFile=file;binarySelectorState.selectedPath="";binarySelectorState.currentBinaryPath=currentPath||"";binarySelectorState.onSelect=path=>{const full=fullBinaryPath(path);$("editBinaryPath").value=full;$("editCurrentBinaryDisplay").textContent=full;showToast("Binary path updated.","success")};$("binaryModalStatus").textContent="Reading current ZIP…";$("binarySelectorModal").classList.add("open");await loadBinaryTreeFromFile(file)}catch(e){showToast(e.message||"Unable to open ZIP binary selector.","error")}}function openBinarySelectorForNewVersion(){const file=binarySelectorState.zipFile;if(!file){showToast("Choose a ZIP first.","error");return}binarySelectorState.currentBinaryPath=binarySelectorState.relativePath?"/"+binarySelectorState.relativePath:"";binarySelectorState.selectedPath="";binarySelectorState.onSelect=path=>{const full=fullBinaryPath(path,$("editTitle").value.trim());$("editNewBinaryPath").value=full;$("editNewBinaryDisplay").textContent=full;showToast("Binary selected.","success")};$("binaryModalStatus").textContent="Reading ZIP…";$("binarySelectorModal").classList.add("open");loadBinaryTreeFromFile(file)}async function loadBinaryTreeFromFile(file){
+if(!window.JSZip)throw Error("The ZIP reader did not load. Reload this page and try again.");
+const container=$("binaryFileTree");
+container.innerHTML='<div class="empty-state">Reading ZIP contents…</div>';
+try{
+ const zip=await JSZip.loadAsync(await file.arrayBuffer());
+ const binaryExt=/\.(rpx|elf|dol|bin|nro|nso|prx|so|wasm|exe|app|3dsx|cia|gba|nds|gb|gbc|nes|iso|wbfs|rom|sh|py|js|jar|apk)$/i;
+ const files=Object.keys(zip.files).filter(path=>!zip.files[path].dir).map(path=>({path,size:zip.files[path]._data?.uncompressedSize||0})).sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true,sensitivity:"base"}));
+ if(!files.length)throw Error("This ZIP does not contain any files.");
+ const root={folders:new Map,files:[]};
+ for(const fileInfo of files){
+  const parts=fileInfo.path.split("/").filter(Boolean);
+  let node=root;
+  parts.forEach((part,i)=>{
+   if(i===parts.length-1)node.files.push(fileInfo);
+   else{
+    if(!node.folders.has(part))node.folders.set(part,{folders:new Map,files:[],name:part});
+    node=node.folders.get(part);
+   }
+  });
+ }
+ let rendered=0;
+ function countFiles(node){let count=node.files.length;for(const child of node.folders.values())count+=countFiles(child);return count}
+ function drawNode(node,target,depth=0){
+  const folders=[...node.folders.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true,sensitivity:"base"}));
+  const sortedFiles=[...node.files].sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true,sensitivity:"base"}));
+  for(const[name,child]of folders){
+   const row=document.createElement("button");
+   row.type="button";
+   row.className="zip-folder-row";
+   row.setAttribute("aria-expanded","true");
+   const twist=document.createElement("i");
+   twist.className="folder-toggle fa-solid fa-chevron-down";
+   twist.setAttribute("aria-hidden","true");
+   const icon=document.createElement("i");
+   icon.className="folder-icon fa-solid fa-folder-open";
+   icon.setAttribute("aria-hidden","true");
+   const label=document.createElement("span");
+   label.className="folder-name";
+   label.textContent=name;
+   const count=document.createElement("span");
+   count.className="folder-count";
+   count.textContent=String(countFiles(child));
+   row.append(twist,icon,label,count);
+   row.title=name;
+   row.style.setProperty("--tree-depth",String(depth));
+   const childWrap=document.createElement("div");
+   childWrap.className="zip-tree-children";
+   childWrap.style.setProperty("--tree-depth",String(depth+1));
+   row.addEventListener("click",()=>{
+    const open=row.getAttribute("aria-expanded")!=="true";
+    row.setAttribute("aria-expanded",String(open));
+    childWrap.hidden=!open;
+    twist.className="folder-toggle fa-solid "+(open?"fa-chevron-down":"fa-chevron-right");
+    icon.className="folder-icon fa-solid "+(open?"fa-folder-open":"fa-folder");
+   });
+   target.append(row,childWrap);
+   drawNode(child,childWrap,depth+1);
+  }
+  for(const f of sortedFiles){
+   if(rendered>=5000)break;
+   rendered++;
+   const isBinary=binaryExt.test(f.path);
+   const isCurrent=!!(binarySelectorState.currentBinaryPath&&(binarySelectorState.currentBinaryPath===f.path||binarySelectorState.currentBinaryPath.endsWith("/"+f.path)));
+   if(isCurrent)binarySelectorState.selectedPath=f.path;
+   const btn=document.createElement("button");
+   btn.type="button";
+   btn.className="binary-file zip-file-item"+(isCurrent?" selected":"");
+   btn.dataset.path=f.path;
+   btn.title=f.path;
+   btn.setAttribute("aria-pressed",String(isCurrent));
+   const icon=document.createElement("i");
+   icon.className="file-icon "+(isBinary?"fa-solid fa-microchip":"fa-regular fa-file");
+   icon.setAttribute("aria-hidden","true");
+   const name=document.createElement("span");
+   name.className="file-path";
+   name.textContent=f.path.split("/").pop()||f.path;
+   const directory=document.createElement("span");
+   directory.className="file-directory";
+   directory.textContent=f.path.includes("/")?f.path.slice(0,f.path.lastIndexOf("/")):"root";
+   btn.append(icon,name,directory);
+   if(isBinary){
+    const badge=document.createElement("span");
+    badge.className="file-badge";
+    badge.textContent="binary";
+    btn.append(badge);
+   }
+   btn.addEventListener("click",()=>selectBinaryFile(f.path));
+   target.append(btn);
+  }
+ }
+ container.replaceChildren();
+ drawNode(root,container);
+ if(files.length>5000){
+  const note=document.createElement("div");
+  note.className="empty-tree";
+  note.textContent="Showing the first 5,000 files. Use the ZIP filter to narrow the directory.";
+  container.append(note);
+ }
+ const count=container.querySelectorAll(".binary-file").length;
+ $("binaryModalStatus").textContent=`${count} files found. Select the main executable.`;
+ $("binaryModalStatus").className="binary-modal-status";
+ $("binarySelectBtn").disabled=!binarySelectorState.selectedPath;
+}catch(e){
+ container.innerHTML=`<div class="empty-state">${escapeHtml(e.message)}</div>`;
+ $("binaryModalStatus").textContent=e.message;
+ $("binaryModalStatus").className="binary-modal-status error";
+ throw e;
+}}
+function selectBinaryFile(path){binarySelectorState.selectedPath=path;binarySelectorState.relativePath=path;$("binaryFileTree").querySelectorAll(".binary-file").forEach(b=>b.classList.toggle("selected",b.dataset.path===path));$("binarySelectBtn").disabled=!path;$("binaryModalStatus").textContent="Selected: "+path;$("binaryModalStatus").className="binary-modal-status good"}async function openVersionManager(id){try{const group=groups.find(g=>g.items.some(v=>String(v.id)===String(id)));if(!group)throw Error("Application versions were not found.");versionManagerGroup=group;versionManagerActiveId=null;const storeId=group.rep.store_game_id;if(storeId){try{const game=await apiFetch("/api/store/"+encodeURIComponent(storeId));versionManagerActiveId=game&&game.game&&game.game.submission_id||game&&game.submission_id||null}catch(_){}}if(!versionManagerActiveId)versionManagerActiveId=group.rep.id;$("versionManagerTitle").textContent="Versions of "+group.rep.title;const versions=[...group.items].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));let html="";if(group.state.key==="approved"&&storeId)html+=`<div class="editor-actions" style="justify-content:flex-start;margin:0 0 14px;padding-top:0;border:0"><button class="btn login-style" type="button" id="createNewVersion">Create New Version</button></div>`;for(const v of versions){const active=String(v.id)===String(versionManagerActiveId),status=String(v.status||"pending");const canDelete=!active&&versions.length>1;const canRevert=!active&&status==="approved"&&!!storeId;html+=`<div class="version-row ${active?"active-version":""}"><div class="version-row-copy"><strong>v${escapeHtml(v.version||"1.0")}</strong> ${active?'<span class="upload-status approved">Active</span>':`<span class="upload-status ${status}">${escapeHtml(status)}</span>`}<small>${escapeHtml(formatDate(v.created_at||v.updated_at))} · ${escapeHtml(formatBytes(v.file_size))} · ${escapeHtml(v.file_name||"ZIP submission")}</small></div><div class="version-row-actions">${status==="approved"?`<button class="btn" type="button" data-edit-version="${escapeHtml(v.id)}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit</button>`:""}<button class="btn" type="button" data-view-version="${escapeHtml(v.id)}"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Details</button><button class="btn" type="button" data-download-version="${escapeHtml(v.id)}"><i class="fa-solid fa-download" aria-hidden="true"></i> Download</button>${canRevert?`<button class="btn" type="button" data-revert-version="${escapeHtml(v.id)}">Revert</button>`:""}${canDelete?`<button class="btn danger" type="button" data-delete-version="${escapeHtml(v.id)}"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete</button>`:""}</div></div>`}if(!html)html='<div class="empty-state">No version history is available.</div>';$("versionManagerContent").innerHTML=html;$("versionManagerModal").classList.add("open");const create=$("createNewVersion");if(create)create.addEventListener("click",()=>{closeVersionManager();openEditApplication(group.rep.id,"new")});$("versionManagerContent").querySelectorAll("[data-edit-version]").forEach(b=>b.addEventListener("click",()=>{const vid=b.dataset.editVersion;closeVersionManager();openEditApplication(vid,"edit",vid);}));$("versionManagerContent").querySelectorAll("[data-view-version]").forEach(b=>b.addEventListener("click",()=>showVersionDetails(b.dataset.viewVersion)));$("versionManagerContent").querySelectorAll("[data-download-version]").forEach(b=>b.addEventListener("click",()=>downloadFile("submission",b.dataset.downloadVersion)));$("versionManagerContent").querySelectorAll("[data-revert-version]").forEach(b=>b.addEventListener("click",()=>revertVersion(b.dataset.revertVersion)));$("versionManagerContent").querySelectorAll("[data-delete-version]").forEach(b=>b.addEventListener("click",()=>deleteVersion(b.dataset.deleteVersion)))}catch(e){showToast(e.message||"Could not open version history.","error")}}function showVersionDetails(id){const v=submissions.find(x=>String(x.id)===String(id));if(!v)return;const source=String(v.source_link||"");const safeSource=/^https?:\/\//i.test(source)?source:"";const image=safeImage(v.image_data);$("versionDetailsTitle").textContent=`${v.title||"Application"} · v${v.version||"1.0"}`;$("versionDetailsContent").innerHTML=`<div class="editor-grid"><div class="editor-field"><span class="jgs-field-label">Status</span><div class="readonly">${escapeHtml(v.status||"Pending")}</div></div><div class="editor-field"><span class="jgs-field-label">File size</span><div class="readonly">${escapeHtml(formatBytes(v.file_size))}</div></div><div class="editor-field full"><span class="jgs-field-label">Description</span><div class="readonly">${escapeHtml(v.description||"No description")}</div></div><div class="editor-field full"><span class="jgs-field-label">Binary path</span><div class="readonly">${escapeHtml(v.binary_path||"Not set")}</div></div><div class="editor-field full"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(v.install_folder||"Not set")}</div></div><div class="editor-field full"><span class="jgs-field-label">Source link</span><div class="readonly">${safeSource?`<a href="${escapeHtml(safeSource)}" target="_blank" rel="noopener noreferrer">${escapeHtml(safeSource)}</a>`:"Not provided"}</div></div><div class="editor-field full"><span class="jgs-field-label">Artwork</span><img src="${escapeHtml(image||DEFAULT_ARTWORK)}" alt="Application artwork" loading="lazy" onerror="jgArt(this)" style="width:154px;height:115px;max-width:100%;border-radius:12px;object-fit:cover;background:#080a17;display:block"></div></div>`;$("versionDetailsModal").classList.add("open")}async function revertVersion(id){const v=submissions.find(x=>String(x.id)===String(id));if(!v||!versionManagerGroup?.rep.store_game_id)return;if(!confirm(`Revert to version ${v.version||"1.0"}? This becomes the active version in the store.`))return;try{await apiFetch("/api/store/"+encodeURIComponent(versionManagerGroup.rep.store_game_id)+"/switch-version",{method:"POST",body:JSON.stringify({submission_id:v.id})});clearStoreCaches();showToast("Active version updated.","success");await loadUploads(false);closeVersionManager()}catch(e){showToast(e.message,"error")}}async function deleteVersion(id){const v=submissions.find(x=>String(x.id)===String(id));if(!v)return;if(!confirm(`Delete version ${v.version||"1.0"}? This cannot be undone.`))return;try{await apiFetch("/api/submissions/"+encodeURIComponent(id)+"/delete",{method:"DELETE"});showToast("Version deleted.","success");await loadUploads(false);closeVersionManager()}catch(e){showToast(e.message,"error")}}function wireEditorControls(){const bind=(id,fn)=>{const el=$(id);if(el)el.addEventListener("click",fn)};bind("closeEditApp",closeEditApplication);bind("closeVersionManager",closeVersionManager);bind("closeVersionDetails",closeVersionDetails);bind("closeBinarySelector",closeBinarySelector);bind("cancelBinarySelect",closeBinarySelector);bind("binarySelectBtn",()=>{if(!binarySelectorState.selectedPath)return;binarySelectorState.onSelect?.(binarySelectorState.selectedPath);closeBinarySelector()});bind("closeEditCrop",closeEditCrop);bind("cancelEditCrop",closeEditCrop);bind("saveEditCrop",saveEditCrop);["editCropZoom","editCropX","editCropY"].forEach(id=>$(id).addEventListener("input",drawEditCrop));const canvas=$("editCropCanvas");canvas.addEventListener("pointerdown",e=>{if(!editCropImage)return;editCropDrag={x:e.clientX,y:e.clientY,cropX:Number($("editCropX").value),cropY:Number($("editCropY").value)};canvas.setPointerCapture?.(e.pointerId);e.preventDefault()});canvas.addEventListener("pointermove",e=>{if(!editCropDrag||!editCropImage)return;const m=editCropMetrics(),r=canvas.getBoundingClientRect(),dx=(e.clientX-editCropDrag.x)*(canvas.width/Math.max(1,r.width)),dy=(e.clientY-editCropDrag.y)*(canvas.height/Math.max(1,r.height));if(m.maxX>0)$("editCropX").value=Math.max(0,Math.min(100,editCropDrag.cropX-dx/m.maxX*100));if(m.maxY>0)$("editCropY").value=Math.max(0,Math.min(100,editCropDrag.cropY-dy/m.maxY*100));drawEditCrop()});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,()=>editCropDrag=null))}async function loadUploads(showLoading=true,refreshUser=false){if(showLoading)$("uploadList").innerHTML='<div class="empty-state upload-refresh-state"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><div>Refreshing your uploads…</div></div>';if(showLoading)$("uploadList").dataset.jgsRendered="0";try{const userRequest=currentUser&&!refreshUser?Promise.resolve({user:currentUser}):apiFetch("/api/user");const[userData,rows]=await Promise.all([userRequest,apiFetch("/api/submissions")]);currentUser=userData&&userData.user||currentUser;if(!currentUser)throw new Error("Your session could not be verified.");const publicProfileTopEl=$("publicProfileTop");if(publicProfileTopEl){const profileUrl=profileURLOf(currentUser);publicProfileTopEl.href=profileUrl==="Not available"?"/profile":profileUrl}const id=userId(currentUser);if(!id)throw new Error("Your account ID is missing.");const own=(Array.isArray(rows)?rows:[]).filter(s=>String(s.author_id)===id);submissions=own;groups=makeGroups(own);const name=String(first(currentUser.display_name,currentUser.username,currentUser.name,"Member"));const accountName=String(first(currentUser.username,currentUser.login,currentUser.display_name,name)).replace(/^@+/,"");$("pageTitle").textContent=accountName;$("pageTitle").textContent=accountName;$("pageTitle").classList.add("jgs-gradient-username");$("accountHandleName").textContent=accountName;if($("accountHandleName"))$("accountHandleName").classList.add("jgs-gradient-username");const av=$("userAvatar");const photo=first(currentUser.avatar_url,currentUser.avatar,currentUser.picture,currentUser.photoURL,currentUser.profile_image,currentUser.profile_picture);if(photo&&/^https?:\/\//i.test(photo)){const existing=av.querySelector("img");if(!(existing&&existing.getAttribute("src")===photo)){const img=document.createElement("img");img.src=photo;img.alt="Profile picture";img.referrerPolicy="no-referrer";img.onerror=()=>{av.textContent="J"};av.replaceChildren(img)}}else av.textContent="J";const profileName=String(first(currentUser.username,currentUser.login,currentUser.display_name,"")).replace(/^@+/,"");const adminNavEl=$("adminNav");if(adminNavEl){const adminConfirmed=Number(currentUser.is_admin)===1;adminNavEl.hidden=!adminConfirmed;adminNavEl.setAttribute("aria-hidden",adminConfirmed?"false":"true")}render()}catch(e){$("resultsLine").textContent="Could not load uploads";$("uploadList").innerHTML=`<div class="empty-state">${escapeHtml(e.message)}<div style="margin-top:12px"><button class="btn" id="retryUploads" type="button">Try again</button></div></div>`;$("uploadList").dataset.jgsRendered="0";const retry=$("retryUploads");if(retry)retry.addEventListener("click",()=>loadUploads(true))}}function openContact(){$("contactOverlay").classList.add("show");$("contactMessage").focus()}function closeContact(){$("contactOverlay").classList.remove("show");$("contactStatus").textContent=""}async function sendContact(){const message=$("contactMessage").value.trim();if(!message){$("contactStatus").textContent="Please write a message.";$("contactStatus").className="status error";return}const b=$("sendContact");b.disabled=true;$("contactStatus").textContent="Sending…";try{await apiFetch("/api/contact",{method:"POST",body:JSON.stringify({message})});$("contactMessage").value="";$("contactStatus").textContent="";$("contactStatus").className="status";showToast("Message sent to admin","success");setTimeout(closeContact,1200)}catch(e){$("contactStatus").textContent=e.message;$("contactStatus").className="status error"}finally{b.disabled=false}}async function init(){try{token=readToken();if(!token){window.location.replace("/login");return}let cachedUser=null;try{cachedUser=JSON.parse(localStorage.getItem("jgs_current_user")||"null")||JSON.parse(sessionStorage.getItem("jgs_session_user")||"null")}catch(_){}if(cachedUser&&typeof cachedUser==="object"){currentUser=cachedUser;const cachedName=String(first(currentUser.username,currentUser.login,currentUser.display_name,currentUser.name,"Member")).replace(/^@+/,"");$("pageTitle").textContent=cachedName;$("pageTitle").classList.add("jgs-gradient-username");const cachedAvatar=$("userAvatar");cachedAvatar.textContent="J"}const limitsTask=loadEditLimits();await loadUploads(false,true);limitsTask.catch(()=>{});if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(document.visibilityState==="visible")loadUploads(false,true)},3e4)}catch(e){if(!/401|Unauthorized/i.test(e.message)){$("uploadList").innerHTML=`<div class="empty-state">${escapeHtml(e.message)}<div style="margin-top:12px"><button class="btn" id="retryInitial" type="button">Try again</button></div></div>`;const retry=$("retryInitial");if(retry)retry.addEventListener("click",init)}}}$("uploadSearch").addEventListener("input",()=>{page=1;render()});$("statusFilter").addEventListener("change",()=>{page=1;render()});$("refreshUploads").addEventListener("click",()=>loadUploads(true));$("contactAdminLink").addEventListener("click",e=>{e.preventDefault();openContact()});$("closeContact").addEventListener("click",closeContact);$("cancelContact").addEventListener("click",closeContact);$("sendContact").addEventListener("click",sendContact);function syncModalScrollLock(){const active=[...document.querySelectorAll(".editor-overlay,.contact-overlay,.edit-progress-overlay")].some(el=>el.classList.contains("open")||el.classList.contains("show"));document.body.classList.toggle("modal-open",active)}const modalLockObserver=new MutationObserver(syncModalScrollLock);document.querySelectorAll(".editor-overlay,.contact-overlay,.edit-progress-overlay").forEach(el=>modalLockObserver.observe(el,{attributes:true,attributeFilter:["class"]}));wireEditorControls();syncModalScrollLock();document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const openWindow=document.querySelector(".editor-overlay.open,.contact-overlay.show,.edit-progress-overlay.open");if(openWindow){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}},true);window.addEventListener("beforeunload",()=>{if(refreshTimer)clearInterval(refreshTimer)});window.jgMyUploadsSignOut=signOutFromUploads;init()})();</script>
 <script id="my-uploads-route-highlight">(()=>{const current="/my-uploads";const nav=document.querySelector('nav[aria-label="Account options"]');if(!nav)return;nav.querySelectorAll("a.nav-btn").forEach(link=>{const target=new URL(link.getAttribute("href")||"",window.location.href);const active=target.pathname.replace(/\/$/,"")===current;link.classList.toggle("active",active);if(active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current")});document.addEventListener("click",function(event){const target=event.target;const button=target&&target.closest?target.closest("#logoutSidebarButton"):null;if(!button)return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();if(button.dataset.loggingOut==="1")return;const signOut=window.jgMyUploadsSignOut;if(typeof signOut==="function"){signOut(button);return}try{localStorage.removeItem("jgs_token");localStorage.removeItem("jgs_current_user");localStorage.removeItem("github_token");Object.keys(localStorage).forEach(key=>{if(key.startsWith("jgs_cache_"))localStorage.removeItem(key)})}catch(_){}try{["jgs_session_token","jgs_session_user","jgs_session_store","jgs_session_submissions","jgs_session_timestamp","jgs_welcome_shown"].forEach(key=>sessionStorage.removeItem(key))}catch(_){}window.location.replace("/login")},true)})();</script>
 
 <style id="my-uploads-account-card-border-and-download-actions">html body .upload-app-card,
@@ -4497,6 +4606,356 @@ html body #contactOverlay .contact-admin-card .notifications-footer .btn.primary
     min-height: 44px !important;
   }
 }
+</style>
+
+<style id="jgs-contact-admin-from-index">
+
+html body :is(#contactOverlay,#jgsContactOverlay).contact-admin-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10220 !important;
+  display: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 18px !important;
+  overflow: hidden !important;
+  overscroll-behavior: contain !important;
+  background: rgba(5,7,18,.74) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay).contact-admin-overlay.show {
+  display: flex !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(480px, calc(100vw - 36px)) !important;
+  max-width: 480px !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: min(780px, calc(100dvh - 36px)) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid #292b43 !important;
+  border-radius: 20px !important;
+  background: rgba(13,15,34,.98) !important;
+  color: #f7f7ff !important;
+  box-shadow: 0 30px 90px rgba(0,0,0,.62), 0 0 0 1px rgba(167,139,250,.06) !important;
+  text-align: left !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .contact-head.notifications-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  flex: 0 0 auto !important;
+  min-height: 80px !important;
+  margin: 0 !important;
+  padding: 19px 21px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255,255,255,.08) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-heading {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-icon {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid rgba(167,139,250,.32) !important;
+  border-radius: 11px !important;
+  background: rgba(124,58,237,.16) !important;
+  color: #c4b5fd !important;
+  box-shadow: none !important;
+  font-size: 17px !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-icon i {
+  font-size: 17px !important;
+  line-height: 1 !important;
+  color: inherit !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-heading-copy {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-heading-copy h2 {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  color: #fbfbff !important;
+  -webkit-text-fill-color: #fbfbff !important;
+  font-size: 19px !important;
+  font-weight: 850 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.02em !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-heading-copy p {
+  margin: 5px 0 0 !important;
+  color: #969ab6 !important;
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .close {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+  border: 1px solid #393b56 !important;
+  border-radius: 11px !important;
+  background: #1b1e35 !important;
+  color: #f7f7ff !important;
+  box-shadow: none !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .close i {
+  font-size: 16px !important;
+  line-height: 1 !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .close:hover,
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .close:focus-visible {
+  border-color: #a78bfa !important;
+  background: rgba(124,58,237,.28) !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 3px rgba(167,139,250,.20) !important;
+  outline: none !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-scroll {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 20px 21px 22px !important;
+  overflow: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .field {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .field label {
+  display: block !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  color: #e7e7f5 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: .12em !important;
+  line-height: 1.2 !important;
+  text-transform: uppercase !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card textarea {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 150px !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 12px 13px !important;
+  resize: vertical !important;
+  background: #0b0e20 !important;
+  border: 1px solid #30324d !important;
+  border-radius: 11px !important;
+  color: #fff !important;
+  font: inherit !important;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card textarea::placeholder {
+  color: #6f7392 !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card textarea:focus {
+  border-color: #8b5cf6 !important;
+  box-shadow: 0 0 0 3px rgba(124,58,237,.18) !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .status {
+  display: block !important;
+  min-height: 16px !important;
+  margin: 10px 0 0 !important;
+  padding: 0 !important;
+  color: #969ab6 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .status.good,
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .status.ok {
+  color: #34d399 !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .status.error,
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .status.err {
+  color: #fb7185 !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 14px 21px calc(14px + env(safe-area-inset-bottom,0px)) !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255,255,255,.09) !important;
+  border-radius: 0 !important;
+  background: rgba(255,255,255,.012) !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-footer .btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-height: 42px !important;
+  min-width: 96px !important;
+  margin: 0 !important;
+  padding: 9px 16px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  transform: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-footer .btn:not(.primary) {
+  background: #1b1e35 !important;
+  border: 1px solid #393b56 !important;
+  color: #f7f7ff !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-footer .btn:not(.primary):hover {
+  background: #242842 !important;
+  border-color: #4b4e72 !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-footer .btn.primary {
+  background: #7c3aed !important;
+  border: 1px solid #8b5cf6 !important;
+  color: #fff !important;
+}
+html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-footer .btn.primary:hover {
+  background: #8b5cf6 !important;
+  border-color: #a78bfa !important;
+}
+
+@media (max-width: 700px) {
+  html body :is(#contactOverlay,#jgsContactOverlay).contact-admin-overlay {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    border-radius: 0 !important;
+    background: rgba(5,7,18,.94) !important;
+  }
+  html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: rgba(13,15,34,.99) !important;
+  }
+  html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .contact-head.notifications-head {
+    min-height: calc(76px + env(safe-area-inset-top,0px)) !important;
+    padding: calc(14px + env(safe-area-inset-top,0px)) 14px 12px !important;
+    gap: 10px !important;
+  }
+  html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-scroll {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 16px 14px calc(18px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .field {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+  }
+  html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card textarea {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 200px !important;
+  }
+  html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-footer {
+    justify-content: stretch !important;
+    gap: 8px !important;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  html body :is(#contactOverlay,#jgsContactOverlay) .contact-admin-card .notifications-footer .btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+  }
+}
+</style>
+
+
+<style id="jgs-my-uploads-binary-explorer-match-upload">
+html body #binaryFileTree .zip-folder-row{
+ width:100%!important;display:flex!important;align-items:center!important;gap:8px!important;
+ padding:8px 9px!important;border:1px solid transparent!important;border-radius:8px!important;
+ background:rgba(124,58,237,.055)!important;color:#d8d5ef!important;cursor:pointer!important;
+ text-align:left!important;font-size:11px!important;font-weight:800!important;box-shadow:none!important;
+}
+html body #binaryFileTree .zip-folder-row:hover{background:rgba(124,58,237,.12)!important;border-color:rgba(167,139,250,.2)!important}
+html body #binaryFileTree .zip-folder-row .folder-toggle{width:12px!important;flex:0 0 12px!important;color:#8e91b2!important;font-size:9px!important}
+html body #binaryFileTree .zip-folder-row .folder-icon{width:16px!important;flex:0 0 16px!important;color:#a78bfa!important}
+html body #binaryFileTree .zip-folder-row .folder-name{min-width:0!important;flex:1 1 auto!important;overflow-wrap:anywhere!important}
+html body #binaryFileTree .zip-folder-row .folder-count{color:#8d91b1!important;font-size:9px!important;font-weight:700!important}
+html body #binaryFileTree .zip-tree-children{margin-left:16px!important;padding-left:6px!important;border-left:1px solid rgba(167,139,250,.15)!important}
+html body #binaryFileTree .zip-file-item.binary-file{
+ width:100%!important;display:flex!important;align-items:center!important;gap:8px!important;
+ padding:8px!important;border:1px solid transparent!important;border-radius:8px!important;
+ background:transparent!important;color:#c6c8df!important;cursor:pointer!important;
+ text-align:left!important;font-size:11px!important;line-height:1.45!important;box-shadow:none!important;
+}
+html body #binaryFileTree .zip-file-item.binary-file:hover{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.08)!important}
+html body #binaryFileTree .zip-file-item.binary-file.selected{background:rgba(124,58,237,.18)!important;border-color:rgba(167,139,250,.42)!important;color:#eee7ff!important;box-shadow:none!important}
+html body #binaryFileTree .zip-file-item .file-icon{color:#a78bfa!important;flex:0 0 15px!important;width:15px!important;text-align:center!important}
+html body #binaryFileTree .zip-file-item .file-path{min-width:0!important;flex:1 1 auto!important;overflow-wrap:anywhere!important}
+html body #binaryFileTree .zip-file-item .file-directory{max-width:35%!important;color:#777b99!important;font-size:9px!important;overflow-wrap:anywhere!important}
+html body #binaryFileTree .zip-file-item .file-badge{color:#c4b5fd!important;font-size:9px!important;font-weight:800!important;letter-spacing:.04em!important;text-transform:uppercase!important;white-space:nowrap!important}
+html body #binaryFileTree .zip-folder-row:focus-visible,html body #binaryFileTree .zip-file-item:focus-visible{outline:none!important;border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.18)!important}
 </style>
 </body>
 </html>
