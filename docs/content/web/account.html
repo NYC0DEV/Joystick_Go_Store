@@ -2829,7 +2829,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden{transform:translateY(calc(100
 <div class="menu-wrap" id="menuWrap">
 <button aria-expanded="false" aria-haspopup="true" aria-label="Account menu" class="avatar-btn" id="avatarBtn" type="button"><span class="avatar" id="topAvatar"><i aria-hidden="true" class="fa-solid fa-user"></i></span><span aria-hidden="true" class="jgs-top-badge" hidden id="topBadge">0</span></button>
 <div class="dropdown" id="dropdown">
-<a class="dd-top" id="ddProfileLink" href="/profile" aria-label="Open public profile"><div aria-hidden="true" class="avatar" id="ddAvatar"><i class="fa-solid fa-user"></i></div><div><div class="dd-name jgs-gradient-username" id="ddName">Loading…</div><div class="dd-sub" id="ddSub">Member account</div></a></div>
+<a class="dd-top" id="ddProfileLink" href="/profile" aria-label="Open public profile"><div aria-hidden="true" class="avatar" id="ddAvatar"><i class="fa-solid fa-user"></i></div><div><div class="dd-name jgs-gradient-username" id="ddName">Loading…</div><div class="dd-sub" id="ddSub">Member account</div></div></a>
 <div id="ddUser">
 <button aria-label="Notifications" class="dd-item jgs-dropdown-notification" id="topBell" type="button"><svg class="jgs-dropdown-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg><span>Notifications</span><span class="badge" hidden id="bellBadge">0</span></button>
 <button class="dd-item" id="ddSettings" type="button"><svg class="jgs-dropdown-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.55 2.75h4.9L15 4.9a7.7 7.7 0 0 1 1.7.98l2.12-.65 2.45 4.24-1.58 1.62a7.6 7.6 0 0 1 0 1.82l1.58 1.62-2.45 4.24-2.12-.65a7.7 7.7 0 0 1-1.7.98l-.55 2.15h-4.9L9 19.1a7.7 7.7 0 0 1-1.7-.98l-2.12.65-2.45-4.24 1.58-1.62a7.6 7.6 0 0 1 0-1.82L2.73 9.47l2.45-4.24 2.12.65A7.7 7.7 0 0 1 9 4.9l.55-2.15Z"/><circle cx="12" cy="12" r="3.15"/></svg><span>Settings</span></button>
@@ -3260,16 +3260,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden{transform:translateY(calc(100
 
   async function apiFetch(endpoint, options) {
     options = options || {};
-    // Read the live token for every request, matching index.html. This avoids
-    // continuing to send a stale token captured during initial page load.
-    var requestToken = getToken();
-    token = requestToken;
-    // Match the working My Uploads request behavior: do not send Content-Type
-    // on GET/DELETE requests. Only JSON requests with a body need this header.
-    var headers = Object.assign({}, requestToken ? { Authorization: "Bearer " + requestToken } : {}, options.headers || {});
-    if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"] && !headers["content-type"]) {
-      headers["Content-Type"] = "application/json";
-    }
+    var headers = Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}, options.headers || {});
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 12000);
     var response;
@@ -3281,11 +3272,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden{transform:translateY(calc(100
     } finally {
       clearTimeout(timer);
     }
-    var responseText = await response.text().catch(function () { return ""; });
-    var data = {};
-    try { data = responseText ? JSON.parse(responseText) : {}; } catch (_) {
-      if (responseText) data.error = responseText.trim().slice(0, 500);
-    }
+    var data = await response.json().catch(function () { return {}; });
     if (!response.ok) {
       if (response.status === 401) {
         var dead = true;
