@@ -3264,7 +3264,12 @@ html body footer.main-bottom-bar.jgs-footer-hidden{transform:translateY(calc(100
     // continuing to send a stale token captured during initial page load.
     var requestToken = getToken();
     token = requestToken;
-    var headers = Object.assign({ "Content-Type": "application/json" }, requestToken ? { Authorization: "Bearer " + requestToken } : {}, options.headers || {});
+    // Match the working My Uploads request behavior: do not send Content-Type
+    // on GET/DELETE requests. Only JSON requests with a body need this header.
+    var headers = Object.assign({}, requestToken ? { Authorization: "Bearer " + requestToken } : {}, options.headers || {});
+    if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"] && !headers["content-type"]) {
+      headers["Content-Type"] = "application/json";
+    }
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 12000);
     var response;
