@@ -3065,12 +3065,14 @@ async function loadAdminData(initialUser) {
             apiFetch('/api/store').catch(() => [])
         ]);
         currentAdminUser = userData.user;
+        window.JGS_VERIFIED_BADGE_USER = currentAdminUser;
+        window.dispatchEvent(new Event('jgs:user-updated'));
         const adminNameEl = $('adminUsername');
         if (adminNameEl)
             adminNameEl.textContent = currentAdminUser.display_name || currentAdminUser.username;
         const badgeEl = $('adminUserBadge');
         if (badgeEl)
-            badgeEl.innerHTML = `👤 <strong>${adminEscapeHtml(currentAdminUser.display_name) || adminEscapeHtml(currentAdminUser.username)}</strong> <span style="color:#8c7eff;font-size:11px;margin-left:4px;">admin</span>`;
+            badgeEl.innerHTML = `👤 <strong id="adminUsername">${adminEscapeHtml(currentAdminUser.display_name) || adminEscapeHtml(currentAdminUser.username)}</strong> <span style="color:#8c7eff;font-size:11px;margin-left:4px;">admin</span>`;
         const statusEl = $('adminPwdStatus');
         if (statusEl) {
             if (currentAdminUser.has_password) {
@@ -5752,95 +5754,154 @@ function renderUsers() {
     const container = $('userList');
     if (!container)
         return;
-    let filtered = users;
-    const adminUser = filtered.find(u => u.username === ADMIN_NAME);
-    const otherUsers = filtered.filter(u => u.username !== ADMIN_NAME);
+
+    const adminUser = users.find(u => u.username === ADMIN_NAME || Number(u.is_admin) === 1 || String(u.role || '').toLowerCase() === 'admin');
+    const otherUsers = users.filter(u => u !== adminUser);
+    let filtered = otherUsers;
+
     if (userSearchQuery) {
-        const q = userSearchQuery.toLowerCase();
-        const filteredOthers = otherUsers.filter(u => (u.display_name && u.display_name.toLowerCase().includes(q)) ||
-            (u.username && u.username.toLowerCase().includes(q)) ||
-            (u.github_id && u.github_id.toLowerCase().includes(q)));
-        filtered = adminUser ? [adminUser, ...filteredOthers] : filteredOthers;
+        const q = String(userSearchQuery).toLowerCase();
+        const matches = otherUsers.filter(u => [u.display_name, u.username, u.github_id].some(value => String(value || '').toLowerCase().includes(q)));
+        const matchedGroups = new Set(matches
+            .filter(u => u.network_group_id !== null && u.network_group_id !== undefined)
+            .map(u => String(u.network_group_id)));
+        filtered = otherUsers.filter(u => matches.includes(u) || (u.network_group_id !== null && u.network_group_id !== undefined && matchedGroups.has(String(u.network_group_id))));
+        if (adminUser)
+            filtered = [adminUser, ...filtered];
     }
-    else {
-        filtered = adminUser ? [adminUser, ...otherUsers] : otherUsers;
+    else if (adminUser) {
+        filtered = [adminUser, ...otherUsers];
     }
+
+    const groupLabels = new Map();
+    users.forEach(account => {
+        if (account.network_group_id === null || account.network_group_id === undefined || String(account.network_group_id) === '')
+            return;
+        const key = String(account.network_group_id);
+        if (!groupLabels.has(key))
+            groupLabels.set(key, 'Group ' + (groupLabels.size + 1));
+    });
+
     const total = filtered.length;
-    const totalPages = Math.ceil(total / userPerPage);
+    const buckets = [];
+    const groupMap = new Map();
+    filtered.forEach(u => {
+        const key = u.network_group_id === null || u.network_group_id === undefined ? '' : String(u.network_group_id);
+        if (!key) {
+            buckets.push({ key: '', label: '', items: [u], total: 1 });
+            return;
+        }
+        let bucket = groupMap.get(key);
+        if (!bucket) {
+            bucket = { key, label: groupLabels.get(key) || ('Group ' + (groupLabels.size + 1)), items: [], total: 1 };
+            groupMap.set(key, bucket);
+            buckets.push(bucket);
+        }
+        bucket.items.push(u);
+        bucket.total = Math.max(bucket.total, Number(u.network_account_count || 1));
+    });
+
+    const totalPages = Math.max(1, Math.ceil(buckets.length / userPerPage));
     if (userPage > totalPages)
-        userPage = Math.max(1, totalPages);
+        userPage = totalPages;
     const start = (userPage - 1) * userPerPage;
-    const end = start + userPerPage;
-    const pageItems = filtered.slice(start, end);
+    const pageBuckets = buckets.slice(start, start + userPerPage);
     const countEl = $('userCount');
     if (countEl)
         countEl.textContent = total + ' total';
-    if (!pageItems.length) {
-        container.innerHTML = '<div class="empty-state"><div class="icon">👤</div><p>No users</p></div>';
+
+    if (!pageBuckets.length) {
+        container.innerHTML = '<div class="empty-state"><div class="icon">👤</div><p>No users found</p></div>';
         const pagination = $('userPagination');
         if (pagination)
             pagination.innerHTML = '';
         return;
     }
-    container.innerHTML = pageItems.map((u) => {
+
+    const verifiedSeal = (label) => `<span class="jgs-verified-badge" role="img" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.6 14.33 3.31l2.87-.32 1.16 2.65 2.65 1.16-.32 2.87L22.4 12l-1.71 2.33.32 2.87-2.65 1.16-1.16 2.65-2.87-.32L12 22.4l-2.33-1.71-2.87.32-1.16-2.65-2.65-1.16.32-2.87L1.6 12l1.71-2.33-.32-2.87 2.65-1.16L6.8 2.99l2.87.32L12 1.6Z" fill="#38bdf8"/><path d="m7.6 12.4 2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+
+    const renderUserCard = (u) => {
         const idx = users.indexOf(u);
-        const isAdmin = u.username === ADMIN_NAME;
-        const isGitHubUser = u.github_id != null && u.github_id !== undefined;
-        const banned = u.banned ? '🚫' : '✅';
-        const displayName = u.display_name || u.username;
-        const originalUsername = u.username;
+        const isAdmin = Number(u.is_admin) === 1 || u.username === ADMIN_NAME || String(u.role || '').toLowerCase() === 'admin';
+        const isGitHubUser = u.github_id !== null && u.github_id !== undefined && String(u.github_id) !== '';
+        const displayName = u.display_name || u.username || 'Member';
+        const originalUsername = u.username || '';
         const nameDiff = displayName !== originalUsername;
-        const githubBadge = isGitHubUser ? '<span class="github-badge">🔗 GitHub</span>' : '';
         const registrationAccountNumber = Number(u.registration_account_number || 0);
-        const networkAccountTotal = Number(u.network_account_count || registrationAccountNumber || 0);
-        const networkAccountBadge = registrationAccountNumber > 0
-            ? `<span class="network-account-badge" title="Accounts created in the same registration group">Group ${adminEscapeHtml(u.network_group_id || registrationAccountNumber)} · Account #${registrationAccountNumber} · ${networkAccountTotal} accounts</span>`
+        const groupKey = u.network_group_id === null || u.network_group_id === undefined ? '' : String(u.network_group_id);
+        const groupLabel = groupKey ? (groupLabels.get(groupKey) || '') : '';
+        const networkAccountTotal = Math.max(1, Number(u.network_account_count || 1));
+        const networkAccountBadge = groupLabel
+            ? `<span class="network-account-badge" title="This account is part of ${adminEscapeHtml(groupLabel)}">${adminEscapeHtml(groupLabel)}</span>`
             : '';
-        const pwdBadge = u.has_password ? '🔑' : '🚫';
+        const githubBadge = isGitHubUser ? '<span class="user-tag github-badge">GitHub</span>' : '';
         const isBanned = !!u.banned;
-        const banBadge = isBanned ? `<span class="badge-status banned">Banned</span>` : '';
-        const verifiedBadge = Number(u.is_verified) === 1 ? '<span class="badge-status" style="background:rgba(56,189,248,.12);color:#7dd3fc;border:1px solid rgba(56,189,248,.24);">✓ Verified</span>' : '';
-        const trustedBadge = Number(u.is_trusted) === 1 ? '<span class="badge-status" style="background:rgba(52,211,153,.12);color:#6ee7b7;border:1px solid rgba(52,211,153,.24);">★ Trusted</span>' : '';
-        return `<div class="item-card" data-user-idx="${idx}">
-                <div class="info">
-                    <div class="checkbox-wrap">
-                        ${!isAdmin ? `<input type="checkbox" class="user-select" data-id="${u.id}" />` : ''}
-                        <div>
-                            <h4>
-                                ${adminEscapeHtml(displayName)} ${isAdmin ? ' ⭐ <span style="font-weight:400;font-size:12px;color:rgba(255,255,255,0.3);">(admin)</span>' : ''}
-                                ${networkAccountBadge}
-                                ${githubBadge}
+        const banBadge = isBanned ? '<span class="user-tag banned">Banned</span>' : '';
+        const verified = isAdmin || Number(u.is_verified) === 1 || u.is_verified === true;
+        const verifiedBadge = verified ? verifiedSeal(isAdmin ? 'Verified administrator' : 'Verified account') : '';
+        const trustedBadge = Number(u.is_trusted) === 1 || u.is_trusted === true ? '<span class="user-tag trusted">Trusted</span>' : '';
+        const accountStatus = isBanned ? 'Banned' : 'Active';
+        const passwordStatus = u.has_password ? 'Password set' : 'No password';
+        const pwdBadge = u.has_password ? '🔑' : '—';
+        const createdAt = u.created_at ? adminEscapeHtml(u.created_at).slice(0, 10) : 'Recently';
+        const usernameColor = adminSafeColor(u.username_color) || '#ffffff';
+
+        return `<div class="item-card user-item-card" data-user-idx="${idx}">
+            <div class="info user-card-info">
+                <div class="checkbox-wrap user-card-main">
+                    ${!isAdmin ? `<input type="checkbox" class="user-select" data-id="${u.id}" aria-label="Select ${adminEscapeHtml(displayName)}" />` : '<span class="user-protected-mark" aria-hidden="true">🔒</span>'}
+                    <div class="user-card-copy">
+                        <div class="user-card-title">
+                            <h4 class="user-name-line">
+                                <span class="user-display-name">${adminEscapeHtml(displayName)}</span>
                                 ${verifiedBadge}
-                                ${trustedBadge}
-                                ${banBadge}
-                                <span style="font-size:12px;color:${u.banned ? '#ff6b6b' : '#50dca0'};">${banned}</span>
-                                <span style="font-size:12px;color:rgba(255,255,255,0.3);" title="Password set">${pwdBadge}</span>
+                                ${isAdmin ? '<span class="admin-role-pill">Administrator</span>' : ''}
+                                ${networkAccountBadge}
                             </h4>
-                            <p>Username: <strong>${adminEscapeHtml(originalUsername)}</strong> ${nameDiff ? `<span style="color:${adminSafeColor(u.username_color) || '#ffffff'};font-weight:400;">→ ${adminEscapeHtml(displayName)}</span>` : ''}</p>
-                            <p>${isGitHubUser ? 'GitHub ID: ' + adminEscapeHtml(u.github_id) : 'Registered via form'} · Reset Key: <span style="font-family:monospace;color:#b8b8ff;">${adminEscapeHtml(u.reset_key) || 'N/A'}</span> · Created: ${adminEscapeHtml(u.created_at) ? adminEscapeHtml(u.created_at).slice(0, 10) : 'recently'}</p>
+                            <div class="user-card-tags">${githubBadge}${trustedBadge}${banBadge}</div>
                         </div>
+                        <p class="user-username-line">Username: <strong>${adminEscapeHtml(originalUsername)}</strong> ${nameDiff ? `<span class="user-display-name-change" style="color:${usernameColor};">Display name: ${adminEscapeHtml(displayName)}</span>` : ''}</p>
+                        <p class="user-account-meta">${isGitHubUser ? 'GitHub ID: ' + adminEscapeHtml(u.github_id) : 'Registered via form'} <span>·</span> Account #${registrationAccountNumber > 0 ? registrationAccountNumber : '—'} <span>·</span> ${networkAccountTotal} linked ${networkAccountTotal === 1 ? 'account' : 'accounts'}</p>
+                        <p class="user-security-meta"><span title="${passwordStatus}">${pwdBadge} ${passwordStatus}</span><span>·</span><span>${accountStatus}</span><span>·</span><span>Created ${createdAt}</span></p>
                     </div>
                 </div>
-                <div class="actions">
-                    ${!isAdmin ? `
-                        <button class="btn-sm view" onclick="openEditUserModal(${u.id})">✎ Edit</button>
-                        <button class="btn-sm send-msg" onclick="openSendMessageModal(${u.id})">✉ Message</button>
-                        ${isBanned ? `<button class="btn-sm ban-view" onclick="openBanReasonModal(${u.id})">🚫 View Ban</button>` : ''}
-                        <button class="btn-sm reset-pwd" onclick="resetUserPassword(${u.id})">🔑 Reset Password</button>
-                        <button class="btn-sm notif" onclick="openAdminUserNotifications(${u.id})">🔔 Notif</button>
-                        <button class="btn-sm uploads" onclick="openAdminUserUploads(${u.id})">📤 Uploads</button>
-                        <button class="btn-sm delete" onclick="deleteUser(${u.id})">🗑 Delete</button>
-                    ` : `<span style="font-size:12px;color:rgba(255,255,255,0.15);">🔒 protected</span>`}
+            </div>
+            <div class="actions user-card-actions">
+                ${!isAdmin ? `
+                    <button class="btn-sm view" onclick="openEditUserModal(${u.id})">✎ Edit</button>
+                    <button class="btn-sm send-msg" onclick="openSendMessageModal(${u.id})">✉ Message</button>
+                    ${isBanned ? `<button class="btn-sm ban-view" onclick="openBanReasonModal(${u.id})">🚫 View Ban</button>` : ''}
+                    <button class="btn-sm reset-pwd" onclick="resetUserPassword(${u.id})">🔑 Reset Password</button>
+                    <button class="btn-sm notif" onclick="openAdminUserNotifications(${u.id})">🔔 Notif</button>
+                    <button class="btn-sm uploads" onclick="openAdminUserUploads(${u.id})">📤 Uploads</button>
+                    <button class="btn-sm delete" onclick="deleteUser(${u.id})">🗑 Delete</button>
+                ` : '<span class="user-protected-label">Protected administrator account</span>'}
+            </div>
+        </div>`;
+    };
+
+    container.innerHTML = pageBuckets.map(bucket => {
+        if (!bucket.key)
+            return renderUserCard(bucket.items[0]);
+        return `<section class="user-group-block" data-group-key="${adminEscapeHtml(bucket.key)}">
+            <header class="user-group-heading">
+                <div class="user-group-heading-copy">
+                    <span class="user-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 20v-1.4a3.6 3.6 0 0 0-3.6-3.6H6.6A3.6 3.6 0 0 0 3 18.6V20M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17 11a3 3 0 1 0-1.2-5.75M17 15h.4a3.6 3.6 0 0 1 3.6 3.6V20"/></svg></span>
+                    <span><strong>${adminEscapeHtml(bucket.label)}</strong><small>${bucket.total} linked ${bucket.total === 1 ? 'account' : 'accounts'}</small></span>
                 </div>
-            </div>`;
+                <span class="user-group-caption">Shared registration group</span>
+            </header>
+            <div class="user-group-members">${bucket.items.map(renderUserCard).join('')}</div>
+        </section>`;
     }).join('');
+
     let pagHtml = '';
     if (totalPages > 1) {
         pagHtml = `
-                <button onclick="userPage=Math.max(1,userPage-1);renderUsers();" ${userPage <= 1 ? 'disabled' : ''}>◀</button>
-                <span class="page-info">${userPage} / ${totalPages}</span>
-                <button onclick="userPage=Math.min(${totalPages},userPage+1);renderUsers();" ${userPage >= totalPages ? 'disabled' : ''}>▶</button>
-            `;
+            <button onclick="userPage=Math.max(1,userPage-1);renderUsers();" ${userPage <= 1 ? 'disabled' : ''}>◀</button>
+            <span class="page-info">${userPage} / ${totalPages}</span>
+            <button onclick="userPage=Math.min(${totalPages},userPage+1);renderUsers();" ${userPage >= totalPages ? 'disabled' : ''}>▶</button>
+        `;
     }
     const pagination = $('userPagination');
     if (pagination)
@@ -7641,21 +7702,13 @@ html body .switch-ver:hover:not(header.topline,header.topline *,footer.main-bott
 
 
 <style>
-html body:not(header.topline,header.topline *,footer.main-bottom-bar,footer.main-bottom-bar *){padding-bottom:64px!important}
-@media(max-width:700px){html body:not(header.topline,header.topline *,footer.main-bottom-bar,footer.main-bottom-bar *){padding-bottom:86px!important}}
+html body{padding-bottom:28px!important}
+@media(max-width:700px){html body{padding-bottom:20px!important}}
 </style>
 <style>
 
 </style>
-<footer aria-label="Site footer" class="main-bottom-bar">
-<div class="copyright">© 2026 Joystick Go Store • Open Source • GPL-3.0</div>
-<div aria-label="External links" class="bottom-links">
 
-<a aria-label="GitHub" class="footer-icon-link" href="https://github.com/NYC0DEV/Joystick_Go_Store" rel="noopener noreferrer" target="_blank" title="GitHub"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" style="display:block;width:18px;height:18px;fill:currentColor;flex:0 0 18px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
-<a aria-label="AtariAge" class="footer-icon-link atariage-link" href="https://forums.atariage.com/profile/92465-nyco/" rel="noopener noreferrer" target="_blank" title="AtariAge"><img alt="AtariAge" decoding="async" loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/AtariAge_icon.svg/960px-AtariAge_icon.svg.png" width="20" height="20"/></a>
-<a aria-label="Contact Admin" class="footer-icon-link" href="#contact" id="contactAdminLink" title="Contact Admin"><i aria-hidden="true" class="fa-solid fa-envelope"></i></a>
-</div><nav class="footer-policy-links" aria-label="Legal information"><a href="/privacy-policy">Privacy Policy</a><a href="/terms-of-service">Terms of Service</a></nav>
-</footer>
 <style>
 html{scrollbar-gutter:stable}
 header.topline, footer.main-bottom-bar{color:rgb(247, 247, 255);font-family:Inter, "Segoe UI", system-ui, sans-serif;font-size:16px;font-weight:400;font-style:normal;line-height:normal;letter-spacing:normal;word-spacing:0px;text-transform:none;text-align:start;white-space:normal;text-rendering:auto;-webkit-font-smoothing:antialiased;word-break:normal;overflow-wrap:normal}
@@ -8558,8 +8611,8 @@ html body footer.main-bottom-bar .footer-policy-links a{font-size:8px !important
 
 </style>
 <style>
-html body{padding-top:88px!important;padding-bottom:86px!important}
-@media(max-width:800px){html body{padding-top:82px!important;padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))!important}}
+html body{padding-top:88px!important;padding-bottom:28px!important}
+@media(max-width:800px){html body{padding-top:82px!important;padding-bottom:20px!important}}
 </style>
 <script>(function () {
     'use strict';
@@ -8919,47 +8972,7 @@ html body{min-height:100vh!important;min-height:100dvh!important;}
 </style>
 
 
-<script>
-(function () {
-    var footer = document.querySelector('footer.main-bottom-bar');
-    if (!footer) return;
-    var lastY = Math.max(0, window.pageYOffset || document.documentElement.scrollTop || 0);
-    var framePending = false;
-    var threshold = 5;
-    function showFooter() { footer.classList.remove('jgs-footer-hidden'); }
-    function hideFooter() { footer.classList.add('jgs-footer-hidden'); }
-    function update() {
-        framePending = false;
-        var y = Math.max(0, window.pageYOffset || document.documentElement.scrollTop || 0);
-        var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        var delta = y - lastY;
-        if (maxY <= 8 || y <= 48 || y >= maxY - 6 || delta < -threshold) {
-            showFooter();
-        } else if (delta > threshold && y > 90) {
-            hideFooter();
-        }
-        lastY = y;
-    }
-    function requestUpdate() {
-        if (framePending) return;
-        framePending = true;
-        window.requestAnimationFrame(update);
-    }
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate, { passive: true });
-    window.addEventListener('pageshow', function () {
-        showFooter();
-        lastY = Math.max(0, window.pageYOffset || document.documentElement.scrollTop || 0);
-        requestUpdate();
-    });
-    footer.addEventListener('focusin', showFooter);
-    window.addEventListener('keydown', function (event) {
-        if (['ArrowUp', 'PageUp', 'Home'].indexOf(event.key) !== -1) showFooter();
-    });
-    showFooter();
-    requestUpdate();
-})();
-</script>
+
 <style id="jgs-admin-clean">
 html body.jgs-app-page .admin-container{background:rgba(13,15,34,.92)!important;border:1px solid #292b43!important;border-radius:20px!important;box-shadow:none!important;padding:26px!important}
 html body .admin-container .stat-card{background:#111426!important;border:1px solid #292b43!important;border-radius:14px!important;box-shadow:none!important}
@@ -8988,5 +9001,95 @@ html body :is(main,.page,.admin-container) :is(.detail-card,.subcard,.tile,.abou
 html body .status.error,html body .status.err,html body .error-message{color:#fb7185;}
 </style>
 
+
+<style id="jgs-admin-full-refresh">
+html body.jgs-app-page{padding:88px 16px 28px!important;color:#f4f5ff!important}
+html body.jgs-app-page .admin-container{width:min(1320px,100%)!important;max-width:1320px!important;margin:0 auto 28px!important;padding:30px!important;border:1px solid rgba(157,150,210,.17)!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(14,17,37,.96),rgba(8,11,27,.94))!important;box-shadow:0 28px 80px rgba(0,0,0,.34)!important;backdrop-filter:blur(18px)!important}
+html body .admin-container .header{display:flex!important;align-items:center!important;gap:14px!important;margin:0 0 24px!important;padding:0 0 20px!important;border-bottom:1px solid rgba(167,139,250,.16)!important}
+html body .admin-container .header h1{display:flex!important;flex-direction:column!important;gap:6px!important;flex:1 1 260px!important;margin:0!important;color:#f8f7ff!important;font-size:clamp(22px,2.2vw,30px)!important;font-weight:850!important;letter-spacing:-.045em!important;line-height:1.12!important}
+html body .admin-container .header h1 small{color:#9298b7!important;font-size:12px!important;font-weight:600!important;letter-spacing:.04em!important}
+html body .admin-container .header .user-badge{display:inline-flex!important;align-items:center!important;gap:8px!important;min-height:40px!important;padding:8px 12px!important;border:1px solid rgba(124,58,237,.24)!important;border-radius:12px!important;background:rgba(124,58,237,.09)!important;color:#d7d2f0!important;font-size:12px!important;white-space:nowrap!important}
+html body .admin-container .header .user-badge strong{color:#fff!important}
+html body .admin-container .header .back-link{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:8px 13px!important;border:1px solid #303452!important;border-radius:11px!important;background:#151a32!important;color:#c7c9df!important;font-weight:750!important;white-space:nowrap!important}
+html body .admin-container .header .back-link:hover{border-color:#6e5ab0!important;background:#211e3c!important;color:#fff!important}
+html body .admin-container .stats{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important;margin:0 0 20px!important}
+html body .admin-container .stat-card{display:flex!important;min-width:0!important;min-height:104px!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:8px!important;padding:16px 17px!important;border:1px solid #292f4d!important;border-radius:15px!important;background:linear-gradient(150deg,rgba(24,29,57,.92),rgba(14,18,39,.94))!important;text-align:left!important}
+html body .admin-container .stat-card .number{color:#c4b5fd!important;font-size:28px!important;font-weight:850!important;line-height:1!important;letter-spacing:-.04em!important}
+html body .admin-container .stat-card .label{color:#9299b8!important;font-size:10px!important;font-weight:800!important;letter-spacing:.1em!important;line-height:1.35!important}
+html body .admin-container .password-section{margin:0 0 20px!important;padding:20px!important;border:1px solid #292f4d!important;border-radius:17px!important;background:rgba(14,18,39,.78)!important}
+html body .admin-container .password-section>div:first-child{display:flex!important;align-items:center!important;gap:8px!important;margin-bottom:14px!important;color:#f5f4ff!important;font-size:14px!important;font-weight:800!important}
+html body .admin-container .password-section .row{gap:12px!important;align-items:flex-end!important}
+html body .admin-container .password-section .field{min-width:170px!important}
+html body .admin-container .password-section label,html body .admin-container .settings-group label{display:block!important;margin-bottom:7px!important;color:#aeb3cf!important;font-size:11px!important;font-weight:750!important;letter-spacing:.025em!important}
+html body .admin-container .password-section input,html body .admin-container .settings-group input,html body .admin-container .settings-group select,html body .admin-container .search-bar input{width:100%!important;min-height:42px!important;padding:10px 13px!important;border:1px solid #343a5b!important;border-radius:10px!important;background:#0a0e22!important;color:#f5f5ff!important;font-size:13px!important;outline:none!important;box-shadow:none!important}
+html body .admin-container .password-section input:focus,html body .admin-container .settings-group input:focus,html body .admin-container .settings-group select:focus,html body .admin-container .search-bar input:focus{border-color:#8b5cf6!important;box-shadow:0 0 0 3px rgba(124,58,237,.17)!important}
+html body .admin-container .admin-tabs{position:sticky!important;top:72px!important;z-index:20!important;display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 0 22px!important;padding:7px!important;border:1px solid #292f4d!important;border-radius:15px!important;background:rgba(8,11,27,.94)!important;box-shadow:0 12px 28px rgba(0,0,0,.18)!important;overflow-x:auto!important;scrollbar-width:thin!important;backdrop-filter:blur(14px)!important}
+html body .admin-container .admin-tabs button{flex:0 0 auto!important;min-width:max-content!important;min-height:40px!important;padding:9px 15px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#a9aec9!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important}
+html body .admin-container .admin-tabs button.active,html body .admin-container .admin-tabs button[aria-selected="true"]{border-color:rgba(167,139,250,.35)!important;background:linear-gradient(110deg,rgba(124,58,237,.28),rgba(37,99,235,.16))!important;color:#fff!important;box-shadow:inset 0 1px rgba(255,255,255,.06)!important}
+html body .admin-container .tab-panel{padding:20px!important;border:1px solid rgba(157,150,210,.14)!important;border-radius:18px!important;background:rgba(12,16,35,.72)!important}
+html body .admin-container .tab-panel>div:first-child{align-items:center!important;gap:10px!important}
+html body .admin-container .tab-panel>div:first-child>span:first-child{color:#f1efff!important;font-size:14px!important;font-weight:850!important;text-align:left!important}
+html body .admin-container .search-bar{gap:9px!important;margin:14px 0!important}
+html body .admin-container .search-bar input{flex:1 1 250px!important;border-radius:11px!important}
+html body .admin-container .sub-status-tabs,html body .admin-container .category-filter{display:flex!important;gap:7px!important;flex-wrap:wrap!important;margin:12px 0!important}
+html body .admin-container .sub-status-tabs button,html body .admin-container .category-filter button{min-height:34px!important;padding:7px 12px!important;border:1px solid #303653!important;border-radius:9px!important;background:#11172f!important;color:#aeb4d0!important;font-size:11px!important;font-weight:750!important}
+html body .admin-container .sub-status-tabs button.active,html body .admin-container .category-filter button.active{border-color:rgba(167,139,250,.42)!important;background:rgba(124,58,237,.19)!important;color:#fff!important}
+html body .admin-container .select-all-row{display:flex!important;align-items:center!important;gap:9px!important;margin:12px 0 14px!important;padding:10px 12px!important;border:1px solid rgba(157,150,210,.13)!important;border-radius:11px!important;background:rgba(255,255,255,.025)!important}
+html body .admin-container .select-all-row label{margin:0!important;color:#b8bdd5!important;font-size:12px!important;font-weight:700!important}
+html body .admin-container .select-all-row .selected-count{margin-left:auto!important;color:#9ba1bd!important;font-size:11px!important}
+html body .admin-container .item-card{align-items:center!important;gap:16px!important;margin:0 0 10px!important;padding:16px!important;border:1px solid #2b3150!important;border-radius:14px!important;background:linear-gradient(150deg,rgba(19,24,48,.95),rgba(14,18,38,.95))!important;box-shadow:none!important;text-align:left!important}
+html body .admin-container .item-card:hover{border-color:#48446e!important;background:linear-gradient(150deg,rgba(25,29,58,.98),rgba(15,19,40,.98))!important}
+html body .admin-container .item-card .info{min-width:0!important}
+html body .admin-container .item-card .info h4{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;color:#f2f2ff!important;text-align:left!important;line-height:1.35!important}
+html body .admin-container .item-card .info p{margin-top:5px!important;color:#969dbb!important;font-size:11px!important;line-height:1.55!important;text-align:left!important;overflow-wrap:anywhere!important}
+html body .admin-container .item-card .actions{align-items:center!important;justify-content:flex-start!important;gap:7px!important}
+html body .admin-container .item-card .actions .btn-sm{min-height:34px!important;padding:7px 10px!important;border-radius:9px!important;font-size:10px!important;font-weight:800!important}
+html body .admin-container .pagination{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;margin:16px 0 4px!important}
+html body .admin-container .pagination button{min-width:36px!important;min-height:34px!important;border:1px solid #333a5c!important;border-radius:9px!important;background:#151a33!important;color:#d9d8ef!important}
+html body .admin-container .pagination button:disabled{opacity:.4!important}
+html body .admin-container .settings-group{margin-top:20px!important;padding:18px!important;border:1px solid #292f4d!important;border-radius:15px!important;background:rgba(17,22,45,.72)!important}
+html body .admin-container .settings-group>div:first-child{color:#f4f2ff!important;font-size:13px!important;font-weight:850!important}
+html body .admin-container .btn{min-height:39px!important;border-radius:10px!important;font-weight:800!important}
+html body .admin-container .empty-state{padding:28px 16px!important;border:1px dashed #343a5a!important;border-radius:14px!important;background:rgba(255,255,255,.02)!important;color:#a4aac7!important;text-align:center!important}
+html body .jgs-verified-badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 19px!important;width:19px!important;height:19px!important;margin:0!important;vertical-align:middle!important;filter:drop-shadow(0 2px 5px rgba(56,189,248,.2))!important}
+html body .jgs-verified-badge svg{display:block!important;width:19px!important;height:19px!important}
+html body .user-group-block{margin:14px 0 18px!important;padding:12px!important;border:1px solid rgba(124,58,237,.28)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(124,58,237,.075),rgba(12,17,38,.75))!important}
+html body .user-group-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin:0 0 10px!important;padding:4px 4px 12px!important;border-bottom:1px solid rgba(167,139,250,.16)!important}
+html body .user-group-heading-copy{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important}
+html body .user-group-icon{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:36px!important;border:1px solid rgba(167,139,250,.26)!important;border-radius:11px!important;background:rgba(124,58,237,.15)!important;color:#c4b5fd!important}
+html body .user-group-icon svg{width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+html body .user-group-heading-copy>span:last-child{display:grid!important;gap:3px!important;min-width:0!important}
+html body .user-group-heading strong{color:#f3efff!important;font-size:13px!important;font-weight:850!important;line-height:1.2!important}
+html body .user-group-heading small{color:#969cba!important;font-size:10px!important;font-weight:650!important}
+html body .user-group-caption{color:#969cba!important;font-size:10px!important;font-weight:750!important;letter-spacing:.04em!important;text-transform:uppercase!important}
+html body .user-group-members{display:grid!important;gap:8px!important}
+html body .user-group-members .user-item-card{margin:0!important;border-color:rgba(157,150,210,.14)!important;background:rgba(10,14,31,.82)!important}
+html body .user-item-card .user-card-main{align-items:flex-start!important;gap:11px!important}
+html body .user-item-card .user-card-copy{min-width:0!important;width:100%!important}
+html body .user-item-card .user-card-title{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px 12px!important;flex-wrap:wrap!important}
+html body .user-item-card .user-name-line{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-width:0!important;flex-wrap:wrap!important;font-size:15px!important;font-weight:850!important;letter-spacing:-.02em!important;color:#f5f4ff!important}
+html body .user-item-card .user-display-name{overflow-wrap:anywhere!important}
+html body .user-item-card .admin-role-pill{display:inline-flex!important;align-items:center!important;min-height:21px!important;padding:3px 7px!important;border:1px solid rgba(167,139,250,.25)!important;border-radius:7px!important;background:rgba(124,58,237,.12)!important;color:#d0c3ff!important;font-size:9px!important;font-weight:850!important;letter-spacing:.035em!important;text-transform:uppercase!important}
+html body .user-item-card .network-account-badge{display:inline-flex!important;align-items:center!important;min-height:21px!important;margin:0!important;padding:3px 8px!important;border:1px solid rgba(56,189,248,.22)!important;border-radius:7px!important;background:rgba(14,165,233,.1)!important;color:#9bdcff!important;font-size:9px!important;font-weight:850!important;line-height:1.2!important;white-space:nowrap!important}
+html body .user-item-card .user-card-tags{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important}
+html body .user-item-card .user-tag{display:inline-flex!important;align-items:center!important;min-height:21px!important;padding:3px 8px!important;border:1px solid #343a59!important;border-radius:7px!important;background:rgba(255,255,255,.035)!important;color:#b9bfd8!important;font-size:9px!important;font-weight:800!important;line-height:1.2!important}
+html body .user-item-card .user-tag.github-badge{border-color:rgba(148,163,184,.25)!important;color:#cbd5e1!important}
+html body .user-item-card .user-tag.trusted{border-color:rgba(52,211,153,.24)!important;background:rgba(52,211,153,.08)!important;color:#6ee7b7!important}
+html body .user-item-card .user-tag.banned{border-color:rgba(251,113,133,.26)!important;background:rgba(251,113,133,.09)!important;color:#fda4af!important}
+html body .user-item-card .user-username-line strong{color:#d9d8f2!important;font-weight:750!important}
+html body .user-item-card .user-display-name-change{display:inline-block!important;margin-left:5px!important;font-size:10px!important}
+html body .user-item-card .user-account-meta,html body .user-item-card .user-security-meta{display:flex!important;align-items:center!important;gap:7px!important;flex-wrap:wrap!important;color:#8e96b4!important;font-size:10px!important;line-height:1.5!important}
+html body .user-item-card .user-security-meta{color:#a4aac4!important}
+html body .user-item-card .user-security-meta span{display:inline-flex!important;align-items:center!important;gap:4px!important}
+html body .user-protected-mark{display:inline-grid!important;place-items:center!important;flex:0 0 18px!important;width:18px!important;height:18px!important;margin-top:2px!important}
+html body .user-protected-label{color:#999fbb!important;font-size:10px!important;font-weight:750!important}
+html body #adminUsername{display:inline-flex!important;align-items:center!important;gap:7px!important}
+html body .jgs-verified-name-text{display:inline-block!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;background:linear-gradient(100deg,#e8e5ff,#b9b0ff 58%,#a6d9ff)!important;color:transparent!important;-webkit-text-fill-color:transparent!important;background-clip:text!important;-webkit-background-clip:text!important}
+@media(max-width:1100px){html body .admin-container .stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:800px){html body.jgs-app-page{padding:78px 10px 20px!important}html body.jgs-app-page .admin-container{width:100%!important;margin-bottom:18px!important;padding:16px!important;border-radius:17px!important}html body .admin-container .header{align-items:flex-start!important;gap:10px!important;flex-wrap:wrap!important}html body .admin-container .header h1{flex-basis:100%!important}html body .admin-container .header .user-badge{margin-right:auto!important}html body .admin-container .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}html body .admin-container .stat-card{min-height:88px!important;padding:13px!important}html body .admin-container .stat-card .number{font-size:24px!important}html body .admin-container .password-section{padding:14px!important}html body .admin-container .admin-tabs{top:62px!important;margin-left:-2px!important;margin-right:-2px!important}html body .admin-container .tab-panel{padding:13px!important}html body .admin-container .item-card{align-items:stretch!important;padding:13px!important}html body .admin-container .item-card .info{flex-basis:100%!important}html body .admin-container .item-card .actions{width:100%!important}html body .user-group-block{padding:9px!important}html body .user-group-caption{display:none!important}}
+@media(max-width:480px){html body .admin-container .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body .admin-container .header .back-link{margin-left:auto!important}html body .admin-container .item-card .actions .btn-sm{flex:1 1 calc(50% - 7px)!important}html body .user-item-card .user-card-title{align-items:flex-start!important}html body .user-item-card .user-card-tags{width:100%!important}}
+</style>
+
+<script src="/content/web/jgs-verified-name.js" defer></script>
 </body>
 </html>
