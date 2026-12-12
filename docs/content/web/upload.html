@@ -1144,9 +1144,9 @@ html body #avatarBtn .jgs-top-badge{position:absolute!important;top:-5px!importa
 html body #avatarBtn .jgs-top-badge.jgs-zero{background:#262948!important;color:#b7bad2!important}
 html body #avatarBtn .jgs-top-badge[hidden]{display:none!important}
 </style>
-<link rel="shortcut icon" href="/favicon.ico?v=20261211-3" type="image/x-icon">
-<link id="favicon" rel="icon" href="/favicon.ico?v=20261211-3" type="image/x-icon" sizes="32x32">
-<link rel="apple-touch-icon" href="/content/logo.png?v=20261211-2">
+<link rel="shortcut icon" href="/content/logo.png?v=20261211-4" type="image/png">
+<link id="favicon" rel="icon" href="/content/logo.png?v=20261211-4" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/content/logo.png?v=20261211-4">
 
 <style id="jgs-unified-page-background-final">
 html,html body,body{background-color:#080a17!important;background-image:linear-gradient(120deg,rgba(7,6,24,.78),rgba(6,16,48,.68)),url("/content/bg/back3.jpeg?v=20261211-3")!important;background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;background-attachment:fixed!important;}
@@ -1240,7 +1240,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
 </head>
 <body>
 <header aria-label="Joystick Go Store navigation" class="topline">
-<a aria-label="Joystick Go Store home" class="brand-mark" href="/"><img alt="" class="corner-logo" decoding="sync" fetchpriority="high" height="34" src="/content/logo.png?v=20261211-2" onerror="this.onerror=null;this.src='/content/logo.png?v=20261211-2'" width="34"><span class="brand-copy"><strong>Joystick <em>Go</em></strong><small>STORE</small></span></a>
+<a aria-label="Joystick Go Store home" class="brand-mark" href="/"><img alt="" class="corner-logo" decoding="sync" fetchpriority="high" height="34" src="/content/logo.png?v=20261211-4" onerror="this.onerror=null;this.src='/content/logo.png?v=20261211-4'" width="34"><span class="brand-copy"><strong>Joystick <em>Go</em></strong><small>STORE</small></span></a>
 <div class="top-actions">
 <button class="btn upload" id="topUpload" type="button"><i aria-hidden="true" class="fa-solid fa-cloud-arrow-up"></i><span>Upload</span></button>
 <div class="menu-wrap" id="menuWrap">
@@ -1357,6 +1357,18 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     catch (_) {
         return "";
     } };
+    window.jgsUploadSendCancelBeacon = function () {
+        const uploadId = activeUploadId, token = authToken();
+        if (!isUploading || !uploadId || !token) return;
+        const body = JSON.stringify({upload_id: uploadId, token: token});
+        const url = API + "/api/submissions/cancel-beacon";
+        try {
+            if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], {type: "text/plain;charset=UTF-8"}))) return;
+        } catch (_) { }
+        try {
+            fetch(url, {method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"}, body: body, keepalive: true}).catch(() => { });
+        } catch (_) { }
+    };
     function readCachedUser() { for (const storage of [localStorage, sessionStorage]) {
         try {
             const u = JSON.parse(storage.getItem(storage === localStorage ? "jgs_current_user" : "jgs_session_user") || "null");
@@ -1664,7 +1676,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     }
     function getUploadLanguageIssue() {
         const languageFilter = window.JGSLanguageFilter;
-        if (!languageFilter) return null; // private filter runs on the server; the upload is still checked there
+        if (!languageFilter) return null;
         const offensiveField = languageFilter.findOffensiveField({
             title: $("title").value,
             version: $("version").value,
@@ -1764,6 +1776,20 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
         data = JSON.parse(xhr.responseText || "{}");
     }
     catch (_) { } if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+            await apiGet("/api/submissions/acknowledge", { method: "POST", body: JSON.stringify({ upload_id: requestUploadId }) });
+        } catch (ackError) {
+            const cleaned = await cleanupAnnouncedSubmission(requestUploadId);
+            if (cleaned) {
+                finishUploadState();
+                say("The server could not confirm that the upload finished in your browser, so the unfinished submission was removed. Please upload again.", "error");
+            } else {
+                $("progressStatus").textContent = "Upload confirmation failed. Cancel to retry server cleanup.";
+                $("cancelUpload").disabled = false;
+                say("The upload needs cleanup confirmation. Keep this page open and press Cancel upload; closing the page also requests cleanup.", "error");
+            }
+            return;
+        }
         if (window.jgsUploadMarkClean)
             window.jgsUploadMarkClean();
         $("progressFill").style.width = "100%";
@@ -2149,7 +2175,7 @@ catch (_) { } };
     if (window.__jgsAccountFavicon)
         return;
     window.__jgsAccountFavicon = true;
-    var ICON = '/content/logo.png?v=20261211-2', S = 128, RED = '#ff1a1a', count = 0, wanted = null, wantedType = '', lastKey = '', base = null, baseState = 0;
+    var ICON = '/content/logo.png?v=20261211-4', S = 128, RED = '#ff1a1a', count = 0, wanted = null, wantedType = '', lastKey = '', base = null, baseState = 0;
     function $(id) { return document.getElementById(id); }
     function label(n) { return n > 99 ? '99+' : String(n); }
     function hasSession() { try {
@@ -2194,7 +2220,7 @@ catch (_) { } };
         catch (_) {
             url = null;
         }
-    } wanted = url || ICON; wantedType = url ? 'image/png' : 'image/avif'; applyIcon(wanted, wantedType); }
+    } wanted = url || ICON; wantedType = 'image/png'; applyIcon(wanted, wantedType); }
     function guardIcons() { if (!wanted)
         return; var links = document.querySelectorAll('link[rel~="icon"]'); for (var i = 0; i < links.length; i++) {
         if (links[i].getAttribute('href') !== wanted) {
@@ -2295,12 +2321,13 @@ catch (_) { } };
     window.jgsUploadAllowLeave = function () { allowLeave = true; };
     window.jgsUploadMarkClean = function () { dirty = false; allowLeave = false; };
     function isBusyUploading() { return typeof window.jgsUploadIsBusy === "function" && window.jgsUploadIsBusy(); }
+    window.addEventListener("pagehide", function () { if (isBusyUploading() && typeof window.jgsUploadSendCancelBeacon === "function") window.jgsUploadSendCancelBeacon(); });
     window.addEventListener("beforeunload", function (event) {
         if (allowLeave || (!dirty && !isBusyUploading()))
             return;
         event.preventDefault();
-        event.returnValue = "";
-        return "";
+        event.returnValue = "Your upload is still in progress. Leaving this page cancels it and discards the unfinished application.";
+        return event.returnValue;
     });
     document.addEventListener("click", function (event) {
         if (allowLeave || !isBusyUploading())
