@@ -3674,7 +3674,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
 <div class="editor-body"><div class="crop-stage"><canvas height="460" id="editCropCanvas" width="616"></canvas></div><div class="crop-controls"><label>Zoom <input id="editCropZoom" max="3" min="1" step="0.01" type="range" value="1"/></label><label>Horizontal <input id="editCropX" max="100" min="0" type="range" value="50"/></label><label>Vertical <input id="editCropY" max="100" min="0" type="range" value="50"/></label></div><div class="editor-actions"><button class="btn" id="cancelEditCrop" type="button">Cancel</button><button class="btn primary" id="saveEditCrop" type="button">Use cropped image</button></div></div>
 </section>
 </div>
-<div aria-labelledby="editProgressTitle" aria-modal="true" class="edit-progress-overlay" id="editProgressOverlay" role="dialog"><div class="edit-progress-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span><div class="jgs-window-heading-copy"><h2 id="editProgressTitle">Uploading new version…</h2><p>Please keep this page open while your ZIP and artwork are transferred.</p></div></div><div class="edit-progress-track"><span id="editProgressFill"></span></div><div class="edit-progress-line"><span id="editProgressStatus">Preparing upload…</span><span id="editProgressPercent">0%</span></div><div class="edit-progress-actions"><button class="btn danger" id="cancelEditUpload" type="button">Cancel upload</button></div></div></div>
+<div aria-labelledby="editProgressTitle" aria-modal="true" class="edit-progress-overlay" id="editProgressOverlay" role="dialog"><div class="edit-progress-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span><div class="jgs-window-heading-copy"><h2 id="editProgressTitle">Uploading new version…</h2><p>Switching tabs is safe and your upload will continue. If you close, reload, or leave this page, your browser will ask first; choosing Leave cancels the new version upload and requests server-file cleanup.</p></div></div><div class="edit-progress-track"><span id="editProgressFill"></span></div><div class="edit-progress-line"><span id="editProgressStatus">Preparing upload…</span><span id="editProgressPercent">0%</span></div><div class="edit-progress-actions"><button class="btn danger" id="cancelEditUpload" type="button">Cancel upload</button></div></div></div>
 <div aria-live="polite" class="toast" id="toast" role="status"></div>
 <script>(function () {
     "use strict";
@@ -3684,6 +3684,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     let token = null, currentUser = null, submissions = [], groups = [], page = 1, perPage = 10, toastTimer = null, refreshTimer = null;
     let maxTitleLen = 15, maxVersionLen = 10, maxDescriptionLen = 100, maxZipSize = 50 * 1024 * 1024, maxZipUnit = "MB", editLimitsPromise = null;
     let editingSubmission = null, editMode = "edit", editCroppedBlob = null, editCroppedDataUrl = "", editCropImage = null, editCropUrl = "", editCropDrag = null, uploadXHR = null, activeEditUploadId = null;
+    let pageExitCancellationTriggered = false;
     let binarySelectorState = { zipFile: null, selectedPath: "", relativePath: "", currentBinaryPath: "", onSelect: null };
     let versionManagerGroup = null, versionManagerActiveId = null;
     function readToken() { try {
@@ -4156,6 +4157,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
         const beforeAnnounceLanguageIssue = getEditFormLanguageIssue();
         if (beforeAnnounceLanguageIssue) throw Error(beforeAnnounceLanguageIssue.message);
         editUploadId = crypto.randomUUID();
+        pageExitCancellationTriggered = false;
         activeEditUploadId = editUploadId;
         fd.append("upload_id", editUploadId);
         const overlay = $("editProgressOverlay");
@@ -4230,6 +4232,9 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
         await loadUploads(false);
     }
     catch (e) {
+        if (pageExitCancellationTriggered) {
+            return;
+        }
         if (editUploadId && !editCancelConfirmed && !editCancelAttemptFailed) {
             try {
                 const cleanupResponse = await fetch(API + "/api/submissions/cancel", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }, body: JSON.stringify({ upload_id: editUploadId }) });
@@ -4277,7 +4282,12 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
             activeEditUploadId = null;
             $("editAppStatus").textContent = e.message;
             $("editAppStatus").className = "status error";
-            showToast(e.message, "error");
+            if (e && e.message === "Please select the main binary from the ZIP.") {
+                const binaryButton = $("chooseNewBinary");
+                if (binaryButton && !binaryButton.disabled) binaryButton.focus();
+            } else {
+                showToast(e.message, "error");
+            }
         }
     }
     finally {
@@ -4669,8 +4679,51 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
         e.stopPropagation();
         e.stopImmediatePropagation();
     } }, true);
-    window.addEventListener("beforeunload", () => { if (refreshTimer)
-        clearInterval(refreshTimer); });
+    function cancelNewVersionForPageExit() {
+        const leavingUploadId = activeEditUploadId;
+        if (!leavingUploadId || pageExitCancellationTriggered) return;
+        pageExitCancellationTriggered = true;
+        const sessionToken = token || readToken();
+        const payload = JSON.stringify({ token: sessionToken, upload_id: leavingUploadId });
+        let sent = false;
+        try {
+            sent = !!(navigator.sendBeacon && navigator.sendBeacon(API + "/api/submissions/cancel-beacon", new Blob([payload], { type: "text/plain" })));
+        } catch (_) { }
+        if (!sent && sessionToken) {
+            try {
+                fetch(API + "/api/submissions/cancel", {
+                    method: "POST",
+                    keepalive: true,
+                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + sessionToken },
+                    body: JSON.stringify({ upload_id: leavingUploadId })
+                }).catch(function () { });
+            } catch (_) { }
+        }
+        try { if (uploadXHR && uploadXHR.readyState !== 4) uploadXHR.abort(); } catch (_) { }
+    }
+    window.addEventListener("beforeunload", event => {
+        if (activeEditUploadId && !pageExitCancellationTriggered) {
+            event.preventDefault();
+            event.returnValue = "";
+            return "";
+        }
+    });
+    window.addEventListener("pagehide", () => {
+        if (refreshTimer) clearInterval(refreshTimer);
+        if (activeEditUploadId) cancelNewVersionForPageExit();
+    });
+    window.addEventListener("pageshow", event => {
+        if (event.persisted && pageExitCancellationTriggered) {
+            pageExitCancellationTriggered = false;
+            activeEditUploadId = null;
+            uploadXHR = null;
+            if ($("editProgressOverlay")) $("editProgressOverlay").classList.remove("open");
+            if ($("editAppStatus")) {
+                $("editAppStatus").textContent = "The upload was cancelled when you left this page. Server-side cleanup was requested.";
+                $("editAppStatus").className = "status error";
+            }
+        }
+    });
     window.jgMyUploadsSignOut = signOutFromUploads;
     init();
 })();
@@ -6465,5 +6518,21 @@ html body{min-height:100vh!important;min-height:100dvh!important;}
     requestUpdate();
 })();
 </script>
+
+<style id="jgs-consistent-content-alignment">
+html body :is(button,a.btn,.btn,.primary,.detail-tab,.profile-tab){align-items:center;}
+html body :is(button,a.btn,.btn,.primary,.detail-tab,.profile-tab) :is(i,svg){align-self:center;vertical-align:middle;flex:0 0 auto;line-height:1;}
+html body :is(i.fa-check,i.fa-check-circle,i.fa-circle-check,i.fa-square-check,i.fa-check-square,i.fa-list-check){display:inline-flex;align-items:center;justify-content:center;align-self:center;vertical-align:middle;flex:0 0 auto;line-height:1;}
+html body :is(.checkbox-row,.checkbox-wrap,.select-all-row,.form-check,.check-row,.field-check){display:flex;align-items:center;gap:10px;}
+html body :is(.checkbox-row,.checkbox-wrap,.select-all-row,.form-check,.check-row,.field-check) input[type="checkbox"]{flex:0 0 auto;align-self:center;margin:0;vertical-align:middle;}
+html body :is(.checkbox-row,.checkbox-wrap,.select-all-row,.form-check,.check-row,.field-check) label{align-self:center;margin:0;line-height:1.4;text-align:left;}
+html body :is(main,.page,.admin-container) :is(.section-head,.section-heading,.subcard-head,.card-head,.detail-section .section-heading){align-items:center;text-align:left;}
+html body :is(main,.page,.admin-container) :is(.section-head>div,.section-heading>div,.subcard-head>div,.card-head>div){min-width:0;text-align:left;}
+html body :is(main,.page,.admin-container) :is(.section-head h1,.section-head h2,.section-heading h1,.section-heading h2,.subcard-head h2,.subcard-head h3,.card-head h2,.card-head h3){margin-top:0;text-align:left;line-height:1.2;}
+html body :is(main,.page,.admin-container) :is(.section-head p,.section-heading p,.subcard-head p,.card-head p){text-align:left;line-height:1.5;}
+html body :is(main,.page,.admin-container) :is(.detail-card,.subcard,.tile,.about-item,.profile-panel) > :is(h1,h2,h3,p){text-align:left;}
+html body .status.error,html body .status.err,html body .error-message{color:#fb7185;}
+</style>
+
 </body>
 </html>

@@ -1332,7 +1332,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
 </div><nav class="footer-policy-links" aria-label="Legal information"><a href="/privacy-policy">Privacy Policy</a><a href="/terms-of-service">Terms of Service</a></nav>
 </footer>
 <div aria-labelledby="contactTitle" aria-modal="true" class="contact-overlay contact-admin-overlay" id="contactOverlay" role="dialog"><section class="contact-card notifications-card contact-admin-card" role="document"><div class="contact-head notifications-head"><div class="notifications-heading"><span class="notifications-icon" aria-hidden="true"><i class="fa-solid fa-envelope"></i></span><div class="notifications-heading-copy"><h2 id="contactTitle">Contact Admin</h2><p>Send a message to the store admin using your signed-in account.</p></div></div><button aria-label="Close" class="close" id="closeContact" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><div class="notifications-scroll"><div class="field"><label for="contactMessage">Your message</label><textarea id="contactMessage" maxlength="3000" placeholder="Write your message to the admin…"></textarea></div><span class="status" id="contactStatus"></span></div><div class="notifications-footer"><button class="btn" id="cancelContact" type="button">Cancel</button><button class="btn primary" id="sendContact" type="button">Send message</button></div></section></div> <div aria-live="polite" class="toast" id="toast" role="status"></div>
-<div aria-labelledby="progressTitle" aria-modal="true" class="overlay" id="progressOverlay" role="dialog"><div class="overlay-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span><div class="jgs-window-heading-copy"><h2 id="progressTitle">Uploading application…</h2><p>Please keep this page open while your ZIP is transferred. Closing or leaving this page cancels the upload, and you will need to upload the ZIP again.</p></div></div><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div><div class="progress-line"><span id="progressStatus">Preparing upload…</span><span id="progressPercent">0%</span></div><div class="overlay-actions"><button class="btn danger" id="cancelUpload" type="button">Cancel</button></div></div></div>
+<div aria-labelledby="progressTitle" aria-modal="true" class="overlay" id="progressOverlay" role="dialog"><div class="overlay-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span><div class="jgs-window-heading-copy"><h2 id="progressTitle">Uploading application…</h2><p>Switching tabs is safe and your upload will continue. If you close, reload, or leave this page, your browser will ask first; choosing Leave cancels the upload and requests server-file cleanup.</p></div></div><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div><div class="progress-line"><span id="progressStatus">Preparing upload…</span><span id="progressPercent">0%</span></div><div class="overlay-actions"><button class="btn danger" id="cancelUpload" type="button">Cancel</button></div></div></div>
 <div aria-labelledby="cropTitle" aria-modal="true" class="overlay" id="cropModal" role="dialog"><div class="overlay-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-crop-simple"></i></span><div class="jgs-window-heading-copy"><h2 id="cropTitle">Adjust custom artwork</h2><p>Zoom and reposition the image inside the 154 × 115 crop. The resulting image is used for your Store artwork.</p></div></div><div class="crop-stage"><canvas height="460" id="cropCanvas" width="616"></canvas></div><div class="crop-controls"><label>Zoom <input id="cropZoom" max="3" min="1" step="0.01" type="range" value="1"/></label><label>Horizontal <input id="cropX" max="100" min="0" step="1" type="range" value="50"/></label><label>Vertical <input id="cropY" max="100" min="0" step="1" type="range" value="50"/></label></div><div class="crop-actions"><button class="btn" id="cancelCrop" type="button">Cancel</button><button class="btn primary" id="saveCrop" type="button">Use cropped image</button></div></div></div>
 <script>(function () {
     "use strict";
@@ -1811,12 +1811,13 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
         $("progressStatus").textContent = "Server cleanup was not confirmed. Press Cancel again to retry.";
         say(error.message || "Could not confirm server cleanup. Please retry cancellation.", "error");
     } }
+    let pageExitCancellationTriggered = false;
     window.jgsUploadCancelOnLeave = function () {
-        if (!isUploading || !activeUploadId) return;
+        if (!isUploading || !activeUploadId || pageExitCancellationTriggered) return;
         var leavingUploadId = activeUploadId;
+        pageExitCancellationTriggered = true;
         cancelRequested = true;
         abortForCancellation = true;
-        try { if (uploadXhr && uploadXhr.readyState !== 4) uploadXhr.abort(); } catch (_) { }
         var sent = false;
         try {
             var payload = JSON.stringify({ token: authToken(), upload_id: leavingUploadId });
@@ -1827,6 +1828,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
                 fetch(API + "/api/submissions/cancel", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "Authorization": "Bearer " + authToken() }, body: JSON.stringify({ upload_id: leavingUploadId }) }).catch(function () { });
             } catch (_) { }
         }
+        try { if (uploadXhr && uploadXhr.readyState !== 4) uploadXhr.abort(); } catch (_) { }
     };
     function resetWizard() { clearZip(); $("uploadForm").reset(); $("title").maxLength = limits.title; $("version").maxLength = limits.version; $("description").maxLength = limits.description; $("version").value = "1.0"; discardArtwork(); updateCounters(); setStep(1); say("Your app was submitted for review.", "ok"); }
     $("dropzone").addEventListener("click", e => { if (e.target !== $("zipFile"))
@@ -2322,6 +2324,13 @@ catch (_) { } };
     window.addEventListener("pagehide", function () {
         if (isBusyUploading() && typeof window.jgsUploadCancelOnLeave === "function")
             window.jgsUploadCancelOnLeave();
+    });
+    window.addEventListener("pageshow", function (event) {
+        if (event.persisted && pageExitCancellationTriggered) {
+            pageExitCancellationTriggered = false;
+            finishUploadState();
+            say("The upload was cancelled when you left this page. Server-side cleanup was requested.", "error");
+        }
     });
     document.addEventListener("click", function (event) {
         if (allowLeave || !isBusyUploading())
@@ -3634,5 +3643,21 @@ html body{min-height:100vh!important;min-height:100dvh!important;}
     requestUpdate();
 })();
 </script>
+
+<style id="jgs-consistent-content-alignment">
+html body :is(button,a.btn,.btn,.primary,.detail-tab,.profile-tab){align-items:center;}
+html body :is(button,a.btn,.btn,.primary,.detail-tab,.profile-tab) :is(i,svg){align-self:center;vertical-align:middle;flex:0 0 auto;line-height:1;}
+html body :is(i.fa-check,i.fa-check-circle,i.fa-circle-check,i.fa-square-check,i.fa-check-square,i.fa-list-check){display:inline-flex;align-items:center;justify-content:center;align-self:center;vertical-align:middle;flex:0 0 auto;line-height:1;}
+html body :is(.checkbox-row,.checkbox-wrap,.select-all-row,.form-check,.check-row,.field-check){display:flex;align-items:center;gap:10px;}
+html body :is(.checkbox-row,.checkbox-wrap,.select-all-row,.form-check,.check-row,.field-check) input[type="checkbox"]{flex:0 0 auto;align-self:center;margin:0;vertical-align:middle;}
+html body :is(.checkbox-row,.checkbox-wrap,.select-all-row,.form-check,.check-row,.field-check) label{align-self:center;margin:0;line-height:1.4;text-align:left;}
+html body :is(main,.page,.admin-container) :is(.section-head,.section-heading,.subcard-head,.card-head,.detail-section .section-heading){align-items:center;text-align:left;}
+html body :is(main,.page,.admin-container) :is(.section-head>div,.section-heading>div,.subcard-head>div,.card-head>div){min-width:0;text-align:left;}
+html body :is(main,.page,.admin-container) :is(.section-head h1,.section-head h2,.section-heading h1,.section-heading h2,.subcard-head h2,.subcard-head h3,.card-head h2,.card-head h3){margin-top:0;text-align:left;line-height:1.2;}
+html body :is(main,.page,.admin-container) :is(.section-head p,.section-heading p,.subcard-head p,.card-head p){text-align:left;line-height:1.5;}
+html body :is(main,.page,.admin-container) :is(.detail-card,.subcard,.tile,.about-item,.profile-panel) > :is(h1,h2,h3,p){text-align:left;}
+html body .status.error,html body .status.err,html body .error-message{color:#fb7185;}
+</style>
+
 </body>
 </html>
