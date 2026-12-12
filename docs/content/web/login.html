@@ -519,6 +519,14 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     <div class="registration-disabled hidden" id="registrationDisabledMessage" role="status">Registration is currently disabled by the admin.</div>
   </div>
 
+  <div id="githubView" class="hidden">
+    <div class="eyebrow">Admin sign-in</div>
+    <h1 class="title">Connect GitHub</h1>
+    <p class="subtitle">Your password was accepted. Confirm the administrator GitHub account to finish signing in.</p>
+    <button class="primary" id="githubConnectButton" type="button">Connect GitHub</button>
+    <div class="status" id="githubStatus" role="status" aria-live="polite"></div>
+    <div class="foot"><a href="#login" id="githubCancel">Cancel and go back</a></div>
+  </div>
   <div id="registerView" class="hidden">
     <div class="eyebrow">Join the store</div>
     <h1 class="title">Create account</h1>
@@ -624,7 +632,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     var TOKEN_KEY = 'jgs_token';
     var USER_KEY = 'jgs_current_user';
     var $ = function (id) { return document.getElementById(id); };
-    var views = { login: $('loginView'), register: $('registerView'), forgot: $('forgotView') };
+    var views = { login: $('loginView'), register: $('registerView'), forgot: $('forgotView'), github: $('githubView') };
     var verifiedReset = null;
     var registrationEnabled = true;
     var banDetailMessage = '';
@@ -1021,6 +1029,10 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
         button.textContent = 'Signing in…';
         try {
             var data = await api('/api/login', { username: username, password: password });
+            if (data && data.requiresGitHub) {
+                startGitHubStep(username, password);
+                return;
+            }
             if (data && data.requiresPasskey) {
                 status('loginStatus', 'Confirm with your passkey…');
                 data = await finishPasskeyLogin(data);
@@ -1040,6 +1052,101 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
             button.textContent = 'Sign in';
         }
     });
+    var GITHUB_PENDING_KEY = 'jgs_github_pending';
+    var GITHUB_PENDING_MAX_AGE_MS = 10 * 60 * 1000;
+    var GITHUB_REDIRECT_URI = 'https://joystick-go-store.pages.dev/login';
+    function readGitHubPending() {
+        try { return JSON.parse(sessionStorage.getItem(GITHUB_PENDING_KEY) || 'null'); }
+        catch (e) { return null; }
+    }
+    function clearGitHubPending() {
+        try { sessionStorage.removeItem(GITHUB_PENDING_KEY); } catch (e) { }
+    }
+    function randomGitHubState() {
+        var bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    }
+    function gitHubPendingIsFresh(pending) {
+        return !!pending && (Date.now() - Number(pending.started || 0)) < GITHUB_PENDING_MAX_AGE_MS;
+    }
+    async function redirectToGitHub(state) {
+        var config = await api('/api/auth/github/config', null, 'GET');
+        if (!config || !config.client_id) throw new Error('GitHub sign-in is not configured.');
+        var url = new URL('https://github.com/login/oauth/authorize');
+        url.searchParams.set('client_id', config.client_id);
+        url.searchParams.set('redirect_uri', GITHUB_REDIRECT_URI);
+        url.searchParams.set('scope', 'read:user');
+        url.searchParams.set('state', state);
+        url.searchParams.set('allow_signup', 'false');
+        location.assign(url.href);
+    }
+    function startGitHubStep(username, password) {
+        var state = randomGitHubState();
+        try {
+            sessionStorage.setItem(GITHUB_PENDING_KEY, JSON.stringify({ username: username, password: password, state: state, started: Date.now() }));
+        }
+        catch (e) {
+            showLoginError('Your browser blocked session storage, so GitHub sign-in cannot continue. Allow site storage and try again.');
+            return;
+        }
+        show('github');
+        status('githubStatus', 'Password accepted. Checking your GitHub admin account…', true);
+        redirectToGitHub(state).catch(function (err) {
+            clearGitHubPending();
+            status('githubStatus', (err && err.message) || 'Could not reach GitHub.');
+        });
+    }
+    async function completeGitHubReturn() {
+        var params = new URLSearchParams(location.search);
+        var code = params.get('code');
+        var state = params.get('state');
+        if (!code && !state) return;
+        history.replaceState(null, '', '/login');
+        var pending = readGitHubPending();
+        clearGitHubPending();
+        if (!code || !state || !gitHubPendingIsFresh(pending) || pending.state !== state) {
+            show('login');
+            showLoginError('GitHub sign-in expired or did not match. Please sign in again.');
+            return;
+        }
+        show('github');
+        status('githubStatus', 'Verifying your GitHub admin account…', true);
+        try {
+            var data = await api('/api/auth/github', { code: code, password: pending.password, redirect_uri: GITHUB_REDIRECT_URI });
+            if (data && data.requiresPasskey) {
+                status('githubStatus', 'Confirm with your passkey…', true);
+                data = await finishPasskeyLogin(data);
+            }
+            if (!data || !data.token || !data.user) throw new Error('GitHub sign-in did not complete.');
+            localStorage.setItem(TOKEN_KEY, data.token);
+            localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+            goToStore();
+        }
+        catch (err) {
+            show('login');
+            showLoginError((err && err.message) || 'GitHub sign-in failed.');
+        }
+    }
+    $('githubConnectButton').addEventListener('click', function () {
+        var pending = readGitHubPending();
+        if (!gitHubPendingIsFresh(pending)) {
+            clearGitHubPending();
+            show('login');
+            showLoginError('Your sign-in step expired. Enter your username and password again.');
+            return;
+        }
+        status('githubStatus', 'Opening GitHub…', true);
+        redirectToGitHub(pending.state).catch(function (err) {
+            status('githubStatus', (err && err.message) || 'Could not reach GitHub.');
+        });
+    });
+    $('githubCancel').addEventListener('click', function (e) {
+        e.preventDefault();
+        clearGitHubPending();
+        show('login');
+    });
+    completeGitHubReturn();
     $('registerForm').addEventListener('submit', async function (e) {
         e.preventDefault();
         status('registerStatus', '');
