@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
 <meta content="#0f111f" name="theme-color">
+<script>try{sessionStorage.removeItem('admin_login_password')}catch(_){}</script>
 <link id="favicon" rel="icon" type="image/png" sizes="32x32" href="https://raw.githubusercontent.com/NYC0DEV/Joystick_Go_Store/main/docs/content/logo.png">
 <link rel="preload" as="image" href="https://raw.githubusercontent.com/NYC0DEV/Joystick_Go_Store/main/docs/content/logo.png" fetchpriority="high">
 <link rel="preconnect" href="https://joystick-store-proxy.joystick-go-store.workers.dev" crossorigin>
@@ -1546,7 +1547,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 function fsize(n){n=Number(n)||0;if(!n)return '—';var u=['B','KB','MB','GB'],i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function fdate(d){if(!d)return '—';var x=new Date(d);return isNaN(x)?'—':x.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}
 function tok(){try{return localStorage.getItem('jgs_token')||sessionStorage.getItem('jgs_session_token')||null}catch(_){return null}}
-async function api(p,o){o=o||{};var h={'Content-Type':'application/json'},t=tok();if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:o.signal||c.signal}))}catch(e){throw new Error(LOCAL?'Local preview — the store API only answers on https://joystick-go-store.pages.dev':(e.name==='AbortError'?'Request timed out':e.message))}finally{clearTimeout(x)}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||d.message||('Request failed ('+r.status+')'));return d}
+async function api(p,o){o=o||{};var h={},t=tok();if(o.body&&!(o.body instanceof FormData))h['Content-Type']='application/json';if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:o.signal||c.signal}))}catch(e){throw new Error(LOCAL?'Local preview — the store API only answers on https://joystick-go-store.pages.dev':(e.name==='AbortError'?'Request timed out':e.message))}finally{clearTimeout(x)}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||d.message||('Request failed ('+r.status+')'));return d}
 
 function appId(){
  var m=String(location.pathname||'').match(/\/app\/([^\/?#]+)/i);
@@ -4074,7 +4075,7 @@ if(isHome){
  return;
 }
 
-async function api(p,o){o=o||{};var h={'Content-Type':'application/json'},t=tok();if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:c.signal}))}catch(e){throw new Error(e.name==='AbortError'?'Request timed out':e.message)}finally{clearTimeout(x)}var j=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(j.error||j.message||('Request failed ('+r.status+')'));return j}
+async function api(p,o){o=o||{};var h={},t=tok();if(o.body&&!(o.body instanceof FormData))h['Content-Type']='application/json';if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:o.signal||c.signal}))}catch(e){throw new Error(e.name==='AbortError'?'Request timed out':e.message)}finally{clearTimeout(x)}var j=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(j.error||j.message||('Request failed ('+r.status+')'));return j}
 var tt=null;
 function toast(m,t){var e=$('toast');if(!e)return;e.textContent=m;e.style.borderColor=t==='error'?'#8d344a':t==='success'?'#246c54':'#484968';e.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('show')},3000)}
 function st(id,m,t){var e=$(id);if(e){e.textContent=m||'';e.className='status'+(t?' '+t:'')}}
@@ -8940,7 +8941,7 @@ if(isHome){
  return;
 }
 
-async function api(p,o){o=o||{};var h={'Content-Type':'application/json'},t=tok();if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:c.signal}))}catch(e){throw new Error(e.name==='AbortError'?'Request timed out':e.message)}finally{clearTimeout(x)}var j=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(j.error||j.message||('Request failed ('+r.status+')'));return j}
+async function api(p,o){o=o||{};var h={},t=tok();if(o.body&&!(o.body instanceof FormData))h['Content-Type']='application/json';if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:o.signal||c.signal}))}catch(e){throw new Error(e.name==='AbortError'?'Request timed out':e.message)}finally{clearTimeout(x)}var j=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(j.error||j.message||('Request failed ('+r.status+')'));return j}
 var tt=null;
 function toast(m,t){var e=$('toast');if(!e)return;e.textContent=m;e.style.borderColor=t==='error'?'#8d344a':t==='success'?'#246c54':'#484968';e.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('show')},3000)}
 function st(id,m,t){var e=$(id);if(e){e.textContent=m||'';e.className='status'+(t?' '+t:'')}}
@@ -12644,7 +12645,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 function tok(){try{return localStorage.getItem('jgs_token')||sessionStorage.getItem('jgs_session_token')||null}catch(_){return null}}
 function toast(m,t){var e=$('toast');e.textContent=m;e.style.borderColor=t==='error'?'#8d344a':t==='success'?'#246c54':'#484968';e.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('show')},3000)}
 function st(id,m,t){var e=$(id);if(e){e.textContent=m||'';e.className='status'+(t?' '+t:'')}}
-async function api(p,o){o=o||{};var h={'Content-Type':'application/json'};var t=tok();if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:c.signal}))}catch(e){throw new Error(LOCAL?'Local preview — the store API only answers on https://joystick-go-store.pages.dev':(e.name==='AbortError'?'Request timed out':e.message))}finally{clearTimeout(x)}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||d.message||('Request failed ('+r.status+')'));return d}
+async function api(p,o){o=o||{};var h={},t=tok();if(o.body&&!(o.body instanceof FormData))h['Content-Type']='application/json';if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:o.signal||c.signal}))}catch(e){throw new Error(LOCAL?'Local preview — the store API only answers on https://joystick-go-store.pages.dev':(e.name==='AbortError'?'Request timed out':e.message))}finally{clearTimeout(x)}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||d.message||('Request failed ('+r.status+')'));return d}
 function fsize(n){n=Number(n)||0;if(!n)return '—';var u=['B','KB','MB','GB'],i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function fdate(d){if(!d)return '—';var x=new Date(d);return isNaN(x)?'—':x.toLocaleDateString()}
 function av(u){var k=['avatar_url','avatar','picture','profile_picture_url','profile_picture','profile_image','image_url','photo_url','picture_url'];for(var i=0;i<k.length;i++){var v=u&&u[k[i]];if(typeof v==='string'){v=v.trim();if(/^(https?:\/\/|data:image\/|\/|blob:)/i.test(v))return v}}return ''}
@@ -12902,30 +12903,7 @@ async function pkLogin(ch){
  if(!a)throw new Error('Passkey verification was cancelled.');
  return api('/api/auth/passkey/verify',{method:'POST',body:JSON.stringify({challenge:ch.challenge,credential:pkAssertion(a)})});
 }
-async function githubCallback(){
- var p=new URLSearchParams(location.search),code=p.get('code'),oerr=p.get('error');
- if(!code&&!oerr)return false;
- function back(){try{sessionStorage.removeItem('admin_login_password')}catch(_){}location.replace('/login?authError='+encodeURIComponent('Invalid credentials'));return true}
- var pw=null;try{pw=sessionStorage.getItem('admin_login_password')}catch(_){}
- if(oerr||pw===null)return back();
- var u=new URL(location.href);['code','state','error','error_description','error_uri'].forEach(function(k){u.searchParams.delete(k)});
- history.replaceState({},'',u.pathname+u.search+u.hash);
- toast('Signing in…');
- try{
-  var d=await api('/api/auth/github',{method:'POST',body:JSON.stringify({code:code,password:pw})});
-  if(d&&d.requiresPassword)throw new Error('Invalid credentials');
-  if(d&&d.requiresPasskey){toast('Confirm with your passkey…');d=await pkLogin(d)}
-  if(!d||!d.token||!d.user)throw new Error('Invalid credentials');
-  var user=d.user;if(String(user.username||'')==='NYC0DEV')user.is_admin=1;
-  localStorage.setItem('jgs_token',d.token);
-  localStorage.setItem('jgs_current_user',JSON.stringify(user));
-  if(Number(user.is_admin)===1)localStorage.setItem('github_token',d.token);
-  try{sessionStorage.removeItem('admin_login_password');sessionStorage.removeItem('jgs_welcome_shown');sessionStorage.setItem('jgs_github_login_success','1')}catch(_){}
-  location.replace('/');
-  return true;
- }catch(e){return back()}
-}
-async function openPasskey(){
+async function githubCallback(){var p=new URLSearchParams(location.search);if(!p.has('code')&&!p.has('error'))return false;location.replace('/login?authError='+encodeURIComponent('Please sign in again.'));return true} async function openPasskey(){
  $('passkeyOverlay').classList.add('show');
  $('passkeyCard').innerHTML='<div class="contact-head"><h2>Admin Passkey</h2></div><div class="empty-state">Loading…</div>';
  try{if(tok()){var r=await api('/api/user');if(r&&r.user){state.user=r.user;try{localStorage.setItem('jgs_current_user',JSON.stringify(r.user))}catch(_){}}}}
@@ -14464,7 +14442,7 @@ if(isHome){
  return;
 }
 
-async function api(p,o){o=o||{};var h={'Content-Type':'application/json'},t=tok();if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:c.signal}))}catch(e){throw new Error(e.name==='AbortError'?'Request timed out':e.message)}finally{clearTimeout(x)}var j=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(j.error||j.message||('Request failed ('+r.status+')'));return j}
+async function api(p,o){o=o||{};var h={},t=tok();if(o.body&&!(o.body instanceof FormData))h['Content-Type']='application/json';if(t)h.Authorization='Bearer '+t;var c=new AbortController(),x=setTimeout(function(){c.abort()},12000),r;try{r=await fetch(API+p,Object.assign({},o,{headers:Object.assign(h,o.headers||{}),signal:o.signal||c.signal}))}catch(e){throw new Error(e.name==='AbortError'?'Request timed out':e.message)}finally{clearTimeout(x)}var j=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(j.error||j.message||('Request failed ('+r.status+')'));return j}
 var tt=null;
 function toast(m,t){var e=$('toast');if(!e)return;e.textContent=m;e.style.borderColor=t==='error'?'#8d344a':t==='success'?'#246c54':'#484968';e.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('show')},3000)}
 function st(id,m,t){var e=$(id);if(e){e.textContent=m||'';e.className='status'+(t?' '+t:'')}}
