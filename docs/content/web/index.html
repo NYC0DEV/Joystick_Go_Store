@@ -6499,7 +6499,7 @@ function asList(value){
 }
 function matchesId(game){const vals=[game.author_id,game.authorId,game.user_id,game.userId,game.uploader_id,game.uploaderId,game.account_id,game.accountId,game.profile_id,game.profileId,game.owner_id,game.ownerId,game.creator_id,game.creatorId,game.author_user_id,game.authorUserId,game.created_by,game.createdBy].filter(v=>v!==undefined&&v!==null).map(String);return !!id&&vals.includes(String(id))}
 const JGS_PER=6;let jgsAll=[],jgsPage=1,jgsCat='all';function jgsList(){return jgsCat==='all'?jgsAll:jgsAll.filter(g=>catKey(g&&g.category)===jgsCat)}function renderApps(games){jgsAll=Array.isArray(games)?games:[];if(jgsPage>Math.max(1,Math.ceil(jgsAll.length/JGS_PER)))jgsPage=1;jgsDraw()}function jgsDraw(){const list=jgsList();const tp=Math.max(1,Math.ceil(list.length/JGS_PER));if(jgsPage>tp)jgsPage=tp;renderAppsPage(list.slice((jgsPage-1)*JGS_PER,jgsPage*JGS_PER));const n=list.length;$('appCount').textContent=n+' '+(n===1?'application':'applications');const tc=$('appTabCount');if(tc)tc.textContent=String(jgsAll.length);if(!n&&jgsAll.length){const em=$('apps').querySelector('.empty');if(em)em.textContent='No applications in this category yet.'}let pg=$('profilePager');if(!pg){pg=document.createElement('div');pg.id='profilePager';pg.className='pager';$('apps').after(pg)}pg.innerHTML='<button class="btn" data-pg="prev" '+(jgsPage<=1?'disabled':'')+' type="button">◀</button><span class="status">'+jgsPage+' / '+tp+'</span><button class="btn" data-pg="next" '+(jgsPage>=tp?'disabled':'')+' type="button">▶</button>';pg.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;jgsPage+=b.dataset.pg==='next'?1:-1;jgsDraw();$('apps').scrollIntoView({block:'start'})}))}
-function renderAppsPage(games){$('appCount').textContent=`${games.length} ${games.length===1?'application':'applications'}`;const tabCount=$('appTabCount');if(tabCount)tabCount.textContent=String(games.length);const root=$('apps');root.setAttribute('aria-busy','false');const __sig=JSON.stringify(games);if(root.__sig===__sig&&root.querySelector('.card:not(.jgs-skel-card)'))return;root.__sig=__sig;root.replaceChildren();if(!games.length){const el=document.createElement('div');el.className='panel empty';el.textContent='No published applications were found for this author yet.';root.append(el);return}games.forEach(g=>{const appId=first(g.id,g.app_id,g.appId,g.store_game_id,g.storeGameId);const has=appId!==undefined&&appId!==null&&String(appId).trim()!=='';const href=has?('/app/'+encodeURIComponent(String(appId))):'/';const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const src=first(g.image_data,g.icon_url,g.icon,g.image_url,g.thumbnail);const img=(typeof src==='string'&&/^(https:\/\/|data:image\/|\/)/i.test(src)&&!(window.jgsBadImg&&window.jgsBadImg(src)))?src:'https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/game/game1.avif';const cat0=String(first(g.category,g.type,'App'));const cat=cat0.charAt(0).toUpperCase()+cat0.slice(1);const pn=document.querySelector('.profile h1');const au=E(first(g.display_name,g.author,g.username,pn&&pn.textContent,''));const categoryIcon=catIcon(g.category);const wrap=document.createElement('div');wrap.innerHTML='<article class="card" data-id="'+E(appId)+'" tabindex="0" role="link" aria-label="Open application: '+E(first(g.title,g.name,'Untitled application'))+'"><span class="card-version-badge" title="Current version">v'+E(first(g.version,'1.0'))+'</span><div><div class="card-top"><div class="thumb">'+(img?'<img src="'+E(img)+'" alt="" width="104" height="104" loading="lazy">':'<i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i>')+(jgsCat==='all'?'<span class="card-cat-badge" title="'+E(cat)+'" aria-label="Category: '+E(cat)+'"><i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i></span>':'')+'</div><div style="min-width:0"><h3>'+E(first(g.title,g.name,'Untitled application'))+'</h3></div></div></div><p>'+E(first(g.description,''))+'</p><div class="meta"><span><i class="fa-solid fa-download"></i> '+(Number(g.downloads)||0).toLocaleString()+'</span><a>'+(au?'By '+au:'')+'</a></div><div class="card-actions"><button class="btn" data-dl="'+E(appId)+'" type="button"><i class="fa-solid fa-download"></i> Download</button>'+(g.source_link&&/^https?:\/\//i.test(g.source_link)?'<a class="btn" href="'+E(g.source_link)+'" target="_blank" rel="noopener"><i class="fa-solid fa-code"></i> Source</a>':'')+'</div></article>';const card=wrap.firstElementChild;const __stash=()=>{try{localStorage.setItem('jgs_app_'+appId,JSON.stringify({t:Date.now(),g:g}))}catch(_){}};card.addEventListener('pointerdown',__stash);const dl=card.querySelector('[data-dl]');if(dl)dl.addEventListener('click',ev=>{ev.stopPropagation();if(has){window.open(API+'/api/store/download?id='+encodeURIComponent(String(appId)),'_blank');(function(){var now=Date.now(),key=String(appId||''),last=window.__jgsDownloadToastState||{id:'',at:0};if(last.id!==key||now-last.at>=1800){window.__jgsDownloadToastState={id:key,at:now};toast('Download started','success')}})()}});card.addEventListener('click',event=>{if(event.target&&event.target.closest&&event.target.closest('a,button'))return;if(has)jgsGo(href)});card.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target===card){event.preventDefault();if(has)jgsGo(href)}});root.append(card)})}
+function renderAppsPage(games){$('appCount').textContent=`${games.length} ${games.length===1?'application':'applications'}`;const tabCount=$('appTabCount');if(tabCount)tabCount.textContent=String(games.length);const root=$('apps');root.setAttribute('aria-busy','false');const __sig=JSON.stringify(games);if(root.__sig===__sig&&root.querySelector('.card:not(.jgs-skel-card)'))return;root.__sig=__sig;root.replaceChildren();if(!games.length){const el=document.createElement('div');el.className='panel empty';el.textContent='No published applications were found for this author yet.';root.append(el);return}games.forEach(g=>{const appId=first(g.id,g.app_id,g.appId,g.store_game_id,g.storeGameId);const has=appId!==undefined&&appId!==null&&String(appId).trim()!=='';const href=has?('/app/'+encodeURIComponent(String(appId))):'/';const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const src=first(g.image_data,g.icon_url,g.icon,g.image_url,g.thumbnail);const img=(typeof src==='string'&&/^(https:\/\/|data:image\/|\/)/i.test(src)&&!(window.jgsBadImg&&window.jgsBadImg(src)))?src:'https://github.com/NYC0DEV/Joystick_Go_Store/raw/refs/heads/main/docs/content/game/game1.avif';const cat0=String(first(g.category,g.type,'App'));const cat=cat0.charAt(0).toUpperCase()+cat0.slice(1);const pn=document.querySelector('.profile h1');const au=E(first(g.display_name,g.author,g.username,pn&&pn.textContent,''));const categoryIcon=catIcon(g.category);const wrap=document.createElement('div');wrap.innerHTML='<article class="card" data-id="'+E(appId)+'" tabindex="0" role="link" aria-label="Open application: '+E(first(g.title,g.name,'Untitled application'))+'"><span class="card-version-badge" title="Current version">v'+E(first(g.version,'1.0'))+'</span><div><div class="card-top"><div class="thumb">'+(img?'<img src="'+E(img)+'" alt="" width="104" height="104" loading="lazy">':'<i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i>')+(jgsCat==='all'?'<span class="card-cat-badge" title="'+E(cat)+'" aria-label="Category: '+E(cat)+'"><i class="fa-solid '+categoryIcon+'" aria-hidden="true"></i></span>':'')+'</div><div style="min-width:0"><h3>'+E(first(g.title,g.name,'Untitled application'))+'</h3></div></div></div><p>'+E(first(g.description,''))+'</p><div class="meta"><span><i class="fa-solid fa-download"></i> '+(Number(g.downloads)||0).toLocaleString()+'</span><span class="jgs-by-line"><a>'+(au?'By '+au:'')+'</a>'+(Number(g.author_admin)===1||Number(g.author_verified)===1?(function(){var q='jgsVG'+Math.random().toString(36).slice(2,8);return '<span class="jgs-author-seal" role="img" aria-label="Verified" title="Verified"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><defs><linearGradient id="'+q+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><path d="M12.00 1.60 L14.33 3.31 L17.20 2.99 L18.36 5.64 L21.01 6.80 L20.69 9.67 L22.40 12.00 L20.69 14.33 L21.01 17.20 L18.36 18.36 L17.20 21.01 L14.33 20.69 L12.00 22.40 L9.67 20.69 L6.80 21.01 L5.64 18.36 L2.99 17.20 L3.31 14.33 L1.60 12.00 L3.31 9.67 L2.99 6.80 L5.64 5.64 L6.80 2.99 L9.67 3.31 Z" fill="url(#'+q+')"/><path d="M7.6 12.4l2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';})():'')+'</span></div><div class="card-actions"><button class="btn" data-dl="'+E(appId)+'" type="button"><i class="fa-solid fa-download"></i> Download</button>'+(g.source_link&&/^https?:\/\//i.test(g.source_link)?'<a class="btn" href="'+E(g.source_link)+'" target="_blank" rel="noopener"><i class="fa-solid fa-code"></i> Source</a>':'')+'</div></article>';const card=wrap.firstElementChild;const __stash=()=>{try{localStorage.setItem('jgs_app_'+appId,JSON.stringify({t:Date.now(),g:g}))}catch(_){}};card.addEventListener('pointerdown',__stash);const dl=card.querySelector('[data-dl]');if(dl)dl.addEventListener('click',ev=>{ev.stopPropagation();if(has){window.open(API+'/api/store/download?id='+encodeURIComponent(String(appId)),'_blank');(function(){var now=Date.now(),key=String(appId||''),last=window.__jgsDownloadToastState||{id:'',at:0};if(last.id!==key||now-last.at>=1800){window.__jgsDownloadToastState={id:key,at:now};toast('Download started','success')}})()}});card.addEventListener('click',event=>{if(event.target&&event.target.closest&&event.target.closest('a,button'))return;if(has)jgsGo(href)});card.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target===card){event.preventDefault();if(has)jgsGo(href)}});root.append(card)})}
 document.querySelectorAll('[data-pcat]').forEach(btn=>btn.addEventListener('click',()=>{jgsCat=btn.getAttribute('data-pcat')||'all';jgsPage=1;document.querySelectorAll('[data-pcat]').forEach(x=>{const on=x===btn;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on?'true':'false')});jgsDraw()}));
 function activateProfileTab(name){
  document.querySelectorAll('[data-profile-tab]').forEach(button=>{
@@ -12912,7 +12912,7 @@ function srAuthors(q){
   var a1=String(g.username||g.author||'').toLowerCase(),a2=String(g.display_name||'').toLowerCase();
   if(a1.indexOf(n)<0&&a2.indexOf(n)<0)return;
   var key=authorRef(g).toLowerCase();if(!key)return;
-  if(!map[key]){map[key]={name:g.display_name||g.username||g.author,user:authorRef(g),count:0};order.push(key)}
+  if(!map[key]){map[key]={name:g.display_name||g.username||g.author,user:authorRef(g),count:0,verified:(Number(g.author_admin)===1||Number(g.author_verified)===1)};order.push(key)}
   map[key].count++;
  });
  if(!order.length)return '';
@@ -12920,7 +12920,7 @@ function srAuthors(q){
   var a=map[k],nm=String(a.name||'user'),un=String(a.user||'').replace(/^@+/,'');
   return '<button class="jg-author-card" type="button" data-author="'+esc(a.user)+'">'
    +'<span class="jg-av">'+esc((nm.charAt(0)||'U').toUpperCase())+'</span>'
-   +'<span><span class="jg-an">'+esc(nm)+'</span><span class="jg-ac">'+esc(un)+' · '+a.count+(a.count===1?' app':' apps')+'</span></span>'
+   +'<span><span class="jg-an">'+esc(nm)+(a.verified?(function(){var q='jgsVG'+Math.random().toString(36).slice(2,8);return '<span class="jgs-author-seal" role="img" aria-label="Verified" title="Verified"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><defs><linearGradient id="'+q+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><path d="M12.00 1.60 L14.33 3.31 L17.20 2.99 L18.36 5.64 L21.01 6.80 L20.69 9.67 L22.40 12.00 L20.69 14.33 L21.01 17.20 L18.36 18.36 L17.20 21.01 L14.33 20.69 L12.00 22.40 L9.67 20.69 L6.80 21.01 L5.64 18.36 L2.99 17.20 L3.31 14.33 L1.60 12.00 L3.31 9.67 L2.99 6.80 L5.64 5.64 L6.80 2.99 L9.67 3.31 Z" fill="url(#'+q+')"/><path d="M7.6 12.4l2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';})():'')+'</span><span class="jg-ac">'+esc(un)+' · '+a.count+(a.count===1?' app':' apps')+'</span></span>'
    +'</button>';
  }).join('');
  return '<div class="jg-author-results"><div class="jg-ar-head">Users</div><div class="jg-ar-row">'+cards+'</div></div>';
@@ -12944,6 +12944,11 @@ var pkState={enabled:false,count:0,busy:false,msg:'',kind:'',loading:true};
 function pkB64uToBuf(v){var s=String(v||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4){s+='='}var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
 function pkBufToB64u(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function pkSupported(){try{return !!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create)}catch(_){return false}}
+function pkErrorMessage(error,fallback){
+ var message=String(error&&error.message||'');
+ if(error&&error.name==='NotAllowedError'||/the operation either timed out or was not allowed/i.test(message))return 'Unauthorized';
+ return message||fallback||'Unauthorized';
+}
 function pkSet(msg,kind){pkState.msg=msg||'';pkState.kind=kind||'';pkRender()}
 function pkRender(){
  var card=$('passkeyCard');if(!card)return;
@@ -12999,7 +13004,7 @@ async function pkRegister(){
   pkSet('Passkey registered for this device.','good');
  }catch(e){
   pkState.busy=false;
-  pkState.msg=(e&&e.name==='NotAllowedError')?'Passkey registration was cancelled.':(e&&e.name==='InvalidStateError')?'This device already has a passkey registered.':(e&&e.name==='SecurityError')?'Passkeys only work on https://joystick-go-store.pages.dev.':((e&&e.message)||'Passkey registration failed.');
+  pkState.msg=(e&&e.name==='InvalidStateError')?'This device already has a passkey registered.':(e&&e.name==='SecurityError')?'Passkeys only work on https://joystick-go-store.pages.dev.':pkErrorMessage(e,'Passkey registration failed.');
   pkState.kind='error';pkRender();
  }
 }
@@ -13021,8 +13026,10 @@ async function pkRemove(){
 function pkAssertion(c){var r=c.response;return {id:c.id,rawId:pkBufToB64u(c.rawId),type:c.type,response:{authenticatorData:pkBufToB64u(r.authenticatorData),clientDataJSON:pkBufToB64u(r.clientDataJSON),signature:pkBufToB64u(r.signature),userHandle:r.userHandle?pkBufToB64u(r.userHandle):null}}}
 async function pkLogin(ch){
  if(!window.isSecureContext||!navigator.credentials||typeof navigator.credentials.get!=='function')throw new Error('Passkey sign-in is not available in this browser.');
- var a=await navigator.credentials.get({publicKey:{challenge:pkB64uToBuf(ch.challenge),rpId:ch.rpId,timeout:60000,userVerification:'required',allowCredentials:(ch.allowCredentials||[]).map(function(x){return {type:'public-key',id:pkB64uToBuf(x.id)}})}});
- if(!a)throw new Error('Passkey verification was cancelled.');
+ var a;
+ try{a=await navigator.credentials.get({publicKey:{challenge:pkB64uToBuf(ch.challenge),rpId:ch.rpId,timeout:90000,userVerification:'required',allowCredentials:(ch.allowCredentials||[]).map(function(x){return {type:'public-key',id:pkB64uToBuf(x.id)}})}})}
+ catch(e){throw new Error(pkErrorMessage(e,'Unauthorized'))}
+ if(!a)throw new Error('Unauthorized');
  return api('/api/auth/passkey/verify',{method:'POST',body:JSON.stringify({challenge:ch.challenge,credential:pkAssertion(a)})});
 }
 async function githubCallback(){var p=new URLSearchParams(location.search);if(!p.has('code')&&!p.has('error'))return false;location.replace('/login?authError='+encodeURIComponent('Please sign in again.'));return true} async function openPasskey(){
@@ -15962,5 +15969,150 @@ html body footer.main-bottom-bar .bottom-links{position:static!important;left:au
     document.addEventListener('focusin', function (e) { var f = bar(); if (f && f.contains(e.target)) showFooter(); });
 })();
 </script>
+
+<style id="jgs-verified-name-alignment">
+html body section.profile.panel #username{
+ display:inline-flex!important;
+ align-items:center!important;
+ flex-wrap:wrap!important;
+ gap:8px!important;
+ width:fit-content!important;
+ max-width:100%!important;
+ min-height:24px!important;
+ line-height:1.12!important;
+}
+html body section.profile.panel #username .jgs-verified-badge{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:24px!important;
+ height:24px!important;
+ flex:0 0 24px!important;
+ margin:0!important;
+ vertical-align:middle!important;
+}
+html body section.profile.panel #username .jgs-verified-badge svg{
+ display:block!important;
+ width:24px!important;
+ height:24px!important;
+}
+html body #searchResults .jg-an{
+ display:inline-flex!important;
+ align-items:center!important;
+ flex-wrap:wrap!important;
+ gap:6px!important;
+}
+html body .jgs-author-seal{
+ align-self:center!important;
+ margin:0!important;
+ vertical-align:middle!important;
+}
+</style>
+
+
+<style id="jgs-detail-profile-tab-alignment">
+html body nav.detail-tabs,
+html body nav.profile-tabs{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  flex-wrap:wrap!important;
+  gap:8px!important;
+  box-sizing:border-box!important;
+  padding:8px!important;
+  border:1px solid rgba(125,165,205,.20)!important;
+  border-radius:22px!important;
+  background:rgba(7,9,24,.68)!important;
+  overflow:visible!important;
+}
+html body nav.detail-tabs .detail-tab,
+html body nav.profile-tabs .profile-tab{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  min-height:40px!important;
+  height:40px!important;
+  padding:9px 14px!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  color:#e2e6f3!important;
+  -webkit-text-fill-color:#e2e6f3!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  line-height:1.2!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+}
+html body nav.detail-tabs .detail-tab span,
+html body nav.profile-tabs .profile-tab span{
+  color:inherit!important;
+  -webkit-text-fill-color:currentColor!important;
+  line-height:1.2!important;
+}
+html body nav.detail-tabs .detail-tab i,
+html body nav.profile-tabs .profile-tab i{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  color:#b9a2ff!important;
+  line-height:1!important;
+}
+html body nav.detail-tabs .detail-tab:hover,
+html body nav.profile-tabs .profile-tab:hover{
+  background:rgba(255,255,255,.07)!important;
+  border-color:rgba(167,139,250,.22)!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+html body nav.detail-tabs .detail-tab.is-active,
+html body nav.detail-tabs .detail-tab[aria-pressed="true"],
+html body nav.profile-tabs .profile-tab.is-active,
+html body nav.profile-tabs .profile-tab[aria-pressed="true"]{
+  background:linear-gradient(110deg,rgba(124,58,237,.25),rgba(37,99,235,.13))!important;
+  border-color:rgba(167,139,250,.36)!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+html body nav.detail-tabs .detail-tab.back-tab,
+html body nav.profile-tabs .profile-tab.back-tab{margin-left:auto!important}
+html body .detail-section{width:100%!important;min-width:0!important;text-align:left!important}
+html body .detail-section .section-heading{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0 0 14px!important;
+  text-align:left!important;
+}
+html body .detail-section .section-heading>div{min-width:0!important;text-align:left!important}
+html body .detail-section .section-heading h2{margin:0!important;line-height:1.2!important}
+html body .detail-section .section-heading p{margin:5px 0 0!important;line-height:1.45!important}
+html body #profileAppsLayout .section-head h1,
+html body .about-panel .section-head h1{
+  color:#f1f3fb!important;
+  -webkit-text-fill-color:#f1f3fb!important;
+  background:none!important;
+  background-image:none!important;
+}
+html body .about-panel .about-item small{color:#b7bfd5!important}
+html body .about-panel .about-item p,
+html body .about-panel .about-item strong{color:#e2e6f3!important;-webkit-text-fill-color:#e2e6f3!important}
+@media(max-width:800px){
+  html body nav.detail-tabs,
+  html body nav.profile-tabs{justify-content:center!important;gap:6px!important;padding:7px!important}
+  html body nav.detail-tabs .detail-tab.back-tab,
+  html body nav.profile-tabs .profile-tab.back-tab{margin-left:0!important}
+}
+@media(max-width:480px){
+  html body nav.detail-tabs,
+  html body nav.profile-tabs{border-radius:18px!important}
+  html body nav.detail-tabs .detail-tab,
+  html body nav.profile-tabs .profile-tab{min-height:38px!important;height:38px!important;padding:8px 11px!important}
+}
+</style>
+
 </body>
 </html>

@@ -522,7 +522,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
   <div id="githubView" class="hidden">
     <div class="eyebrow">Admin sign-in</div>
     <h1 class="title">Connect GitHub</h1>
-    <p class="subtitle">Your password was accepted. Confirm the administrator GitHub account to finish signing in.</p>
+    <p class="subtitle">Your password was accepted. Redirecting to GitHub to verify the administrator account…</p>
     <button class="primary" id="githubConnectButton" type="button">Connect GitHub</button>
     <div class="status" id="githubStatus" role="status" aria-live="polite"></div>
     <div class="foot"><a href="#login" id="githubCancel">Cancel and go back</a></div>
@@ -631,6 +631,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     var API_BASE = 'https://joystick-store-proxy.joystick-go-store.workers.dev';
     var TOKEN_KEY = 'jgs_token';
     var USER_KEY = 'jgs_current_user';
+    var ADMIN_NAME = 'NYC0DEV';
     var $ = function (id) { return document.getElementById(id); };
     var views = { login: $('loginView'), register: $('registerView'), forgot: $('forgotView'), github: $('githubView') };
     var verifiedReset = null;
@@ -768,12 +769,15 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     }
     function showRegistrationUnauthorized() {
         var modal = $('registrationUnauthorizedModal');
+        status('registerStatus', '');
         if (modal) {
-            modal.classList.remove('open');
-            modal.hidden = true;
+            modal.hidden = false;
+            modal.classList.add('open');
+            document.body.classList.add('modal-open');
+            var closeButton = $('registrationUnauthorizedOk');
+            if (closeButton)
+                closeButton.focus();
         }
-        document.body.classList.remove('modal-open');
-        status('registerStatus', 'Unauthorized');
     }
     function closeRegistrationUnauthorized() {
         var modal = $('registrationUnauthorizedModal');
@@ -847,6 +851,8 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     function showLoginError(message) {
         var el = $('loginStatus');
         var msg = String(message || 'Invalid credentials');
+        if (/the operation either timed out or was not allowed/i.test(msg))
+            msg = 'Unauthorized';
         if (/verification failed|not configured/i.test(msg))
             msg = 'Invalid credentials';
         if (/banned|account\s+ban|ban\s+reason/i.test(msg) || msg.indexOf('Ban') !== -1) {
@@ -990,22 +996,35 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
             }
         };
     }
+    function passkeyErrorMessage(error, fallback) {
+        var message = String(error && error.message || '');
+        if (error && error.name === 'NotAllowedError' || /the operation either timed out or was not allowed/i.test(message)) {
+            return 'Unauthorized';
+        }
+        return message || fallback || 'Unauthorized';
+    }
     async function finishPasskeyLogin(challenge) {
         if (!window.isSecureContext || !navigator.credentials || typeof navigator.credentials.get !== 'function') {
             throw new Error('Passkey sign-in is not available in this browser.');
         }
-        var assertion = await navigator.credentials.get({
-            publicKey: {
-                challenge: pkB64uToBuf(challenge.challenge),
-                rpId: challenge.rpId,
-                timeout: 60000,
-                userVerification: 'required',
-                allowCredentials: (challenge.allowCredentials || []).map(function (item) {
-                    return { type: 'public-key', id: pkB64uToBuf(item.id) };
-                })
-            }
-        });
-        if (!assertion) throw new Error('Passkey verification was cancelled.');
+        var assertion;
+        try {
+            assertion = await navigator.credentials.get({
+                publicKey: {
+                    challenge: pkB64uToBuf(challenge.challenge),
+                    rpId: challenge.rpId,
+                    timeout: 90000,
+                    userVerification: 'required',
+                    allowCredentials: (challenge.allowCredentials || []).map(function (item) {
+                        return { type: 'public-key', id: pkB64uToBuf(item.id) };
+                    })
+                }
+            });
+        }
+        catch (error) {
+            throw new Error(passkeyErrorMessage(error, 'Unauthorized'));
+        }
+        if (!assertion) throw new Error('Unauthorized');
         return api('/api/auth/passkey/verify', {
             challenge: challenge.challenge,
             credential: pkAssertion(assertion)
@@ -1090,11 +1109,12 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
             showLoginError('Your browser blocked session storage, so GitHub sign-in cannot continue. Allow site storage and try again.');
             return;
         }
+        $('githubConnectButton').classList.add('hidden');
         show('github');
-        status('githubStatus', 'Password accepted. Checking your GitHub admin account…', true);
+        status('githubStatus', 'Password accepted. Redirecting to GitHub…', true);
         redirectToGitHub(state).catch(function (err) {
-            clearGitHubPending();
-            status('githubStatus', (err && err.message) || 'Could not reach GitHub.');
+            $('githubConnectButton').classList.remove('hidden');
+            status('githubStatus', (err && err.message) || 'Could not reach GitHub. Use Connect GitHub to retry.');
         });
     }
     async function completeGitHubReturn() {
@@ -1136,8 +1156,10 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
             showLoginError('Your sign-in step expired. Enter your username and password again.');
             return;
         }
+        $('githubConnectButton').classList.add('hidden');
         status('githubStatus', 'Opening GitHub…', true);
         redirectToGitHub(pending.state).catch(function (err) {
+            $('githubConnectButton').classList.remove('hidden');
             status('githubStatus', (err && err.message) || 'Could not reach GitHub.');
         });
     });
