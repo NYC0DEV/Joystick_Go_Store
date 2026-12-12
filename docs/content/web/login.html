@@ -360,9 +360,9 @@ html body #avatarBtn .jgs-top-badge{position:absolute!important;top:-5px!importa
 html body #avatarBtn .jgs-top-badge.jgs-zero{background:#262948!important;color:#b7bad2!important}
 html body #avatarBtn .jgs-top-badge[hidden]{display:none!important}
 </style>
-<link rel="shortcut icon" href="/content/logo.png?v=20261211-4" type="image/png">
-<link id="favicon" rel="icon" href="/content/logo.png?v=20261211-4" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="/content/logo.png?v=20261211-4">
+<link rel="shortcut icon" href="/favicon.ico?v=20261211-3" type="image/x-icon">
+<link id="favicon" rel="icon" href="/favicon.ico?v=20261211-3" type="image/x-icon" sizes="32x32">
+<link rel="apple-touch-icon" href="/content/logo.png?v=20261211-2">
 <style id="jgs-account-created-id-style">#accountCreatedIdPanel{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.10)}#accountCreatedIdPanel .eyebrow{margin:0 0 8px;color:#a78bfa;font-size:10px;letter-spacing:.12em;text-transform:uppercase}</style>
 <style id="jgs-unified-page-background-final">
 html,html body,body{background-color:#080a17!important;background-image:linear-gradient(120deg,rgba(7,6,24,.78),rgba(6,16,48,.68)),url("/content/bg/back3.jpeg?v=20261211-3")!important;background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;background-attachment:fixed!important;}
@@ -453,17 +453,6 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     html body footer.main-bottom-bar {transition:none!important}
 }
 </style>
-
-<style id="jgs-admin-github-login-style">
-.admin-github-login{display:grid;gap:10px;margin:16px 0 0;padding:14px;border:1px solid rgba(167,139,250,.2);border-radius:16px;background:rgba(9,12,30,.55)}
-.admin-github-copy{display:grid;gap:3px;text-align:left}
-.admin-github-copy strong{font-size:12px;font-weight:800;color:#f5f3ff}
-.admin-github-copy span{font-size:11px;line-height:1.5;color:#969ab6}
-.admin-github-button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid rgba(167,139,250,.32);border-radius:12px;background:linear-gradient(100deg,rgba(149,80,255,.18),rgba(84,105,255,.16),rgba(8,164,255,.12));color:#fff;font-size:13px;font-weight:800;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease}
-.admin-github-button:hover{border-color:rgba(167,139,250,.65);background:linear-gradient(100deg,rgba(149,80,255,.28),rgba(84,105,255,.24),rgba(8,164,255,.18))}
-.admin-github-button:disabled{opacity:.65;cursor:wait}
-.admin-github-button i{font-size:17px}
-</style>
 </head>
 <body class="jgs-app-page">
 <div id="loginBackgroundLayer" aria-hidden="true">
@@ -471,7 +460,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
 </div>
 <header class="topline" aria-label="Joystick Go Store navigation">
 <button class="btn icon-btn" id="hamburger" type="button" aria-label="Toggle menu" aria-expanded="false" style="pointer-events:auto;flex:0 0 40px"><i class="fa-solid fa-bars"></i></button>
-<a class="brand-mark" href="/" aria-label="Joystick Go Store home"><img class="corner-logo" src="/content/logo.png?v=20261211-4" onerror="this.onerror=null;this.src='/content/logo.png?v=20261211-4'" width="34" height="34" decoding="sync" fetchpriority="high" alt=""><span class="brand-copy"><strong>Joystick <em>Go</em></strong><small>STORE</small></span></a>
+<a class="brand-mark" href="/" aria-label="Joystick Go Store home"><img class="corner-logo" src="/content/logo.png?v=20261211-2" onerror="this.onerror=null;this.src='/content/logo.png?v=20261211-2'" width="34" height="34" decoding="sync" fetchpriority="high" alt=""><span class="brand-copy"><strong>Joystick <em>Go</em></strong><small>STORE</small></span></a>
 <div class="top-actions">
 
 <button class="btn upload" id="topUpload" type="button"><i class="fa-solid fa-cloud-arrow-up"></i><span>Upload</span></button>
@@ -526,11 +515,6 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
       <div class="browse-divider"><span>or</span></div>
       <a class="browse-store" id="browseStoreBtn" href="https://joystick-go-store.pages.dev/">Browse Store</a>
     </form>
-    <div class="admin-github-login" id="adminGithubLoginPanel">
-      <div class="admin-github-copy"><strong>Administrator access</strong><span>Admin sign-in is verified through GitHub.</span></div>
-      <button class="admin-github-button" id="githubAdminLogin" type="button"><i class="fa-brands fa-github" aria-hidden="true"></i><span>Continue with GitHub</span></button>
-      <div class="status" id="githubAdminStatus" role="status" aria-live="polite"></div>
-    </div>
     <div class="foot" id="registerPrompt">Don't have an account? <a href="#register" id="toRegister">Create account</a></div>
     <div class="registration-disabled hidden" id="registrationDisabledMessage" role="status">Registration is currently disabled by the admin.</div>
   </div>
@@ -1019,89 +1003,6 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
             credential: pkAssertion(assertion)
         });
     }
-    async function startGitHubAdminLogin() {
-        var button = $('githubAdminLogin');
-        if (!button) return;
-        button.disabled = true;
-        status('githubAdminStatus', 'Connecting securely to GitHub…');
-        try {
-            var setup = await api('/api/auth/github/state', {});
-            if (!setup || !setup.clientId || !setup.state || !setup.redirectUri) throw new Error('GitHub admin sign-in is not configured.');
-            sessionStorage.setItem('jgs_github_oauth_state', setup.state);
-            var authorize = new URL('https://github.com/login/oauth/authorize');
-            authorize.searchParams.set('client_id', setup.clientId);
-            authorize.searchParams.set('redirect_uri', setup.redirectUri);
-            authorize.searchParams.set('scope', 'read:user');
-            authorize.searchParams.set('state', setup.state);
-            location.assign(authorize.toString());
-        } catch (error) {
-            status('githubAdminStatus', error && error.message || 'Could not connect to GitHub.');
-            button.disabled = false;
-        }
-    }
-    async function completeGitHubAdminLogin() {
-        var params = new URLSearchParams(location.search);
-        var code = params.get('code');
-        var stateValue = params.get('state');
-        if (params.get('github_callback') !== '1') return;
-        var oauthError = params.get('github_error');
-        if (oauthError) {
-            try { sessionStorage.removeItem('jgs_github_oauth_state'); } catch (_) { }
-            status('githubAdminStatus', oauthError === 'access_denied' ? 'GitHub authorization was cancelled.' : 'GitHub could not authorize this sign-in.');
-            try {
-                var deniedUrl = new URL(location.href);
-                ['github_callback', 'github_error', 'state', 'code'].forEach(function (key) { deniedUrl.searchParams.delete(key); });
-                history.replaceState(null, '', deniedUrl.pathname + deniedUrl.search + deniedUrl.hash);
-            } catch (_) { }
-            return;
-        }
-        if (!code || !stateValue) {
-            status('githubAdminStatus', 'GitHub sign-in could not be verified. Start again.');
-            return;
-        }
-        var expectedState = '';
-        try { expectedState = sessionStorage.getItem('jgs_github_oauth_state') || ''; } catch (_) { }
-        try { sessionStorage.removeItem('jgs_github_oauth_state'); } catch (_) { }
-        if (!expectedState || expectedState !== stateValue) {
-            status('githubAdminStatus', 'GitHub sign-in could not be verified. Start again.');
-            return;
-        }
-        var button = $('githubAdminLogin');
-        if (button) { button.disabled = true; button.textContent = 'Verifying GitHub…'; }
-        status('githubAdminStatus', 'Verifying the administrator account…');
-        try {
-            var response = await fetch(API_BASE + '/api/auth/github', {
-                method: 'POST',
-                headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
-                cache: 'no-store',
-                body: JSON.stringify({code: code, state: stateValue})
-            });
-            var data = await response.json().catch(function () { return {}; });
-            if (!response.ok) throw new Error(data.error || 'GitHub admin sign-in failed.');
-            if (data && data.requiresPasskey) {
-                status('githubAdminStatus', 'Confirm with your administrator passkey…');
-                data = await finishPasskeyLogin(data);
-            }
-            if (!data || !data.token || !data.user || Number(data.user.is_admin) !== 1) throw new Error('GitHub did not verify the store administrator.');
-            localStorage.setItem(TOKEN_KEY, data.token);
-            localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-            goToStore();
-        } catch (error) {
-            status('githubAdminStatus', error && error.message || 'GitHub admin sign-in failed.');
-            if (button) { button.disabled = false; button.innerHTML = '<i class="fa-brands fa-github" aria-hidden="true"></i><span>Continue with GitHub</span>'; }
-        } finally {
-            try {
-                var clean = new URL(location.href);
-                clean.searchParams.delete('github_callback');
-                clean.searchParams.delete('code');
-                clean.searchParams.delete('state');
-                history.replaceState(null, '', clean.pathname + clean.search + clean.hash);
-            } catch (_) { }
-        }
-    }
-    var githubAdminButton = $('githubAdminLogin');
-    if (githubAdminButton) githubAdminButton.addEventListener('click', startGitHubAdminLogin);
-    completeGitHubAdminLogin();
     $('loginForm').addEventListener('submit', async function (e) {
         e.preventDefault();
         var username = $('username').value.trim();

@@ -3484,9 +3484,9 @@ html body #avatarBtn .jgs-top-badge{position:absolute!important;top:-5px!importa
 html body #avatarBtn .jgs-top-badge.jgs-zero{background:#262948!important;color:#b7bad2!important}
 html body #avatarBtn .jgs-top-badge[hidden]{display:none!important}
 </style>
-<link rel="shortcut icon" href="/content/logo.png?v=20261211-4" type="image/png">
-<link id="favicon" rel="icon" href="/content/logo.png?v=20261211-4" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="/content/logo.png?v=20261211-4">
+<link rel="shortcut icon" href="/favicon.ico?v=20261211-3" type="image/x-icon">
+<link id="favicon" rel="icon" href="/favicon.ico?v=20261211-3" type="image/x-icon" sizes="32x32">
+<link rel="apple-touch-icon" href="/content/logo.png?v=20261211-2">
 
 <style id="jgs-account-id-style">.account-id-chip{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:8px;padding:6px 10px;border:1px solid rgba(139,92,246,.32);border-radius:999px;background:rgba(124,58,237,.12);color:#d9ccff;font:800 10px/1.3 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:.03em;overflow-wrap:anywhere}</style>
 <style id="jgs-unified-page-background-final">
@@ -3581,7 +3581,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
 </head>
 <body>
 <header aria-label="Joystick Go Store navigation" class="topline">
-<a aria-label="Joystick Go Store home" class="brand-mark" href="/"><img alt="" class="corner-logo" decoding="sync" fetchpriority="high" height="34" src="/content/logo.png?v=20261211-4" onerror="this.onerror=null;this.src='/content/logo.png?v=20261211-4'" width="34"><span class="brand-copy"><strong>Joystick <em>Go</em></strong><small>STORE</small></span></a>
+<a aria-label="Joystick Go Store home" class="brand-mark" href="/"><img alt="" class="corner-logo" decoding="sync" fetchpriority="high" height="34" src="/content/logo.png?v=20261211-2" onerror="this.onerror=null;this.src='/content/logo.png?v=20261211-2'" width="34"><span class="brand-copy"><strong>Joystick <em>Go</em></strong><small>STORE</small></span></a>
 <div class="top-actions">
 <button class="btn upload" id="topUpload" type="button"><i aria-hidden="true" class="fa-solid fa-cloud-arrow-up"></i><span>Upload</span></button>
 <div class="menu-wrap" id="menuWrap">
@@ -3674,7 +3674,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
 <div class="editor-body"><div class="crop-stage"><canvas height="460" id="editCropCanvas" width="616"></canvas></div><div class="crop-controls"><label>Zoom <input id="editCropZoom" max="3" min="1" step="0.01" type="range" value="1"/></label><label>Horizontal <input id="editCropX" max="100" min="0" type="range" value="50"/></label><label>Vertical <input id="editCropY" max="100" min="0" type="range" value="50"/></label></div><div class="editor-actions"><button class="btn" id="cancelEditCrop" type="button">Cancel</button><button class="btn primary" id="saveEditCrop" type="button">Use cropped image</button></div></div>
 </section>
 </div>
-<div aria-labelledby="editProgressTitle" aria-modal="true" class="edit-progress-overlay" id="editProgressOverlay" role="dialog"><div class="edit-progress-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span><div class="jgs-window-heading-copy"><h2 id="editProgressTitle">Uploading new version…</h2><p>Keep this page open until the upload finishes. Leaving or closing this page cancels the upload and removes the unfinished version and its files.</p></div></div><div class="edit-progress-track"><span id="editProgressFill"></span></div><div class="edit-progress-line"><span id="editProgressStatus">Preparing upload…</span><span id="editProgressPercent">0%</span></div><div class="edit-progress-actions"><button class="btn danger" id="cancelEditUpload" type="button">Cancel upload</button></div></div></div>
+<div aria-labelledby="editProgressTitle" aria-modal="true" class="edit-progress-overlay" id="editProgressOverlay" role="dialog"><div class="edit-progress-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span><div class="jgs-window-heading-copy"><h2 id="editProgressTitle">Uploading new version…</h2><p>Please keep this page open while your ZIP and artwork are transferred.</p></div></div><div class="edit-progress-track"><span id="editProgressFill"></span></div><div class="edit-progress-line"><span id="editProgressStatus">Preparing upload…</span><span id="editProgressPercent">0%</span></div><div class="edit-progress-actions"><button class="btn danger" id="cancelEditUpload" type="button">Cancel upload</button></div></div></div>
 <div aria-live="polite" class="toast" id="toast" role="status"></div>
 <script>(function () {
     "use strict";
@@ -3692,19 +3692,6 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     catch (_) {
         return null;
     } }
-    let editLeaveApproved = false;
-    function sendEditUploadCancelBeacon() {
-        const uploadId = activeEditUploadId, sessionToken = token || readToken();
-        if (!uploadId || !sessionToken) return;
-        const body = JSON.stringify({upload_id: uploadId, token: sessionToken});
-        const url = API + "/api/submissions/cancel-beacon";
-        try {
-            if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], {type: "text/plain;charset=UTF-8"}))) return;
-        } catch (_) { }
-        try {
-            fetch(url, {method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"}, body: body, keepalive: true}).catch(() => { });
-        } catch (_) { }
-    }
     function clearAuth() { try {
         ["jgs_token", "jgs_current_user", "github_token", "jgs_unread_cache"].forEach(key => localStorage.removeItem(key));
         Object.keys(localStorage).forEach(key => { if (key.startsWith("jgs_cache_") || key.startsWith("jgs_session_"))
@@ -3768,7 +3755,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     function profileURLOf(user) { const id = accountIdOf(user); if (!id || id === "Not provided")
         return "Not available"; const username = String(first(user && user.username, user && user.login, user && user.display_name, user && user.name, "")).trim().replace(/^@+/, ""); return window.location.origin + "/profile/" + encodeURIComponent(id) + (username ? "?username=" + encodeURIComponent(username) : ""); }
     function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
-    function safeImage(value) { const s = String(value || ""); const raw = s.split(/[?#]/)[0]; if (raw === "/content/logo.png?v=20261211-4" || raw === "/content/logo.png?v=20261211-4")
+    function safeImage(value) { const s = String(value || ""); const raw = s.split(/[?#]/)[0]; if (raw === "/content/logo.png?v=20261211-2" || raw === "/content/logo.png?v=20261211-2")
         return ""; return /^(https?:\/\/|data:image\/)/i.test(s) ? s : ""; }
     function formatDate(value) { if (!value)
         return "—"; const d = new Date(value); return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); }
@@ -3874,7 +3861,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
             localStorage.removeItem(k); });
     }
     catch (_) { } }
-    function closeEditApplication() { if (activeEditUploadId) { showToast("Cancel the upload and confirm server cleanup before closing this editor.", "error"); return; } const modal = $("editAppModal"); if (modal)
+    function closeEditApplication() { const modal = $("editAppModal"); if (modal)
         modal.classList.remove("open"); editingSubmission = null; editCroppedBlob = null; editCroppedDataUrl = ""; if (editCropUrl) {
         URL.revokeObjectURL(editCropUrl);
         editCropUrl = "";
@@ -3943,7 +3930,7 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
     function updateEditorCounter(id, max) { const field = $(id), counter = $(id + "Count"); if (!field || !counter)
         return; counter.textContent = `${field.value.length} / ${max} characters`; counter.classList.toggle("at-limit", field.value.length >= max); }
     function getEditFormLanguageIssue() {
-        if (!window.JGSLanguageFilter) return null; // private filter runs on the server; edits are still checked there
+        if (!window.JGSLanguageFilter) return null; 
         const fields = {
             title: $("editTitle")?.value || "",
             version: $("editVersion")?.value || "",
@@ -4235,7 +4222,6 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
             showToast(error.message || "Server cleanup could not be confirmed. Retry cancellation.", "error");
         } };
         await promise;
-        await apiFetch("/api/submissions/acknowledge", { method: "POST", body: JSON.stringify({ upload_id: editUploadId }) });
         overlay.classList.remove("open");
         uploadXHR = null;
         activeEditUploadId = null;
@@ -4683,27 +4669,8 @@ html body footer.main-bottom-bar.jgs-footer-hidden {transform:translateY(calc(10
         e.stopPropagation();
         e.stopImmediatePropagation();
     } }, true);
-    window.addEventListener("beforeunload", event => {
-        if (refreshTimer) clearInterval(refreshTimer);
-        if (!activeEditUploadId || editLeaveApproved) return;
-        event.preventDefault();
-        event.returnValue = "A new app version is still uploading. Leaving this page cancels the upload and discards the unfinished version.";
-        return event.returnValue;
-    });
-    window.addEventListener("pagehide", () => { if (activeEditUploadId) sendEditUploadCancelBeacon(); });
-    document.addEventListener("click", event => {
-        if (!activeEditUploadId || editLeaveApproved) return;
-        const link = event.target && event.target.closest ? event.target.closest("a[href],[data-go]") : null;
-        if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
-        const destination = String(link.getAttribute("href") || link.getAttribute("data-go") || "").trim();
-        if (!destination || destination.charAt(0) === "#" || /^javascript:/i.test(destination)) return;
-        if (!window.confirm("A new app version is still uploading. Leaving now will cancel the upload and delete the unfinished version and its uploaded files. Are you sure you want to leave?")) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            return;
-        }
-        editLeaveApproved = true;
-    }, true);
+    window.addEventListener("beforeunload", () => { if (refreshTimer)
+        clearInterval(refreshTimer); });
     window.jgMyUploadsSignOut = signOutFromUploads;
     init();
 })();
@@ -4758,7 +4725,7 @@ catch (_) { } };
     if (window.__jgsAccountFavicon)
         return;
     window.__jgsAccountFavicon = true;
-    var ICON = "/content/logo.png?v=20261211-4";
+    var ICON = "/content/logo.png?v=20261211-2";
     var S = 128, RED = "#ff1a1a";
     var count = 0, wanted = null, wantedType = "", lastKey = "", base = null, baseState = 0;
     function $(id) { return document.getElementById(id); }
@@ -4858,7 +4825,7 @@ catch (_) { } };
             }
         }
         wanted = url || ICON;
-        wantedType = "image/png";
+        wantedType = url ? "image/png" : "image/avif";
         applyIcon(wanted, wantedType);
     }
     function guardIcons() {
