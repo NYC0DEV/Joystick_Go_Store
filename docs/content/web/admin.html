@@ -15,7 +15,7 @@ html body #toast:not(.show){opacity:0!important;visibility:hidden!important;poin
 html body #toast:empty{display:none!important}
 </style>
 
-<script id="jgs-window-outside-close">(function () {
+<script>(function () {
     var WINDOW_SEL = '.jgsv-overlay,.editor-overlay,.modal-overlay,.contact-overlay,.account-delete-overlay,.overlay';
     function isWindowBackdrop(el) {
         if (!el || el.nodeType !== 1)
@@ -5009,6 +5009,23 @@ html body .admin-container .jgs-admin-sort-label{flex:0 0 auto!important;margin:
 
         
         <div id="tabSettings" class="tab-panel">
+            <div class="settings-group" id="uploadAccessControls">
+                <div style="font-weight:700;font-size:14px;color:#f1f2ff;margin-bottom:8px;">App Upload Permissions</div>
+                <div style="font-size:12px;color:rgba(255,255,255,.45);line-height:1.6;margin-bottom:12px;">Control whether members can submit new apps. Disable uploads globally or block an individual member. Restoring access removes their individual restriction.</div>
+                <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap;">
+                    <label style="display:flex;align-items:center;gap:9px;color:#ddd;font-size:13px;cursor:pointer;"><input type="checkbox" id="globalUploadBlockToggle"> Disable app uploads for everyone</label>
+                    <button class="btn btn-success" type="button" onclick="saveGlobalUploadBlock()">Save global setting</button>
+                </div>
+                <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px;">
+                    <div class="field" style="flex:1;min-width:200px;"><label for="uploadBlockUserSelect">Member account</label><select id="uploadBlockUserSelect"><option value="">Select a member</option></select></div>
+                    <div class="field" style="flex:2;min-width:220px;"><label for="uploadBlockReason">Reason (optional)</label><input id="uploadBlockReason" type="text" maxlength="500" placeholder="Reason shown to the blocked member"></div>
+                    <button class="btn btn-danger" type="button" onclick="setSelectedUserUploadBlock(true)">Block uploads</button>
+                    <button class="btn" type="button" onclick="setSelectedUserUploadBlock(false)">Restore access</button>
+                </div>
+                <div style="font-size:12px;color:rgba(255,255,255,.55);font-weight:700;margin-top:14px;">Members with upload access blocked</div>
+                <div id="uploadBlockedUsersList" style="margin-top:4px;"><div style="font-size:12px;color:rgba(255,255,255,.38);">Loading upload permissions…</div></div>
+                <div id="uploadRestrictionsStatus" role="status" aria-live="polite" style="font-size:12px;margin-top:8px;color:rgba(255,255,255,.45);"></div>
+            </div>
             <div class="settings-group">
                 <div style="font-weight:400;font-size:14px;color:#ddd;margin-bottom:10px;">🖼️ Max Artwork Image Size</div>
                 <div class="row">
@@ -5028,6 +5045,24 @@ html body .admin-container .jgs-admin-sort-label{flex:0 0 auto!important;margin:
                 </div>
                 <div id="maxImageSizeStatus" style="font-size:13px;margin-top:6px;color:rgba(255,255,255,0.4);"></div>
                 <div style="font-size:12px;color:rgba(255,255,255,0.2);margin-top:4px;">Applies to app artwork uploads and artwork changes. Current: <span id="currentMaxImageSize">--</span> <span id="currentMaxImageUnit">MB</span></div>
+            </div>
+            <div class="settings-group">
+                <div style="font-weight:700;font-size:14px;color:#ddd;margin-bottom:10px;">Screenshot Preview Limit</div>
+                <div style="font-size:12px;color:rgba(255,255,255,.45);line-height:1.6;margin-bottom:12px;">Choose how many screenshot preview images members can attach to each application. The maximum supported by the Store is 3.</div>
+                <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap;">
+                    <div class="field" style="flex:1;min-width:180px;">
+                        <label for="maxPreviewImagesInput">Maximum screenshots per application</label>
+                        <select id="maxPreviewImagesInput">
+                            <option value="0">0 — Disabled</option>
+                            <option value="1">1 screenshot</option>
+                            <option value="2">2 screenshots</option>
+                            <option value="3">3 screenshots</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-success" type="button" onclick="saveMaxPreviewImages()">Save limit</button>
+                </div>
+                <div id="maxPreviewImagesStatus" role="status" aria-live="polite" style="font-size:13px;margin-top:6px;color:rgba(255,255,255,.4);"></div>
+                <div style="font-size:12px;color:rgba(255,255,255,.35);margin-top:4px;">Current limit: <span id="currentMaxPreviewImages">3</span> of 3 screenshots</div>
             </div>
 
             <div class="settings-group">
@@ -5279,6 +5314,8 @@ async function apiFetch(endpoint, options = {}) {
 }
 const $ = id => document.getElementById(id);
 let users = [], submissions = [], storeGames = [], nameRequests = [], contactMessages = [];
+let editingSubmissionAdminId = null;
+let uploadRestrictionState = { globalBlocked: false, blockedUsers: [] };
 let currentAdminUser = null;
 let editingGameIndex = -1;
 let editingUserIndex = -1;
@@ -5823,9 +5860,11 @@ async function loadAdminData(initialUser) {
         Promise.allSettled([
             loadMaxUploadSize(),
             loadMaxImageSize(),
+            loadMaxPreviewImages(),
             loadMaxExtractedZipSize(),
             loadMaxLengths(),
-            loadAdminPasskeySettings()
+            loadAdminPasskeySettings(),
+            loadUploadRestrictions()
         ]);
     }
     catch (e) {
@@ -6504,6 +6543,47 @@ async function saveMaxImageSize() {
         }
     }
 }
+async function loadMaxPreviewImages() {
+    try {
+        const data = await apiFetch('/api/settings/max-preview-images');
+        const value = Math.max(0, Math.min(3, Number(data.maxImages) || 0));
+        if ($('maxPreviewImagesInput'))
+            $('maxPreviewImagesInput').value = String(value);
+        if ($('currentMaxPreviewImages'))
+            $('currentMaxPreviewImages').textContent = String(value);
+    }
+    catch (e) {
+        if ($('currentMaxPreviewImages'))
+            $('currentMaxPreviewImages').textContent = '3';
+    }
+}
+async function saveMaxPreviewImages() {
+    const value = Number($('maxPreviewImagesInput').value);
+    const status = $('maxPreviewImagesStatus');
+    if (!Number.isInteger(value) || value < 0 || value > 3) {
+        if (status) {
+            status.textContent = 'Choose a value from 0 to 3.';
+            status.style.color = '#ff6b6b';
+        }
+        return;
+    }
+    try {
+        await apiFetch('/api/settings/max-preview-images', { method: 'PUT', body: JSON.stringify({ maxImages: value }) });
+        if (status) {
+            status.textContent = 'Screenshot limit updated to ' + value + '.';
+            status.style.color = '#50dca0';
+        }
+        if ($('currentMaxPreviewImages'))
+            $('currentMaxPreviewImages').textContent = String(value);
+        showToast('Screenshot preview limit updated!', 'success');
+    }
+    catch (e) {
+        if (status) {
+            status.textContent = 'Error: ' + e.message;
+            status.style.color = '#ff6b6b';
+        }
+    }
+}
 async function loadMaxExtractedZipSize() {
     const input = $('maxExtractedZipSizeInput');
     const unitSelect = $('maxExtractedZipSizeUnit');
@@ -6810,8 +6890,8 @@ function renderSubmissions() {
                         </div>
                         <div class="actions">
                             <button class="btn-sm view" onclick="openSubmissionDetail(${rep.id})">👁 View</button>
-                            <button class="btn-sm view" onclick="editSubmissionBeforeApproval(${rep.id})">✎ Edit</button>
                             ${hasFile ? `<button class="btn-sm download" onclick="downloadSubmissionFile(${activeSub.id})">⬇ Download</button>` : ''}
+                            ${hasPending ? `<button class="btn-sm edits" onclick="openEditSubmissionMetadata(${pendingSub ? pendingSub.id : rep.id})" title="Edit submission before publishing">✎ Edit</button>` : ''}
                             ${hasPending ? `<button class="btn-sm approve" onclick="${approveDisabled ? '' : `approveSubmission(${pendingSub ? pendingSub.id : rep.id})`}" ${approveDisabled ? 'disabled' : ''} title="${approveTitle}">${approveTitle}</button>` : ''}
                             ${pendingIsVersion ? `<button class="btn-sm publish-ver" onclick="approveAndPublishVersionFromEdit(${pendingSub.id}, ${pendingSub.store_game_id || rep.store_game_id})" title="Accept and push this version to the store">✓ Accept & Push</button>` : ''}
                             ${hasPending ? `<button class="btn-sm reject" onclick="rejectSubmission(${pendingSub ? pendingSub.id : rep.id})">✕ Reject</button>` : ''}
@@ -6832,6 +6912,147 @@ function renderSubmissions() {
     }
     document.getElementById('submissionPagination').innerHTML = pagHtml;
 }
+function openEditSubmissionMetadata(submissionId) {
+    const submission = submissions.find(item => Number(item.id) === Number(submissionId));
+    if (!submission) {
+        showToast('Submission not found.', 'error');
+        return;
+    }
+    closeDetailModal();
+    editingSubmissionAdminId = Number(submission.id);
+    const modal = $('editGameModal');
+    const content = $('editModalContent');
+    const titleEl = $('editModalTitle');
+    if (!modal || !content || !titleEl)
+        return;
+    const category = String(submission.category || 'game').toLowerCase();
+    const categories = [['game', 'Game'], ['emulator', 'Emulator'], ['tool', 'Tool']];
+    titleEl.textContent = 'Edit Submission: ' + (submission.title || 'Untitled');
+    content.innerHTML = `
+        <div style="margin-bottom:12px;font-size:12px;color:rgba(255,255,255,.42);">Submission #${Number(submission.id)} · ${adminEscapeHtml(String(submission.status || 'pending').toUpperCase())} · By ${adminEscapeHtml(submission.display_name || submission.author || 'unknown')}</div>
+        <div class="form-group"><label for="adminSubmissionTitle">Application title</label><input type="text" id="adminSubmissionTitle" maxlength="${maxTitleLength}" value="${adminEscapeHtml(submission.title || '')}"></div>
+        <div class="form-group"><label for="adminSubmissionCategory">Category tag</label><select id="adminSubmissionCategory">${categories.map(([value, label]) => `<option value="${value}" ${category === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
+        <div class="form-group"><label for="adminSubmissionVersion">Version</label><input type="text" id="adminSubmissionVersion" maxlength="${maxVersionLength}" value="${adminEscapeHtml(submission.version || '1.0')}"></div>
+        <div class="form-group"><label for="adminSubmissionDescription">Description</label><textarea id="adminSubmissionDescription" maxlength="${maxDescriptionLength}" rows="3">${adminEscapeHtml(submission.description || '')}</textarea></div>
+        <div class="form-group"><label for="adminSubmissionSource">Source link</label><input type="url" id="adminSubmissionSource" value="${adminEscapeHtml(submission.source_link || '')}" placeholder="https://"></div>
+        <div class="form-group"><label>Binary path (locked)</label><input type="text" value="${adminEscapeHtml(submission.binary_path || 'Not set')}" readonly></div>
+        <div class="form-group"><label>Install folder (locked)</label><input type="text" value="${adminEscapeHtml(submission.install_folder || 'Not set')}" readonly></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;"><button class="btn btn-success" type="button" onclick="saveEditSubmissionMetadata()">Save submission changes</button><button class="btn btn-secondary" type="button" onclick="closeEditModal()">Cancel</button></div>
+        <div id="adminSubmissionEditStatus" role="status" style="font-size:12px;margin-top:8px;color:rgba(255,255,255,.48);"></div>`;
+    modal.classList.add('show');
+}
+async function saveEditSubmissionMetadata() {
+    const submissionId = editingSubmissionAdminId;
+    if (!submissionId)
+        return;
+    const title = String($('adminSubmissionTitle')?.value || '').trim();
+    const category = String($('adminSubmissionCategory')?.value || '').trim().toLowerCase();
+    const version = String($('adminSubmissionVersion')?.value || '').trim();
+    const description = String($('adminSubmissionDescription')?.value || '').trim();
+    const sourceLink = String($('adminSubmissionSource')?.value || '').trim();
+    const status = $('adminSubmissionEditStatus');
+    if (!title || title.length > maxTitleLength || !/^[A-Za-z_]+$/.test(title)) {
+        if (status) status.textContent = `Title must use letters and underscores only and be no longer than ${maxTitleLength} characters.`;
+        return;
+    }
+    if (!['game', 'emulator', 'tool'].includes(category)) {
+        if (status) status.textContent = 'Choose a valid category.';
+        return;
+    }
+    if (!version || version.length > maxVersionLength || description.length > maxDescriptionLength) {
+        if (status) status.textContent = 'Check the version and description length.';
+        return;
+    }
+    if (sourceLink && !/^https?:\/\//i.test(sourceLink)) {
+        if (status) status.textContent = 'Source link must start with http:// or https://.';
+        return;
+    }
+    const saveButton = document.querySelector('#editModalContent button.btn-success');
+    if (saveButton) saveButton.disabled = true;
+    try {
+        await apiFetch(`/api/submissions/${submissionId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ title, category, version, description, source_link: sourceLink })
+        });
+        closeEditModal();
+        await loadAdminData();
+        showToast('Submission updated. It remains out of the store until you approve it.', 'success');
+    }
+    catch (error) {
+        if (status) status.textContent = error.message || 'Unable to save submission.';
+        if (saveButton) saveButton.disabled = false;
+    }
+}
+async function loadUploadRestrictions() {
+    const status = $('uploadRestrictionsStatus');
+    try {
+        const data = await apiFetch('/api/admin/upload-restrictions');
+        uploadRestrictionState = {
+            globalBlocked: !!data.globalBlocked,
+            blockedUsers: Array.isArray(data.blockedUsers) ? data.blockedUsers : []
+        };
+        const toggle = $('globalUploadBlockToggle');
+        if (toggle) toggle.checked = uploadRestrictionState.globalBlocked;
+        const select = $('uploadBlockUserSelect');
+        if (select) {
+            const previous = select.value;
+            const members = users.filter(user => Number(user.is_admin) !== 1).slice().sort((a, b) => String(a.username || '').localeCompare(String(b.username || '')));
+            select.innerHTML = '<option value="">Select a member</option>' + members.map(user => `<option value="${Number(user.id)}">${adminEscapeHtml(user.display_name || user.username || `User ${user.id}`)} (@${adminEscapeHtml(user.username || '')}) · #${Number(user.id)}</option>`).join('');
+            if (members.some(user => String(user.id) === previous)) select.value = previous;
+        }
+        const list = $('uploadBlockedUsersList');
+        if (list) {
+            list.innerHTML = uploadRestrictionState.blockedUsers.length
+                ? uploadRestrictionState.blockedUsers.map(item => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);"><div><strong style="color:#f1f2ff;">${adminEscapeHtml(item.display_name || item.username || `User ${item.user_id}`)}</strong><span style="color:rgba(255,255,255,.38);font-size:12px;"> · @${adminEscapeHtml(item.username || 'unknown')} · #${Number(item.user_id)}</span>${item.reason ? `<div style="font-size:11px;color:rgba(255,255,255,.42);margin-top:3px;">${adminEscapeHtml(item.reason)}</div>` : ''}</div><button class="btn btn-sm" type="button" onclick="setUserUploadBlock(${Number(item.user_id)}, false)">Restore access</button></div>`).join('')
+                : '<div style="font-size:12px;color:rgba(255,255,255,.38);padding:8px 0;">No individual upload blocks are active.</div>';
+        }
+        if (status) status.textContent = uploadRestrictionState.globalBlocked ? 'Global upload block is enabled. New app uploads are denied for everyone, including administrators.' : 'Global uploads are enabled. Individual member restrictions are listed below.';
+    }
+    catch (error) {
+        if (status) status.textContent = error.message || 'Could not load upload permissions.';
+    }
+}
+async function saveGlobalUploadBlock() {
+    const toggle = $('globalUploadBlockToggle');
+    if (!toggle) return;
+    const blocked = !!toggle.checked;
+    const status = $('uploadRestrictionsStatus');
+    try {
+        await apiFetch('/api/admin/upload-restrictions/global', { method: 'PUT', body: JSON.stringify({ blocked }) });
+        await loadUploadRestrictions();
+        showToast(blocked ? 'App uploads are disabled for everyone.' : 'App uploads are enabled again.', 'success');
+    }
+    catch (error) {
+        toggle.checked = !blocked;
+        if (status) status.textContent = error.message || 'Could not update the global upload setting.';
+    }
+}
+async function setUserUploadBlock(userId, blocked) {
+    const select = $('uploadBlockUserSelect');
+    const targetId = Number(userId || (select && select.value));
+    const reason = String($('uploadBlockReason')?.value || '').trim();
+    const status = $('uploadRestrictionsStatus');
+    if (!Number.isSafeInteger(targetId) || targetId < 1) {
+        if (status) status.textContent = 'Select a member first.';
+        return;
+    }
+    try {
+        await apiFetch(`/api/admin/upload-restrictions/users/${targetId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ blocked: !!blocked, reason })
+        });
+        await loadUploadRestrictions();
+        if ($('uploadBlockReason')) $('uploadBlockReason').value = '';
+        showToast(blocked ? 'Member app uploads blocked.' : 'Member upload access restored.', 'success');
+    }
+    catch (error) {
+        if (status) status.textContent = error.message || 'Could not update this member upload permission.';
+    }
+}
+function setSelectedUserUploadBlock(blocked) {
+    return setUserUploadBlock(0, blocked);
+}
+
 async function updateEditBadges() { }
 function openSubmissionDetail(submissionId) {
     const s = submissions.find(sub => sub.id === submissionId);
@@ -6979,6 +7200,7 @@ function openSubmissionDetail(submissionId) {
                 </div>
                 <div class="actions" style="margin-top:16px;">
                     ${hasFile2 ? `<button class="btn btn-warning" onclick="downloadSubmissionFile(${currentSub.id})">⬇ Download</button>` : ''}
+                    ${currentSub.status === 'pending' ? `<button class="btn" onclick="openEditSubmissionMetadata(${currentSub.id})">✎ Edit before publishing</button>` : ''}
                     ${currentSub.status === 'pending' ? `<button class="btn btn-success" onclick="approveSubmission(${currentSub.id})">✓ Approve</button>` : ''}
                     ${currentSub.status === 'pending' ? `<button class="btn btn-danger" onclick="rejectSubmission(${currentSub.id});closeDetailModal();">✕ Reject</button>` : ''}
                     <button class="btn btn-danger" onclick="deleteSubmission(${currentSub.id});closeDetailModal();">🗑 Delete</button>
@@ -8018,6 +8240,7 @@ function closeEditModal() {
     if (modal)
         modal.classList.remove('show');
     editingGameIndex = -1;
+    editingSubmissionAdminId = null;
     isCreatingVersion = false;
     versionPage = 1;
     window.__editNewFileUploaded = false;
@@ -12401,7 +12624,7 @@ html body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) :is(#pageTitle,#username)
  
 html body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) :is(.card,.upload-app-card)>.card-version-badge{position:absolute!important;top:10px!important;right:10px!important;left:auto!important;bottom:auto!important;display:inline-block!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#969ab6!important;-webkit-text-fill-color:#969ab6!important;font-size:11px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;text-transform:none!important}
 </style>
-<script id="jgs-admin-user-password-generator">(function () {
+<script>(function () {
     const input = document.getElementById('newAdminPassword');
     const generate = document.getElementById('generateAdminUserPassword');
     const toggle = document.getElementById('toggleAdminUserPassword');
@@ -12466,75 +12689,6 @@ html body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) :is(.card,.upload-app-car
 </script>
 <style>html body header.topline .top-actions #topUpload.btn.upload,html body header.topline .top-actions #topUpload.btn.upload span,html body #topUpload.btn.upload span{font-weight:800!important;letter-spacing:.01em!important}html body header.topline .top-actions #topUpload.btn.upload i{font-weight:900!important}</style>
 <style>@layer jgs-upload-fix{html body header button#topUpload#topUpload.btn.upload.upload{background:rgba(16,185,129,.12)!important;background-image:none!important;border:1px solid rgba(16,185,129,.3)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;filter:none!important;width:98px!important;min-width:98px!important;max-width:98px!important;height:40px!important;min-height:40px!important;flex:0 0 98px!important;justify-content:center!important;box-sizing:border-box!important}html body header button#topUpload#topUpload.btn.upload.upload i{color:#10b981!important;-webkit-text-fill-color:#10b981!important}html body header button#topUpload#topUpload.btn.upload.upload:hover,html body header button#topUpload#topUpload.btn.upload.upload:focus,html body header button#topUpload#topUpload.btn.upload.upload:focus-visible,html body header button#topUpload#topUpload.btn.upload.upload:active{background:rgba(16,185,129,.18)!important;background-image:none!important;border-color:rgba(16,185,129,.44)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;outline:0!important}@media (max-width:800px){html body header button#topUpload#topUpload.btn.upload.upload{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important}}}</style>
-
-
-<section id="jgsAdminUploadControls" style="margin:24px 0;padding:20px;border:1px solid rgba(139,92,246,.3);border-radius:16px;background:rgba(15,18,35,.72)">
- <h2 style="margin:0 0 8px">App upload permissions</h2>
- <p style="color:#9ca3af;margin:0 0 16px">Control app uploads for everyone or block an individual account. Restrictions are enforced by the server.</p>
- <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
-  <label style="display:flex;gap:10px;align-items:center"><input id="jgsGlobalUploadBlock" type="checkbox"> Disable app uploads for everyone</label>
-  <button type="button" class="btn" id="jgsSaveGlobalUploadBlock">Save global setting</button>
- </div>
- <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-  <select id="jgsUploadBlockUser" style="min-width:240px;padding:10px;border-radius:9px"><option value="">Choose a user</option></select>
-  <input id="jgsUploadBlockReason" type="text" maxlength="500" placeholder="Reason shown to the user (optional)" style="min-width:240px;padding:10px;border-radius:9px">
-  <button type="button" class="btn" id="jgsBlockUploadUser">Block selected user</button>
-  <button type="button" class="btn" id="jgsUnblockUploadUser">Unblock selected user</button>
- </div>
- <div id="jgsUploadBlockStatus" role="status" style="margin-top:12px;color:#a5b4fc"></div>
- <div id="jgsBlockedUploadUsers" style="margin-top:12px"></div>
-</section>
-<div id="jgsPendingEditModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);padding:20px;overflow:auto">
- <div style="max-width:620px;margin:6vh auto;background:#15172a;border:1px solid #343653;border-radius:16px;padding:22px">
-  <h2 style="margin-top:0">Edit application before publishing</h2>
-  <p style="color:#9ca3af">You can change the title, category, version, description and source link. Binary path and install folder are preserved exactly.</p>
-  <input id="jgsPendingEditId" type="hidden">
-  <label>Title<input id="jgsPendingEditTitle" maxlength="80" style="display:block;width:100%;margin:6px 0 14px;padding:10px"></label>
-  <label>Category<select id="jgsPendingEditCategory" style="display:block;width:100%;margin:6px 0 14px;padding:10px"><option value="game">Game</option><option value="emulator">Emulator</option><option value="tool">Tool</option></select></label>
-  <label>Version<input id="jgsPendingEditVersion" maxlength="30" style="display:block;width:100%;margin:6px 0 14px;padding:10px"></label>
-  <label>Description<textarea id="jgsPendingEditDescription" maxlength="2000" rows="4" style="display:block;width:100%;margin:6px 0 14px;padding:10px"></textarea></label>
-  <label>Source link<input id="jgsPendingEditSource" type="url" style="display:block;width:100%;margin:6px 0 14px;padding:10px"></label>
-  <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" id="jgsPendingEditCancel">Cancel</button><button type="button" class="btn primary" id="jgsPendingEditSave">Save changes</button></div>
-  <div id="jgsPendingEditStatus" role="status" style="margin-top:12px"></div>
- </div>
-</div>
-<script>
-(function(){
- const byId=id=>document.getElementById(id);
- const status=(msg,bad=false)=>{const el=byId("jgsUploadBlockStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"#a5f3c7";}};
- async function refreshUploadBlocks(){
-  const [state,users]=await Promise.all([apiFetch("/api/admin/upload-restrictions"),apiFetch("/api/admin/users")]);
-  byId("jgsGlobalUploadBlock").checked=!!state.globalBlocked;
-  const select=byId("jgsUploadBlockUser"), prior=select.value;
-  select.innerHTML='<option value="">Choose a user</option>';
-  (Array.isArray(users)?users:users.users||[]).forEach(u=>{if(!u.is_admin){const o=document.createElement("option");o.value=u.id;o.textContent=(u.display_name||u.username||("User "+u.id))+" (@"+u.username+")";select.append(o);}});
-  select.value=prior;
-  const list=byId("jgsBlockedUploadUsers");
-  list.replaceChildren();
-  if(!state.blockedUsers.length){list.textContent="No individual upload blocks.";return;}
-  const heading=document.createElement("strong");heading.textContent="Blocked accounts";list.append(heading);
-  state.blockedUsers.forEach(u=>{const row=document.createElement("div");row.style.cssText="padding:8px 0;border-top:1px solid rgba(255,255,255,.08)";row.textContent=(u.display_name||u.username||("User "+u.user_id))+" — "+(u.reason||"Upload blocked");list.append(row);});
- }
- byId("jgsSaveGlobalUploadBlock").addEventListener("click",async()=>{try{await apiFetch("/api/admin/upload-restrictions/global",{method:"PUT",body:JSON.stringify({blocked:byId("jgsGlobalUploadBlock").checked})});status("Global upload setting saved.");await refreshUploadBlocks();}catch(e){status(e.message,true);}});
- byId("jgsBlockUploadUser").addEventListener("click",async()=>{const id=byId("jgsUploadBlockUser").value;if(!id){status("Choose a user first.",true);return;}try{await apiFetch("/api/admin/upload-restrictions/users/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({blocked:true,reason:byId("jgsUploadBlockReason").value})});status("User upload access blocked.");await refreshUploadBlocks();}catch(e){status(e.message,true);}});
- byId("jgsUnblockUploadUser").addEventListener("click",async()=>{const id=byId("jgsUploadBlockUser").value;if(!id){status("Choose a user first.",true);return;}try{await apiFetch("/api/admin/upload-restrictions/users/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({blocked:false})});status("User upload access restored.");await refreshUploadBlocks();}catch(e){status(e.message,true);}});
- byId("jgsPendingEditCancel").addEventListener("click",()=>byId("jgsPendingEditModal").style.display="none");
- byId("jgsPendingEditSave").addEventListener("click",async()=>{
-  const id=byId("jgsPendingEditId").value,button=byId("jgsPendingEditSave"),s=byId("jgsPendingEditStatus");
-  const title=byId("jgsPendingEditTitle").value.trim(),category=byId("jgsPendingEditCategory").value,version=byId("jgsPendingEditVersion").value.trim(),description=byId("jgsPendingEditDescription").value,source_link=byId("jgsPendingEditSource").value.trim();
-  if(!title){s.textContent="Title is required.";return;}
-  if(source_link&&!/^https?:\/\//i.test(source_link)){s.textContent="Source link must use HTTP or HTTPS.";return;}
-  button.disabled=true;s.textContent="Saving…";
-  try{await apiFetch("/api/submissions/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({title,category,version,description,source_link})});s.textContent="Saved. Binary path and install folder were not changed.";setTimeout(()=>{byId("jgsPendingEditModal").style.display="none";if(typeof loadAdminData==="function")loadAdminData();else if(typeof renderSubmissions==="function")renderSubmissions();},500);}
-  catch(e){s.textContent=e.message;}finally{button.disabled=false;}
- });
- window.editSubmissionBeforeApproval=async function(id){
-  try{const s=await apiFetch("/api/submissions/"+encodeURIComponent(id));byId("jgsPendingEditId").value=s.id;byId("jgsPendingEditTitle").value=s.title||"";byId("jgsPendingEditCategory").value=String(s.category||"game").toLowerCase();byId("jgsPendingEditVersion").value=s.version||"1.0";byId("jgsPendingEditDescription").value=s.description||"";byId("jgsPendingEditSource").value=s.source_link||"";byId("jgsPendingEditStatus").textContent="";byId("jgsPendingEditModal").style.display="block";}
-  catch(e){alert(e.message||"Could not load this application.");}
- };
- refreshUploadBlocks().catch(e=>status(e.message,true));
-})();
-</script>
 
 </body>
 </html>

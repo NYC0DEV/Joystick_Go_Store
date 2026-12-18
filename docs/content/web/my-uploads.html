@@ -4253,7 +4253,8 @@ html body button[data-revert-version] i {
         const viewStore = hasPublished ? `<a class="btn" href="/app/${encodeURIComponent(storeId)}"><i class="fa-solid fa-eye" aria-hidden="true"></i> View in Store</a>` : "";
         const downloadStoreId = hasPublished && s.status === "approved" ? storeId : "";
         const download = `<button class="btn primary" type="button" data-download-main="${escapeHtml(id)}" data-store-id="${escapeHtml(downloadStoreId)}"><i class="fa-solid fa-download" aria-hidden="true"></i> Download</button>`;
-        const editAction = hasPublished ? `<button class="btn primary" type="button" data-edit-app="${escapeHtml(id)}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit App</button>` : "";
+        const editableSubmission = group.items.find(item => item.status === "pending") || s;
+        const editAction = (hasPublished || editableSubmission.status === "pending") ? `<button class="btn primary" type="button" data-edit-app="${escapeHtml(editableSubmission.id)}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit App</button>` : "";
         const deleteAction = `<button class="btn danger" type="button" data-delete-app="${escapeHtml(storeId ? "store:" + storeId : "submission:" + id)}"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete App</button>`;
         const versionsAction = `<button class="btn" type="button" data-manage-versions="${escapeHtml(id)}"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Versions (${group.items.length})</button>`;
         const details = `<details class="upload-extra"><summary>Current version details <span>v${escapeHtml(s.version || "1.0")} · ${escapeHtml(status.label)}</span></summary><div class="upload-detail-grid"><div class="upload-detail"><span class="jgs-field-label">Current version status</span><div>${versionStatus(s)}</div></div><div class="upload-detail"><span class="jgs-field-label">Submitted</span><div>${escapeHtml(formatDate(s.created_at || s.updated_at))}</div></div><div class="upload-detail upload-detail-zip"><span class="jgs-field-label">ZIP file</span><div class="zip-filename-row"><span class="zip-filename" title="${escapeHtml(s.file_name || "Not available")}">${escapeHtml(s.file_name || "Not available")}</span><span class="zip-file-size">· ${escapeHtml(formatBytes(s.file_size))}</span></div></div><div class="upload-detail"><span class="jgs-field-label">Install folder</span><div>${escapeHtml(s.install_folder || "Not specified")}</div></div><div class="upload-detail"><span class="jgs-field-label">Binary path</span><div>${escapeHtml(s.binary_path || "Not specified")}</div></div><div class="upload-detail"><span class="jgs-field-label">Source link</span><div>${safeSource ? `<a href="${escapeHtml(safeSource)}" target="_blank" rel="noopener noreferrer">Open source</a>` : "Not provided"}</div></div></div>${desc ? `<p class="upload-description" style="display:block;-webkit-line-clamp:unset;margin-top:12px">${escapeHtml(desc)}</p>` : ""}</details>`;
@@ -4433,6 +4434,11 @@ html body button[data-revert-version] i {
             return `<div class="editor-field${full}"><label for="${id}">${label}${limit}</label><textarea id="${id}" maxlength="${opts.max || ""}" rows="3" ${disabled}>${escapeHtml(value || "")}</textarea>${counter}${hint}</div>`;
         return `<div class="editor-field${full}"><label for="${id}">${label}${limit}</label><input id="${id}" type="${type}" value="${escapeHtml(value || "")}" maxlength="${opts.max || ""}" ${disabled}>${counter}${hint}</div>`;
     }
+    function editorCategoryField(value, disabled = false) {
+        const selected = String(value || "game").toLowerCase();
+        const options = [["game", "Game"], ["emulator", "Emulator"], ["tool", "Tool"]];
+        return `<div class="editor-field"><label for="editCategory">Category</label><select id="editCategory" ${disabled ? "disabled" : ""}>${options.map(([key, label]) => `<option value="${key}" ${selected === key ? "selected" : ""}>${label}</option>`).join("")}</select><div class="hint">Choose the category tag shown on the store listing.</div></div>`;
+    }
     async function openEditApplication(id, mode = "edit", targetId = null) {
         try {
             if (!currentUser)
@@ -4441,7 +4447,7 @@ html body button[data-revert-version] i {
             let data = targetId ? submissions.find(s => String(s.id) === String(targetId)) : submissions.find(s => String(s.id) === String(id));
             if (!data)
                 throw Error("Application not found.");
-            if (mode === "edit" && !targetId && data.store_game_id) {
+            if (mode === "edit" && !targetId && data.store_game_id && String(data.status || "").toLowerCase() === "approved") {
                 try {
                     const storeData = await apiFetch("/api/store/" + encodeURIComponent(data.store_game_id));
                     const activeId = storeData && storeData.game && storeData.game.submission_id;
@@ -4456,8 +4462,8 @@ html body button[data-revert-version] i {
             data = await apiFetch("/api/submissions/" + encodeURIComponent(data.id)) || data;
             if (String(data.author_id) !== userId(currentUser) && !currentUser.is_admin)
                 throw Error("You do not own this application.");
-            if (data.status !== "approved")
-                throw Error("Only approved applications can be edited or updated.");
+            if (!["approved", "pending"].includes(String(data.status || "").toLowerCase()))
+                throw Error("Only pending or approved applications can be edited or updated.");
             editingSubmission = data;
             editMode = mode;
             editCroppedBlob = null;
@@ -4470,11 +4476,11 @@ html body button[data-revert-version] i {
             const isNew = mode === "new";
             const currentZipSizeLabel = formatBytes(Number(data.file_size) || 0);
             $("editAppTitle").textContent = isNew ? "Create New Version: " + data.title : "Edit App: " + data.title;
-            $("editAppSubtitle").textContent = isNew ? "Upload a replacement ZIP and submit it for admin approval." : "Update your app description, version details, binary, or cropped artwork.";
+            $("editAppSubtitle").textContent = isNew ? "Upload a replacement ZIP and submit it for admin approval." : "Edit the app title, category, version details, description, source link, or artwork. The binary path and install folder stay locked.";
             const src = safeImage(data.image_data) || DEFAULT_ARTWORK;
-            const fileBlock = isNew ? `<div class="editor-field full"><label for="editZipFile">New application ZIP</label><div class="zip-size-panel" role="status" aria-live="polite"><strong>Maximum ZIP upload size: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</strong><span id="editZipInfo">No file selected yet. Choose a ZIP package up to ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}, then select its main binary.</span></div><input id="editZipFile" type="file" accept=".zip,application/zip"></div><div class="editor-field full"><span class="jgs-field-label">New binary</span><div class="editor-binary"><div class="editor-binary-path" id="editNewBinaryDisplay">No binary selected</div><button class="btn" type="button" id="chooseNewBinary" disabled>Browse ZIP and choose binary</button></div><input id="editNewBinaryPath" type="hidden" value=""></div>` : `<div class="editor-field"><span class="jgs-field-label">Current ZIP size</span><div class="zip-size-panel"><strong>${escapeHtml(currentZipSizeLabel)}</strong><span>Current uploaded application archive</span><small>Maximum allowed for a replacement ZIP: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</small></div></div><div class="editor-field"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(data.install_folder || "Not specified")}</div></div><div class="editor-field full"><span class="jgs-field-label">Current ZIP and binary</span><div class="editor-binary"><div class="editor-binary-path" id="editCurrentBinaryDisplay">${escapeHtml(data.binary_path || "No binary path set")}</div><div class="btn-row"><button class="btn" type="button" id="downloadEditZip">Download current ZIP</button><button class="btn" type="button" id="changeEditBinary">Change binary</button></div></div><input id="editBinaryPath" type="hidden" value="${escapeHtml(data.binary_path || "")}"></div>`;
+            const fileBlock = isNew ? `<div class="editor-field full"><label for="editZipFile">New application ZIP</label><div class="zip-size-panel" role="status" aria-live="polite"><strong>Maximum ZIP upload size: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</strong><span id="editZipInfo">No file selected yet. Choose a ZIP package up to ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}, then select its main binary.</span></div><input id="editZipFile" type="file" accept=".zip,application/zip"></div><div class="editor-field full"><span class="jgs-field-label">New binary</span><div class="editor-binary"><div class="editor-binary-path" id="editNewBinaryDisplay">No binary selected</div><button class="btn" type="button" id="chooseNewBinary" disabled>Browse ZIP and choose binary</button></div><input id="editNewBinaryPath" type="hidden" value=""></div>` : `<div class="editor-field"><span class="jgs-field-label">Current ZIP size</span><div class="zip-size-panel"><strong>${escapeHtml(currentZipSizeLabel)}</strong><span>Current uploaded application archive</span><small>Maximum allowed for a replacement ZIP: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</small></div></div><div class="editor-field"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(data.install_folder || "Not specified")}</div></div><div class="editor-field full"><span class="jgs-field-label">Current ZIP and binary</span><div class="editor-binary"><div class="editor-binary-path" id="editCurrentBinaryDisplay">${escapeHtml(data.binary_path || "No binary path set")}</div><div class="btn-row"><button class="btn" type="button" id="downloadEditZip">Download current ZIP</button></div><div class="hint">This path is fixed for this application and cannot be changed from the editor.</div></div></div>`;
             const action = isNew ? '<button class="btn primary" id="submitNewVersion" type="button"><i class="fa-solid fa-cloud-arrow-up"></i> Submit new version</button>' : '<button class="btn primary" id="saveEditApplication" type="button"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>';
-            $("editAppContent").innerHTML = `<div class="editor-meta"><span>App ID #${escapeHtml(data.id)}</span><span>·</span><span>${escapeHtml(data.category || "Game")}</span><span>·</span><span>${escapeHtml(String(data.status || "").toUpperCase())}</span><span>·</span><span>${escapeHtml(data.version || "1.0")}</span><span>·</span><span>${escapeHtml(currentZipSizeLabel)}</span></div><div class="editor-grid">${editorField("Application title", "editTitle", data.title, { max: maxTitleLen, counter: true, hint: "Letters and underscores only. Spaces become underscores. Changing the display title does not change the install folder or binary path." })}${`<div class="editor-field"><label for="editCategory">Category</label><select id="editCategory"><option value="game" ${String(data.category || "game").toLowerCase() === "game" ? "selected" : ""}>Game</option><option value="emulator" ${String(data.category || "").toLowerCase() === "emulator" ? "selected" : ""}>Emulator</option><option value="tool" ${String(data.category || "").toLowerCase() === "tool" ? "selected" : ""}>Tool</option></select></div>`}${editorField("Version", "editVersion", data.version || "1.0", { max: maxVersionLen, counter: true })}${editorField("Source link (optional)", "editSourceLink", data.source_link || "", { type: "url", hint: "Link to your source code repository." })}${editorField("Description", "editDescription", data.description || "", { type: "textarea", max: maxDescriptionLen, counter: true, full: true, hint: `Maximum ${maxDescriptionLen} characters. Resizing is locked to keep the form layout stable.` })}<div class="editor-field full"><span class="jgs-field-label">Application artwork</span><div class="editor-artwork"><img id="editImagePreview" src="${src ? escapeHtml(src) : ""}" alt="Application artwork" onerror="jgArt(this)" style="${src ? "" : "display:none"}"><div class="artwork-actions"><button class="btn" type="button" id="chooseEditImage">Choose image and crop</button><button class="btn" type="button" id="clearEditImage">Keep current image</button><input id="editImageFile" type="file" accept="image/*" hidden><div class="hint" id="editImageHint">Artwork uses the 154:115 store ratio and keeps as much of the source resolution as possible.</div></div></div></div>${fileBlock}</div><div class="editor-actions"><button class="btn" type="button" id="cancelEditApplication">Cancel</button>${action}</div><div class="status" id="editAppStatus" aria-live="polite"></div>`;
+            $("editAppContent").innerHTML = `<div class="editor-meta"><span>App ID #${escapeHtml(data.id)}</span><span>·</span><span>${escapeHtml(data.category || "Game")}</span><span>·</span><span>${escapeHtml(String(data.status || "").toUpperCase())}</span><span>·</span><span>${escapeHtml(data.version || "1.0")}</span><span>·</span><span>${escapeHtml(currentZipSizeLabel)}</span></div><div class="editor-grid">${editorField("Application title", "editTitle", data.title, { disabled: isNew, max: maxTitleLen, counter: true, hint: isNew ? "The title is fixed while submitting a new version." : "Letters and underscores only. Renaming changes the display title, not the binary path or install folder." })}${editorCategoryField(data.category || "game", isNew)}${editorField("Version", "editVersion", data.version || "1.0", { max: maxVersionLen, counter: true })}${editorField("Source link (optional)", "editSourceLink", data.source_link || "", { type: "url", hint: "Link to your source code repository." })}${editorField("Description", "editDescription", data.description || "", { type: "textarea", max: maxDescriptionLen, counter: true, full: true, hint: `Maximum ${maxDescriptionLen} characters. Resizing is locked to keep the form layout stable.` })}<div class="editor-field full"><span class="jgs-field-label">Application artwork</span><div class="editor-artwork"><img id="editImagePreview" src="${src ? escapeHtml(src) : ""}" alt="Application artwork" onerror="jgArt(this)" style="${src ? "" : "display:none"}"><div class="artwork-actions"><button class="btn" type="button" id="chooseEditImage">Choose image and crop</button><button class="btn" type="button" id="clearEditImage">Keep current image</button><input id="editImageFile" type="file" accept="image/*" hidden><div class="hint" id="editImageHint">Artwork uses the 154:115 store ratio and keeps as much of the source resolution as possible.</div></div></div></div>${fileBlock}</div><div class="editor-actions"><button class="btn" type="button" id="cancelEditApplication">Cancel</button>${action}</div><div class="status" id="editAppStatus" aria-live="polite"></div>`;
             $("editAppModal").classList.add("open");
             wireEditFormEvents();
         }
@@ -4551,11 +4557,6 @@ html body button[data-revert-version] i {
                             }
                             catch (_) { }
                         }
-                        if (binarySelectorState.relativePath) {
-                            const full = fullBinaryPath(binarySelectorState.relativePath, field.value);
-                            $id("editNewBinaryPath").value = full;
-                            $id("editNewBinaryDisplay").textContent = full;
-                        }
                     }
                     updateEditorCounter(id, max);
                 });
@@ -4571,7 +4572,6 @@ html body button[data-revert-version] i {
         });
         $id("clearEditImage").addEventListener("click", () => { editCroppedBlob = null; editArtworkToken++; editCroppedDataUrl = ""; const src = safeImage(editingSubmission?.image_data) || DEFAULT_ARTWORK; const preview = $id("editImagePreview"); preview.src = src; preview.style.display = "block"; $id("editImageHint").textContent = "Keeping the current artwork."; });
         if (editMode === "edit") {
-            $id("changeEditBinary").addEventListener("click", () => openBinarySelectorForEdit(editingSubmission.id, editingSubmission.store_game_id, editingSubmission.binary_path || ""));
             $id("downloadEditZip").addEventListener("click", () => downloadFile("submission", editingSubmission.id));
             $id("saveEditApplication").addEventListener("click", saveCurrentVersion);
         }
@@ -4745,14 +4745,14 @@ html body button[data-revert-version] i {
         status.textContent = "Saving changes…";
         status.className = "status";
         try {
-            const title = $("editTitle").value.trim(), category = $("editCategory").value.trim(), version = $("editVersion").value.trim(), description = $("editDescription").value.trim(), source = $("editSourceLink").value.trim();
+            const title = $("editTitle").value.trim(), category = $("editCategory").value.trim().toLowerCase(), version = $("editVersion").value.trim(), description = $("editDescription").value.trim(), source = $("editSourceLink").value.trim();
             const languageIssue = getEditFormLanguageIssue();
             if (languageIssue) {
                 if (languageIssue.id)
                     $(languageIssue.id).focus();
                 throw Error(languageIssue.message);
             }
-            if (!title || !/^[A-Za-z_]+$/.test(title) || title.length > maxTitleLen)
+            if (!title || title.length > maxTitleLen || !/^[A-Za-z_]+$/.test(title))
                 throw Error(`Title must use letters and underscores only and be no longer than ${maxTitleLen} characters.`);
             if (!["game", "emulator", "tool"].includes(category))
                 throw Error("Choose a valid category.");
@@ -4799,7 +4799,7 @@ html body button[data-revert-version] i {
         if (!editingSubmission)
             return;
         const btn = $("submitNewVersion"), file = $("editZipFile")?.files?.[0];
-        let binaryPath = $("editNewBinaryPath")?.value || "";
+        let binaryPath = "";
         let editUploadId = null, editCancelRequested = false, editCancelConfirmed = false, editCancelAttemptFailed = false;
         const initialLanguageIssue = getEditFormLanguageIssue();
         if (initialLanguageIssue) {
@@ -4825,10 +4825,34 @@ html body button[data-revert-version] i {
                 throw Error("Please enter an application title.");
             if (title.length > maxTitleLen || !/^[A-Za-z_]+$/.test(title))
                 throw Error(`Title must use letters and underscores only and be no longer than ${maxTitleLen} characters.`);
-            if (binarySelectorState.relativePath)
-                binaryPath = fullBinaryPath(binarySelectorState.relativePath, title);
+            const savedInstallFolder = String(editingSubmission.install_folder || "").replace(/\\/g, "/").trim();
+            const fixedInstallFolder = savedInstallFolder ? (savedInstallFolder.endsWith("/") ? savedInstallFolder : savedInstallFolder + "/") : "";
+            const fixedBinaryPath = String(editingSubmission.binary_path || "").replace(/\\/g, "/").trim();
+            const fixedRelativePath = fixedBinaryPath.startsWith(fixedInstallFolder) ? fixedBinaryPath.slice(fixedInstallFolder.length) : "";
+            let selectedRelativePath = String(binarySelectorState.relativePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
+            if (!fixedInstallFolder || !fixedBinaryPath || !fixedRelativePath)
+                throw Error("This application has no valid saved binary path or install folder. Contact an administrator before submitting a new version.");
             if (!file)
                 throw Error("Please upload a new ZIP file.");
+            if (!selectedRelativePath)
+                throw Error("Select the existing application binary from the ZIP: " + fixedRelativePath);
+            try {
+                const inspectedZip = await JSZip.loadAsync(await file.arrayBuffer());
+                const entries = Object.keys(inspectedZip.files);
+                const rootFolders = entries.filter(name => name.includes("/") && name.split("/").length === 2 && name.endsWith("/"));
+                const rootFiles = entries.filter(name => !name.includes("/") && !name.endsWith("/"));
+                if (rootFolders.length === 1 && rootFiles.length === 0 && entries.every(name => name === rootFolders[0] || name.startsWith(rootFolders[0]))) {
+                    const rootPrefix = rootFolders[0];
+                    if (selectedRelativePath.startsWith(rootPrefix))
+                        selectedRelativePath = selectedRelativePath.slice(rootPrefix.length);
+                }
+            }
+            catch (zipError) {
+                throw Error("The uploaded ZIP could not be checked against the saved binary path.");
+            }
+            if (selectedRelativePath !== fixedRelativePath)
+                throw Error("The binary path is fixed for this application. Select the binary at: " + fixedRelativePath);
+            binaryPath = fixedBinaryPath;
             if (file.size > maxZipSize)
                 throw Error(`This ZIP is ${formatUploadSize(file.size)}; the maximum upload size is ${formatUploadLimit(maxZipSize, maxZipUnit)}.`);
             if (!binaryPath)
@@ -4846,7 +4870,7 @@ html body button[data-revert-version] i {
             fd.append("category", editingSubmission.category || "game");
             fd.append("version", version);
             fd.append("description", description);
-            fd.append("install_folder", fullInstallFolder(title));
+            fd.append("install_folder", fixedInstallFolder);
             fd.append("store_game_id", String(editingSubmission.store_game_id));
             fd.append("file", file, file.name);
             if (source)
@@ -5048,39 +5072,18 @@ html body button[data-revert-version] i {
             refreshEditFormLanguageState();
         }
     }
-    function fullInstallFolder(titleOverride = "") { const username = String(currentUser?.username || "user").trim().replace(/^@+/, "").replace(/[^A-Za-z0-9_-]/g, "_") || "user"; const safeTitle = String(titleOverride || editingSubmission?.title || "app").replace(/[^A-Za-z0-9]/g, "_") || "app"; return `/mnt/sdcard/bin/Joystick_Go_Store/games/${username}/${safeTitle}/`; }
-    function fullBinaryPath(relative, titleOverride = "") { const parts = String(relative || "").replace(/\\/g, "/").replace(/^\/+/, "").split("/").filter(Boolean); if (!parts.length || parts.some(part => part === "." || part === ".."))
-        throw Error("The selected binary path is invalid. Choose the binary again from the ZIP."); return fullInstallFolder(titleOverride) + parts.join("/"); }
-    async function openBinarySelectorForEdit(submissionId, storeGameId, currentPath) {
-        try {
-            showToast("Loading the current ZIP…", "info");
-            const url = API + (storeGameId ? "/api/store/download?id=" + encodeURIComponent(storeGameId) : "/api/submissions/download?id=" + encodeURIComponent(submissionId));
-            const response = await fetch(url, { headers: token ? { Authorization: "Bearer " + token } : {} });
-            if (!response.ok)
-                throw Error("Could not download the current ZIP.");
-            const blob = await response.blob();
-            const file = new File([blob], "application.zip", { type: "application/zip" });
-            binarySelectorState.zipFile = file;
-            binarySelectorState.selectedPath = "";
-            binarySelectorState.currentBinaryPath = currentPath || "";
-            binarySelectorState.onSelect = path => { const full = fullBinaryPath(path); $("editBinaryPath").value = full; $("editCurrentBinaryDisplay").textContent = full; showToast("Binary path updated.", "success"); };
-            $("binaryModalStatus").textContent = "Reading current ZIP…";
-            $("binarySelectorModal").classList.add("open");
-            await loadBinaryTreeFromFile(file);
-        }
-        catch (e) {
-            showToast(e.message || "Unable to open ZIP binary selector.", "error");
-        }
-    }
     function openBinarySelectorForNewVersion() {
         const file = binarySelectorState.zipFile;
         if (!file) {
             showToast("Choose a ZIP first.", "error");
             return;
         }
-        binarySelectorState.currentBinaryPath = binarySelectorState.relativePath ? "/" + binarySelectorState.relativePath : "";
+        const savedInstallFolder = String(editingSubmission?.install_folder || "").replace(/\\/g, "/").trim();
+        const fixedInstallFolder = savedInstallFolder ? (savedInstallFolder.endsWith("/") ? savedInstallFolder : savedInstallFolder + "/") : "";
+        const savedBinaryPath = String(editingSubmission?.binary_path || "").replace(/\\/g, "/").trim();
+        binarySelectorState.currentBinaryPath = fixedInstallFolder && savedBinaryPath.startsWith(fixedInstallFolder) ? savedBinaryPath.slice(fixedInstallFolder.length) : "";
         binarySelectorState.selectedPath = "";
-        binarySelectorState.onSelect = path => { const full = fullBinaryPath(path, $("editTitle").value.trim()); $("editNewBinaryPath").value = full; $("editNewBinaryDisplay").textContent = full; showToast("Binary selected.", "success"); };
+        binarySelectorState.onSelect = path => { const selected = String(path || "").replace(/\\/g, "/").replace(/^\/+/, ""); $("editNewBinaryPath").value = selected; $("editNewBinaryDisplay").textContent = selected; showToast("Binary selected.", "success"); };
         $("binaryModalStatus").textContent = "Reading ZIP…";
         $("binarySelectorModal").classList.add("open");
         loadBinaryTreeFromFile(file);
@@ -5158,7 +5161,7 @@ html body button[data-revert-version] i {
                         break;
                     rendered++;
                     const isBinary = binaryExt.test(f.path);
-                    const isCurrent = !!(binarySelectorState.currentBinaryPath && (binarySelectorState.currentBinaryPath === f.path || binarySelectorState.currentBinaryPath.endsWith("/" + f.path)));
+                    const isCurrent = !!(binarySelectorState.currentBinaryPath && (binarySelectorState.currentBinaryPath === f.path || binarySelectorState.currentBinaryPath.endsWith("/" + f.path) || f.path.endsWith("/" + binarySelectorState.currentBinaryPath)));
                     if (isCurrent)
                         binarySelectorState.selectedPath = f.path;
                     const btn = document.createElement("button");

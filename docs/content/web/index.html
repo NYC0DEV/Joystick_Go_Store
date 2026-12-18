@@ -23,7 +23,7 @@ html body .brand-copy::after{content:"";display:block;width:100%;height:2px;marg
 html body .detail-tab.is-active:not(#jgs-t1):not(#jgs-t2),html body .detail-tab[aria-pressed="true"]:not(#jgs-t1):not(#jgs-t2),html body .profile-tab.is-active:not(#jgs-t1):not(#jgs-t2),html body .profile-tab[aria-pressed="true"]:not(#jgs-t1):not(#jgs-t2),html body .side .nav-btn.active:not(#jgs-t1):not(#jgs-t2){background-color:transparent!important;background-image:linear-gradient(110deg,#7c3aed45,#2563eb20)!important;border:1px solid #8b5cf64d!important;color:#f7f5ff!important;box-shadow:none!important}
 </style>
 
-<script id="jgs-window-outside-close">(function () {
+<script>(function () {
     var WINDOW_SEL = '.jgsv-overlay,.editor-overlay,.modal-overlay,.contact-overlay,.account-delete-overlay,.overlay';
     function isWindowBackdrop(el) {
         if (!el || el.nodeType !== 1)
@@ -1777,14 +1777,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
 
 </style>
 <style>
-.app-banner{width:100%;aspect-ratio:16/5;max-height:300px;margin:0 0 15px;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:#080a17}
-.app-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
-.screenshot-gallery{margin-top:18px}
-.screenshot-gallery .section-heading{margin-bottom:10px}
-.screenshot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
-.screenshot-card{min-width:0;overflow:hidden;aspect-ratio:16/9;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:var(--screenshot-fill,#080a17)}
-.screenshot-card img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:transparent}
-@media(max-width:560px){.app-banner{aspect-ratio:16/6;border-radius:14px}.screenshot-grid{grid-template-columns:minmax(0,1fr)}}
+.app-banner{width:100%;aspect-ratio:16/5;max-height:290px;min-height:115px;overflow:hidden;border-radius:16px;margin-bottom:16px;background:#080a17}.app-banner img{display:block;width:100%;height:100%;object-fit:cover}.screenshot-gallery{margin-top:14px}.screenshot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.screenshot-item{display:block;min-width:0;aspect-ratio:16/9;overflow:hidden;border:1px solid rgba(167,139,250,.22);border-radius:12px;background-color:var(--screenshot-background,#080a17)}.screenshot-item img{display:block;width:100%;height:100%;object-fit:contain}.screenshot-item:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}@media(max-width:640px){.app-banner{border-radius:12px;margin-bottom:12px}.screenshot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 </style>
 </head>
 <body class="jgs-app-page">
@@ -1856,10 +1849,6 @@ function head(g){
 }
 function body(g){
  var img=jgsImgSrc(g);
- var bannerUrl=typeof g.banner_image==='string'&&/^https?:\/\//i.test(g.banner_image)?g.banner_image:'';
- var previewImages=Array.isArray(g.preview_images)?g.preview_images.filter(function(url){return typeof url==='string'&&/^https?:\/\//i.test(url)}).slice(0,3):[];
- var previewBackground=typeof g.background_color==='string'&&/^#[0-9a-f]{6}$/i.test(g.background_color)?g.background_color:'#080a17';
- var banner=bannerUrl?'<div class="app-banner"><img src="'+esc(bannerUrl)+'" alt="Application banner" loading="lazy" decoding="async"></div>':'';
  var au=esc(authorName(g));
  var author=profileHref(g);
  var src=String(g.source_link||'');
@@ -1868,6 +1857,11 @@ function body(g){
  var title=esc(g.title||'Untitled');
  var downloads=(Number(g.downloads)||0).toLocaleString();
  var version=esc(g.version||'—');
+ var backgroundColor=/^#[0-9a-f]{6}$/i.test(String(g.background_color||''))?String(g.background_color):'#080a17';
+ var bannerUrl=typeof g.banner_url==='string'&&/^(https:\/\/|\/)/i.test(g.banner_url)?g.banner_url:'';
+ var banner=bannerUrl?'<div class="app-banner" style="background-color:'+backgroundColor+'"><img src="'+esc(bannerUrl)+'" alt="'+esc(g.title||'Application')+' banner" loading="lazy"></div>':'';
+ var previews=Array.isArray(g.preview_images)?g.preview_images.filter(function(url){return typeof url==='string'&&/^(https:\/\/|\/)/i.test(url)}).slice(0,3):[];
+ var screenshotGallery=previews.length?'<section class="detail-card screenshot-gallery" style="--screenshot-background:'+backgroundColor+'"><div class="section-heading"><div><h2>Screenshots</h2><p>Application preview images</p></div></div><div class="screenshot-grid">'+previews.map(function(url,index){return '<a class="screenshot-item" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="Open screenshot '+(index+1)+'"><img src="'+esc(url)+'" alt="Screenshot '+(index+1)+'" loading="lazy"></a>'}).join('')+'</div></section>':'';
  var hero='<section class="app-hero" aria-label="Application summary">'
   +'<div class="app-cover">'+(img?'<img src="'+img+'" alt="" decoding="async">':'<i class="fa-solid '+catIcon(g.category)+'" aria-hidden="true"></i>')+'</div>'
   +'<div class="app-hero-copy"><h1>'+title+'</h1>'
@@ -1885,8 +1879,8 @@ function body(g){
  var overview='<section class="detail-section" data-app-panel="overview" aria-label="Application overview">'
   +'<div class="section-heading"><div><h2>Overview</h2><p>About this application</p></div></div>'
   +'<div class="detail-card"><div class="lbl">Description</div><div class="desc">'+desc+'</div></div>'
+  +screenshotGallery
   +'<div class="quick-facts"><div class="quick-fact"><small>Category</small><strong>'+category+'</strong></div><div class="quick-fact"><small>Version</small><strong>'+version+'</strong></div><div class="quick-fact"><small>Downloads</small><strong>'+downloads+'</strong></div><div class="quick-fact"><small>File size</small><strong>'+fsize(g.file_size)+'</strong></div></div>'
-  +(previewImages.length?'<div class="screenshot-gallery"><div class="section-heading"><div><h2>Screenshots</h2><p>Application preview images</p></div></div><div class="screenshot-grid">'+previewImages.map(function(url,index){return '<div class="screenshot-card" style="--screenshot-fill:'+previewBackground+'"><img src="'+esc(url)+'" alt="Application screenshot '+(index+1)+'" loading="lazy" decoding="async"></div>'}).join('')+'</div></div>':'')
   +'</section>';
  var grid='<div class="grid">'
   +'<div><small>Version</small><span>'+version+'</span></div>'
@@ -1905,7 +1899,7 @@ function body(g){
  var authorPanel='<section class="detail-section" data-app-panel="author" aria-label="More applications by this author" hidden>'
   +'<div class="section-heading"><div><h2>More by '+au+'</h2><p>Other published applications from this author</p></div></div>'
   +'<div id="moreWrap"><div class="skel" style="width:100%;height:76px" aria-hidden="true"></div></div></section>';
- return hero+banner+tabs+overview+details+authorPanel;
+ return banner+hero+tabs+overview+details+authorPanel;
 }
 var __jgsTab='overview';
  function activateAppTab(name){__jgsTab=name;
@@ -5392,7 +5386,7 @@ html body #appCard .jgs-desc-toggle:hover{background:#1b1e35!important;border-co
 html body #appCard .jgs-desc-toggle .jgs-desc-dots{font-size:15px!important;line-height:1!important;letter-spacing:1px!important;color:#f7f7ff!important}
 html body #appCard .jgs-desc-toggle[aria-expanded="true"] .jgs-desc-dots{display:none!important}
 <\/style>
-<script id="jgs-final-fixes-js">
+<script>
 (function(){
   var raf=0;
   function build(d){
@@ -13889,11 +13883,6 @@ html body header.topline>a.brand-mark>.brand-copy {
   justify-content:center!important;
 }
 </style>
-<style>
-html body .apps .card .thumb,html body .more-grid .card .thumb,html body #moreWrap .card .thumb,html body #grid .card .thumb,html body #apps .card .thumb{width:154px!important;height:115px!important;min-width:0!important;min-height:0!important;max-width:154px!important;max-height:115px!important;flex:0 0 154px!important;aspect-ratio:154/115!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:12px!important;background:#080a17!important}
-html body .apps .card .thumb>img,html body .more-grid .card .thumb>img,html body #moreWrap .card .thumb>img,html body #grid .card .thumb>img,html body #apps .card .thumb>img{display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;object-fit:contain!important;object-position:center!important}
-@media(max-width:680px){html body .apps .card .thumb,html body .more-grid .card .thumb,html body #moreWrap .card .thumb,html body #grid .card .thumb,html body #apps .card .thumb{width:clamp(108px,34vw,154px)!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:154px!important;max-height:none!important;flex:0 0 auto!important;aspect-ratio:154/115!important}}
-</style>
 </head>
 <body class="jgs-home-page">
 <script>window.jgsSplashDone = function () { };
@@ -14227,6 +14216,10 @@ html body .apps .card .thumb>img,html body .more-grid .card .thumb>img,html body
             + '</div>'
             + '</div></div>';
         var desc = '<div class="lbl">Description</div><div class="desc">' + esc(String(g.description || '').trim() || 'No description yet.') + '</div>';
+        var mediaBackground = /^#[0-9a-f]{6}$/i.test(String(g.background_color || '')) ? String(g.background_color) : '#080a17';
+        var bannerHtml = typeof g.banner_url === 'string' && /^(https:\/\/|\/)/i.test(g.banner_url) ? '<div style="width:100%;aspect-ratio:16/5;max-height:200px;overflow:hidden;border-radius:12px;background:' + mediaBackground + '"><img src="' + esc(g.banner_url) + '" alt="Application banner" style="width:100%;height:100%;object-fit:cover"></div>' : '';
+        var previewList = Array.isArray(g.preview_images) ? g.preview_images.slice(0, 3) : [];
+        var previewHtml = previewList.length ? '<div class="lbl">Screenshots</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0">' + previewList.map(function (url, index) { return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="aspect-ratio:16/9;overflow:hidden;border-radius:9px;background:' + mediaBackground + '"><img src="' + esc(url) + '" alt="Screenshot ' + (index + 1) + '" style="width:100%;height:100%;object-fit:contain"></a>'; }).join('') + '</div>' : '';
         var grid = '<div class="lbl">Details</div><div class="dgrid">'
             + '<div><small>Version</small><span>' + esc(g.version || '—') + '</span></div>'
             + '<div><small>Category</small><span>' + cat + '</span></div>'
@@ -14237,7 +14230,7 @@ html body .apps .card .thumb>img,html body .more-grid .card .thumb>img,html body
             + (g.binary_path ? '<div><small>Binary</small><span class="mono">' + esc(g.binary_path) + '</span></div>' : '')
             + '<div><small>Install Folder</small><span class="mono">' + esc(g.install_folder || '—') + '</span></div>'
             + '</div>';
-        $('detailCard').innerHTML = head + hero + desc + grid;
+        $('detailCard').innerHTML = head + bannerHtml + hero + desc + previewHtml + grid;
         $('detailOverlay').classList.add('show');
     }
     function closeNotifications() { var o = $('notificationsOverlay'); if (o) {
@@ -18634,54 +18627,5 @@ html body:not(#jgsF1):not(#jgsF2):not(#jgsF3):not(#jgsF4):not(#jgsF5):not(#jgsF6
 html body:not(#jgsF1):not(#jgsF2):not(#jgsF3):not(#jgsF4):not(#jgsF5):not(#jgsF6):not(#jgsF7):not(#jgsF8):not(#jgsF9) #sortSelect option{background:#111426;color:#f7f7ff}
 </style>
 <script src="https://joystick-store-proxy.joystick-go-store.workers.dev/assets/jgs-notifications-live.js" defer></script>
-
-<style id="jgs-index-card-media-size">
-html body #grid .card .thumb,
-html body #apps .card .thumb,
-html body #moreWrap .card .thumb,
-html body .search-results .card .thumb,
-html body .author-overlay .card .thumb,
-html body .apps .card .thumb,
-html body .more-grid .card .thumb,
-html body #searchPanel #searchResults .card .thumb {
-  box-sizing:border-box!important;
-  width:154px!important;height:115px!important;
-  min-width:0!important;min-height:0!important;
-  max-width:154px!important;max-height:115px!important;
-  flex:0 0 154px!important;aspect-ratio:154 / 115!important;
-  overflow:hidden!important;border-radius:12px!important;
-  background:#080a17!important;
-}
-html body #grid .card .thumb>img,
-html body #apps .card .thumb>img,
-html body #moreWrap .card .thumb>img,
-html body .search-results .card .thumb>img,
-html body .author-overlay .card .thumb>img,
-html body .apps .card .thumb>img,
-html body .more-grid .card .thumb>img,
-html body #searchPanel #searchResults .card .thumb>img {
-  display:block!important;width:100%!important;height:100%!important;
-  min-width:100%!important;min-height:100%!important;
-  max-width:100%!important;max-height:100%!important;
-  margin:0!important;padding:0!important;
-  object-fit:contain!important;object-position:center!important;
-  border:0!important;border-radius:inherit!important;
-}
-@media(max-width:680px){
-  html body #grid .card .thumb,
-  html body #apps .card .thumb,
-  html body #moreWrap .card .thumb,
-  html body .search-results .card .thumb,
-  html body .author-overlay .card .thumb,
-  html body .apps .card .thumb,
-  html body .more-grid .card .thumb,
-  html body #searchPanel #searchResults .card .thumb {
-    width:clamp(108px,34vw,154px)!important;height:auto!important;
-    min-width:0!important;min-height:0!important;
-    max-width:154px!important;max-height:none!important;
-    flex:0 0 auto!important;aspect-ratio:154 / 115!important;
-  }
-}
-</style>
 </body>
 </html>
