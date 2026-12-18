@@ -4024,8 +4024,8 @@ html body button[data-revert-version] i {
     const DEFAULT_ARTWORK = "https://raw.githubusercontent.com/NYC0DEV/Joystick_Go_Store/main/docs/content/game/game1.avif";
     const $ = id => document.getElementById(id);
     let token = null, currentUser = null, submissions = [], groups = [], page = 1, perPage = 10, toastTimer = null, refreshTimer = null;
-    let maxTitleLen = 15, maxVersionLen = 10, maxDescriptionLen = 100, maxZipSize = 50 * 1024 * 1024, maxZipUnit = "MB", editLimitsPromise = null;
-    let editingSubmission = null, editMode = "edit", editCroppedBlob = null, editCroppedDataUrl = "", editArtworkJob = null, editArtworkToken = 0, editCropImage = null, editCropUrl = "", editCropDrag = null, uploadXHR = null, activeEditUploadId = null;
+    let maxTitleLen = 15, maxVersionLen = 10, maxDescriptionLen = 100, maxZipSize = 50 * 1024 * 1024, maxZipUnit = "MB", maxPreviewImages = 3, editMaxImageBytes = 4 * 1024 * 1024, editLimitsPromise = null;
+    let editingSubmission = null, editMode = "edit", editCroppedBlob = null, editCroppedDataUrl = "", editArtworkJob = null, editArtworkToken = 0, editCropImage = null, editCropUrl = "", editCropDrag = null, uploadXHR = null, activeEditUploadId = null, editPreviewItems = [], editBackgroundBlob = null, editBannerBlob = null, editBackgroundPreviewUrl = "";
     let pageExitCancellationTriggered = false;
     let binarySelectorState = { zipFile: null, selectedPath: "", relativePath: "", currentBinaryPath: "", onSelect: null };
     let versionManagerGroup = null, versionManagerActiveId = null;
@@ -4351,7 +4351,7 @@ html body button[data-revert-version] i {
         if (editLimitsPromise)
             return editLimitsPromise;
         editLimitsPromise = (async () => {
-            const [lengths, size] = await Promise.all([apiFetch("/api/settings/max-lengths").catch(() => null), apiFetch("/api/settings/max-upload-size").catch(() => null)]);
+            const [lengths, size, previewLimit, imageLimit] = await Promise.all([apiFetch("/api/settings/max-lengths").catch(() => null), apiFetch("/api/settings/max-upload-size").catch(() => null), apiFetch("/api/settings/max-preview-images").catch(() => null), apiFetch("/api/settings/max-image-size").catch(() => null)]);
             if (lengths) {
                 maxTitleLen = Math.max(1, Number(lengths.title) || 15);
                 maxVersionLen = Math.max(1, Number(lengths.version) || 10);
@@ -4361,6 +4361,8 @@ html body button[data-revert-version] i {
                 maxZipUnit = String(size.unit || "MB").toUpperCase() === "KB" ? "KB" : "MB";
                 maxZipSize = Number(size.maxSize);
             }
+            if (previewLimit && Number.isInteger(Number(previewLimit.maxCount))) maxPreviewImages = Math.max(0, Math.min(10, Number(previewLimit.maxCount)));
+            if (imageLimit && Number(imageLimit.maxBytes) > 0) editMaxImageBytes = Number(imageLimit.maxBytes);
             else if (!(Number(maxZipSize) > 0)) {
                 maxZipUnit = "MB";
                 maxZipSize = 50 * 1024 * 1024;
@@ -4385,6 +4387,12 @@ html body button[data-revert-version] i {
         if (modal)
             modal.classList.remove("open");
         editingSubmission = null;
+        editPreviewItems.forEach(item => { if (item.url) URL.revokeObjectURL(item.url); });
+        editPreviewItems = [];
+        if (editBackgroundPreviewUrl) URL.revokeObjectURL(editBackgroundPreviewUrl);
+        editBackgroundPreviewUrl = "";
+        editBackgroundBlob = null;
+        editBannerBlob = null;
         editCroppedBlob = null;
         editArtworkToken++;
         editCroppedDataUrl = "";
@@ -4434,10 +4442,10 @@ html body button[data-revert-version] i {
             return `<div class="editor-field${full}"><label for="${id}">${label}${limit}</label><textarea id="${id}" maxlength="${opts.max || ""}" rows="3" ${disabled}>${escapeHtml(value || "")}</textarea>${counter}${hint}</div>`;
         return `<div class="editor-field${full}"><label for="${id}">${label}${limit}</label><input id="${id}" type="${type}" value="${escapeHtml(value || "")}" maxlength="${opts.max || ""}" ${disabled}>${counter}${hint}</div>`;
     }
-    function editorCategoryField(value, disabled = false) {
+    function editorCategoryField(value) {
         const selected = String(value || "game").toLowerCase();
-        const options = [["game", "Game"], ["emulator", "Emulator"], ["tool", "Tool"]];
-        return `<div class="editor-field"><label for="editCategory">Category</label><select id="editCategory" ${disabled ? "disabled" : ""}>${options.map(([key, label]) => `<option value="${key}" ${selected === key ? "selected" : ""}>${label}</option>`).join("")}</select><div class="hint">Choose the category tag shown on the store listing.</div></div>`;
+        const label = selected === "emulator" ? "Emulator" : selected === "tool" ? "Tool" : "Game";
+        return `<div class="editor-field"><label>Category</label><div class="readonly">${label}</div></div>`;
     }
     async function openEditApplication(id, mode = "edit", targetId = null) {
         try {
@@ -4474,15 +4482,23 @@ html body button[data-revert-version] i {
             binarySelectorState.relativePath = "";
             binarySelectorState.currentBinaryPath = data.binary_path || "";
             const isNew = mode === "new";
+            editPreviewItems.forEach(item => { if (item.url) URL.revokeObjectURL(item.url); });
+            editPreviewItems = isNew ? (Array.isArray(data.preview_images) ? data.preview_images : []).map((url, index) => ({ kind: "old", index, src: url, name: "Screenshot " + (index + 1) })) : [];
+            editBackgroundBlob = null;
+            editBannerBlob = null;
+            if (editBackgroundPreviewUrl) URL.revokeObjectURL(editBackgroundPreviewUrl);
+            editBackgroundPreviewUrl = "";
             const currentZipSizeLabel = formatBytes(Number(data.file_size) || 0);
             $("editAppTitle").textContent = isNew ? "Create New Version: " + data.title : "Edit App: " + data.title;
-            $("editAppSubtitle").textContent = isNew ? "Upload a replacement ZIP and submit it for admin approval." : "Edit the app title, category, version details, description, source link, or artwork. The binary path and install folder stay locked.";
+            $("editAppSubtitle").textContent = isNew ? "Choose a new ZIP and select its binary for this app." : "Edit the title, version, description, source link, or artwork.";
             const src = safeImage(data.image_data) || DEFAULT_ARTWORK;
-            const fileBlock = isNew ? `<div class="editor-field full"><label for="editZipFile">New application ZIP</label><div class="zip-size-panel" role="status" aria-live="polite"><strong>Maximum ZIP upload size: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</strong><span id="editZipInfo">No file selected yet. Choose a ZIP package up to ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}, then select its main binary.</span></div><input id="editZipFile" type="file" accept=".zip,application/zip"></div><div class="editor-field full"><span class="jgs-field-label">New binary</span><div class="editor-binary"><div class="editor-binary-path" id="editNewBinaryDisplay">No binary selected</div><button class="btn" type="button" id="chooseNewBinary" disabled>Browse ZIP and choose binary</button></div><input id="editNewBinaryPath" type="hidden" value=""></div>` : `<div class="editor-field"><span class="jgs-field-label">Current ZIP size</span><div class="zip-size-panel"><strong>${escapeHtml(currentZipSizeLabel)}</strong><span>Current uploaded application archive</span><small>Maximum allowed for a replacement ZIP: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</small></div></div><div class="editor-field"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(data.install_folder || "Not specified")}</div></div><div class="editor-field full"><span class="jgs-field-label">Current ZIP and binary</span><div class="editor-binary"><div class="editor-binary-path" id="editCurrentBinaryDisplay">${escapeHtml(data.binary_path || "No binary path set")}</div><div class="btn-row"><button class="btn" type="button" id="downloadEditZip">Download current ZIP</button></div><div class="hint">This path is fixed for this application and cannot be changed from the editor.</div></div></div>`;
+            const fileBlock = isNew ? `<div class="editor-field full"><label for="editZipFile">New application ZIP</label><div class="zip-size-panel" role="status" aria-live="polite"><strong>Maximum ZIP upload size: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</strong><span id="editZipInfo">No file selected yet. Choose a ZIP package, then select its main binary.</span></div><input id="editZipFile" type="file" accept=".zip,application/zip"></div><div class="editor-field full"><span class="jgs-field-label">New binary</span><div class="editor-binary"><div class="editor-binary-path" id="editNewBinaryDisplay">No binary selected</div><button class="btn" type="button" id="chooseNewBinary" disabled>Browse ZIP and choose binary</button></div><input id="editNewBinaryPath" type="hidden" value=""></div>` : `<div class="editor-field"><span class="jgs-field-label">Current ZIP size</span><div class="zip-size-panel"><strong>${escapeHtml(currentZipSizeLabel)}</strong><span>Current uploaded application archive</span><small>Maximum allowed for a replacement ZIP: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</small></div></div><div class="editor-field"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(data.install_folder || "Not specified")}</div></div><div class="editor-field full"><span class="jgs-field-label">Current ZIP and binary</span><div class="editor-binary"><div class="editor-binary-path" id="editCurrentBinaryDisplay">${escapeHtml(data.binary_path || "No binary path set")}</div><div class="btn-row"><button class="btn" type="button" id="downloadEditZip">Download current ZIP</button></div></div></div>`;
+            const previewBlock = isNew ? `<div class="editor-field full"><label for="editPreviewImages">Preview screenshots</label><input id="editPreviewImages" type="file" accept="image/*" multiple hidden><button class="btn" type="button" id="chooseEditPreviews">Add screenshots</button><div id="editPreviewList" style="display:grid;gap:8px;margin-top:10px;"></div><div class="hint" id="editPreviewCounter">0 / ${maxPreviewImages}</div></div><div class="editor-field full"><label for="editBackgroundColor">Artwork background</label><div class="btn-row"><input id="editBackgroundColor" type="color" value="${escapeHtml(data.background_color || "#080a17")}"><input id="editBackgroundImage" type="file" accept="image/*" hidden><button class="btn" type="button" id="chooseEditBackground">Choose background image</button><span id="editBackgroundStatus">${data.background_image ? "Current background image" : "No background image"}</span></div></div><div class="editor-field full"><label for="editBannerImage">Store banner</label><input id="editBannerImage" type="file" accept="image/*"><span id="editBannerStatus">${data.banner_image ? "Current banner will be kept unless replaced" : "No banner selected"}</span></div>` : "";
             const action = isNew ? '<button class="btn primary" id="submitNewVersion" type="button"><i class="fa-solid fa-cloud-arrow-up"></i> Submit new version</button>' : '<button class="btn primary" id="saveEditApplication" type="button"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>';
-            $("editAppContent").innerHTML = `<div class="editor-meta"><span>App ID #${escapeHtml(data.id)}</span><span>·</span><span>${escapeHtml(data.category || "Game")}</span><span>·</span><span>${escapeHtml(String(data.status || "").toUpperCase())}</span><span>·</span><span>${escapeHtml(data.version || "1.0")}</span><span>·</span><span>${escapeHtml(currentZipSizeLabel)}</span></div><div class="editor-grid">${editorField("Application title", "editTitle", data.title, { disabled: isNew, max: maxTitleLen, counter: true, hint: isNew ? "The title is fixed while submitting a new version." : "Letters and underscores only. Renaming changes the display title, not the binary path or install folder." })}${editorCategoryField(data.category || "game", isNew)}${editorField("Version", "editVersion", data.version || "1.0", { max: maxVersionLen, counter: true })}${editorField("Source link (optional)", "editSourceLink", data.source_link || "", { type: "url", hint: "Link to your source code repository." })}${editorField("Description", "editDescription", data.description || "", { type: "textarea", max: maxDescriptionLen, counter: true, full: true, hint: `Maximum ${maxDescriptionLen} characters. Resizing is locked to keep the form layout stable.` })}<div class="editor-field full"><span class="jgs-field-label">Application artwork</span><div class="editor-artwork"><img id="editImagePreview" src="${src ? escapeHtml(src) : ""}" alt="Application artwork" onerror="jgArt(this)" style="${src ? "" : "display:none"}"><div class="artwork-actions"><button class="btn" type="button" id="chooseEditImage">Choose image and crop</button><button class="btn" type="button" id="clearEditImage">Keep current image</button><input id="editImageFile" type="file" accept="image/*" hidden><div class="hint" id="editImageHint">Artwork uses the 154:115 store ratio and keeps as much of the source resolution as possible.</div></div></div></div>${fileBlock}</div><div class="editor-actions"><button class="btn" type="button" id="cancelEditApplication">Cancel</button>${action}</div><div class="status" id="editAppStatus" aria-live="polite"></div>`;
+            $("editAppContent").innerHTML = `<div class="editor-meta"><span>App ID #${escapeHtml(data.id)}</span><span>·</span><span>${escapeHtml(data.category || "Game")}</span><span>·</span><span>${escapeHtml(String(data.status || "").toUpperCase())}</span><span>·</span><span>${escapeHtml(data.version || "1.0")}</span><span>·</span><span>${escapeHtml(currentZipSizeLabel)}</span></div><div class="editor-grid">${editorField("Application title", "editTitle", data.title, { max: maxTitleLen, counter: true })}${editorCategoryField(data.category || "game")}${editorField("Version", "editVersion", data.version || "1.0", { max: maxVersionLen, counter: true })}${editorField("Source link (optional)", "editSourceLink", data.source_link || "", { type: "url" })}${editorField("Description", "editDescription", data.description || "", { type: "textarea", max: maxDescriptionLen, counter: true, full: true })}<div class="editor-field full"><span class="jgs-field-label">Application artwork</span><div class="editor-artwork"><img id="editImagePreview" src="${src ? escapeHtml(src) : ""}" alt="Application artwork" onerror="jgArt(this)" style="${src ? "" : "display:none"}"><div class="artwork-actions"><button class="btn" type="button" id="chooseEditImage">Choose image and crop</button><button class="btn" type="button" id="clearEditImage">Keep current image</button><input id="editImageFile" type="file" accept="image/*" hidden><div class="hint" id="editImageHint">Choose an image or keep the current artwork.</div></div></div></div>${previewBlock}${fileBlock}</div><div class="editor-actions"><button class="btn" type="button" id="cancelEditApplication">Cancel</button>${action}</div><div class="status" id="editAppStatus" aria-live="polite"></div>`;
             $("editAppModal").classList.add("open");
             wireEditFormEvents();
+            if (isNew) renderEditPreviewList();
         }
         catch (e) {
             showToast(e.message || "Unable to open application editor.", "error");
@@ -4538,6 +4554,73 @@ html body button[data-revert-version] i {
         }
         return !issue && !busy;
     }
+    function renderEditPreviewList() {
+        const list = $("editPreviewList"), counter = $("editPreviewCounter"), add = $("chooseEditPreviews");
+        if (!list || !counter || !add) return;
+        list.replaceChildren();
+        editPreviewItems.forEach((item, index) => {
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;align-items:center;gap:10px;padding:8px;border:1px solid rgba(167,139,250,.2);border-radius:10px;background:rgba(8,10,23,.55);";
+            const image = document.createElement("img");
+            image.src = item.url || item.src;
+            image.alt = "Screenshot " + (index + 1);
+            image.width = 68;
+            image.height = 50;
+            image.style.cssText = "width:68px;height:50px;object-fit:cover;border-radius:7px;flex:0 0 68px;";
+            const name = document.createElement("span");
+            name.textContent = item.name || ("Screenshot " + (index + 1));
+            name.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;";
+            const actions = document.createElement("div");
+            actions.style.cssText = "display:flex;gap:5px;";
+            [["↑", index > 0, "up"], ["↓", index < editPreviewItems.length - 1, "down"], ["×", true, "remove"]].forEach(([label, enabled, action]) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "btn";
+                button.textContent = label;
+                button.disabled = !enabled;
+                button.addEventListener("click", () => {
+                    if (action === "remove") {
+                        if (item.url) URL.revokeObjectURL(item.url);
+                        editPreviewItems.splice(index, 1);
+                    }
+                    else {
+                        const other = action === "up" ? index - 1 : index + 1;
+                        [editPreviewItems[index], editPreviewItems[other]] = [editPreviewItems[other], editPreviewItems[index]];
+                    }
+                    renderEditPreviewList();
+                });
+                actions.append(button);
+            });
+            row.append(image, name, actions);
+            list.append(row);
+        });
+        counter.textContent = editPreviewItems.length + " / " + maxPreviewImages;
+        add.disabled = editPreviewItems.length >= maxPreviewImages;
+    }
+    async function addEditPreviewFiles(files) {
+        for (const file of Array.from(files || [])) {
+            if (editPreviewItems.length >= maxPreviewImages) {
+                showToast("The screenshot limit is " + maxPreviewImages + ".", "error");
+                break;
+            }
+            if (!file.type || !file.type.startsWith("image/")) {
+                showToast("Choose a valid screenshot image.", "error");
+                continue;
+            }
+            if (file.size > editMaxImageBytes) {
+                showToast("This screenshot exceeds the configured image size limit.", "error");
+                continue;
+            }
+            try {
+                const blob = await window.JGSImageAVIF.fromBlob(file, { quality: 1, lossless: true, subsample: 3, qualityAlpha: -1, speed: 3, bitDepth: 8 });
+                if (!blob || blob.type !== "image/avif" || blob.size > editMaxImageBytes) throw new Error("The converted screenshot exceeds the configured image size limit.");
+                editPreviewItems.push({ kind: "new", blob, url: URL.createObjectURL(blob), name: file.name });
+                renderEditPreviewList();
+            }
+            catch (error) { showToast(error.message || "Could not add this screenshot.", "error"); }
+        }
+        $("editPreviewImages").value = "";
+    }
     function wireEditFormEvents() {
         const $id = id => document.getElementById(id);
         $id("cancelEditApplication").addEventListener("click", closeEditApplication);
@@ -4571,6 +4654,36 @@ html body button[data-revert-version] i {
                 openEditCropForFile(f);
         });
         $id("clearEditImage").addEventListener("click", () => { editCroppedBlob = null; editArtworkToken++; editCroppedDataUrl = ""; const src = safeImage(editingSubmission?.image_data) || DEFAULT_ARTWORK; const preview = $id("editImagePreview"); preview.src = src; preview.style.display = "block"; $id("editImageHint").textContent = "Keeping the current artwork."; });
+        if (editMode === "new") {
+            $id("chooseEditPreviews").addEventListener("click", () => $id("editPreviewImages").click());
+            $id("editPreviewImages").addEventListener("change", event => addEditPreviewFiles(event.target.files));
+            $id("chooseEditBackground").addEventListener("click", () => $id("editBackgroundImage").click());
+            $id("editBackgroundImage").addEventListener("change", async event => {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+                try {
+                    if (file.size > editMaxImageBytes) throw new Error("The background image exceeds the configured image size limit.");
+                    const blob = await window.JGSImageAVIF.fromBlob(file, { quality: 1, lossless: true, subsample: 3, qualityAlpha: -1, speed: 3, bitDepth: 8 });
+                    if (!blob || blob.type !== "image/avif" || blob.size > editMaxImageBytes) throw new Error("The background image exceeds the configured image size limit.");
+                    editBackgroundBlob = blob;
+                    if (editBackgroundPreviewUrl) URL.revokeObjectURL(editBackgroundPreviewUrl);
+                    editBackgroundPreviewUrl = URL.createObjectURL(blob);
+                    $id("editBackgroundStatus").textContent = file.name;
+                }
+                catch (error) { showToast(error.message || "Could not use this background image.", "error"); event.target.value = ""; }
+            });
+            $id("editBannerImage").addEventListener("change", async event => {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+                try {
+                    if (file.size > editMaxImageBytes) throw new Error("The banner image exceeds the configured image size limit.");
+                    editBannerBlob = await window.JGSImageAVIF.fromBlob(file, { quality: 1, lossless: true, subsample: 3, qualityAlpha: -1, speed: 3, bitDepth: 8 });
+                    if (!editBannerBlob || editBannerBlob.type !== "image/avif" || editBannerBlob.size > editMaxImageBytes) throw new Error("The banner image exceeds the configured image size limit.");
+                    $id("editBannerStatus").textContent = file.name;
+                }
+                catch (error) { editBannerBlob = null; showToast(error.message || "Could not use this banner image.", "error"); event.target.value = ""; }
+            });
+        }
         if (editMode === "edit") {
             $id("downloadEditZip").addEventListener("click", () => downloadFile("submission", editingSubmission.id));
             $id("saveEditApplication").addEventListener("click", saveCurrentVersion);
@@ -4745,7 +4858,7 @@ html body button[data-revert-version] i {
         status.textContent = "Saving changes…";
         status.className = "status";
         try {
-            const title = $("editTitle").value.trim(), category = $("editCategory").value.trim().toLowerCase(), version = $("editVersion").value.trim(), description = $("editDescription").value.trim(), source = $("editSourceLink").value.trim();
+            const title = $("editTitle").value.trim(), version = $("editVersion").value.trim(), description = $("editDescription").value.trim(), source = $("editSourceLink").value.trim();
             const languageIssue = getEditFormLanguageIssue();
             if (languageIssue) {
                 if (languageIssue.id)
@@ -4754,8 +4867,6 @@ html body button[data-revert-version] i {
             }
             if (!title || title.length > maxTitleLen || !/^[A-Za-z_]+$/.test(title))
                 throw Error(`Title must use letters and underscores only and be no longer than ${maxTitleLen} characters.`);
-            if (!["game", "emulator", "tool"].includes(category))
-                throw Error("Choose a valid category.");
             if (!version || version.length > maxVersionLen)
                 throw Error(`Version is required and must be no longer than ${maxVersionLen} characters.`);
             if (description.length > maxDescriptionLen)
@@ -4765,7 +4876,7 @@ html body button[data-revert-version] i {
             if (editArtworkJob)
                 await editArtworkJob;
             const subPath = "/api/submissions/" + encodeURIComponent(editingSubmission.id);
-            const payload = { title, category, version, description, source_link: source };
+            const payload = { title, version, description, source_link: source };
             await apiFetch(subPath, { method: "PUT", body: JSON.stringify(payload) });
             if (editCroppedBlob) {
                 if (editCroppedBlob.type !== "image/avif")
@@ -4850,9 +4961,7 @@ html body button[data-revert-version] i {
             catch (zipError) {
                 throw Error("The uploaded ZIP could not be checked against the saved binary path.");
             }
-            if (selectedRelativePath !== fixedRelativePath)
-                throw Error("The binary path is fixed for this application. Select the binary at: " + fixedRelativePath);
-            binaryPath = fixedBinaryPath;
+            binaryPath = fixedInstallFolder + selectedRelativePath;
             if (file.size > maxZipSize)
                 throw Error(`This ZIP is ${formatUploadSize(file.size)}; the maximum upload size is ${formatUploadLimit(maxZipSize, maxZipUnit)}.`);
             if (!binaryPath)
@@ -4882,6 +4991,20 @@ html body button[data-revert-version] i {
                     throw Error("Artwork must be uploaded as an AVIF file. Please try again.");
                 fd.append("image", imageBlob, "app-artwork.avif");
             }
+            const previewOrder = [];
+            let newPreviewIndex = 0;
+            editPreviewItems.forEach(item => {
+                if (item.kind === "old") previewOrder.push("old:" + item.index);
+                else {
+                    fd.append("preview_image", item.blob, "preview.avif");
+                    previewOrder.push("new:" + newPreviewIndex++);
+                }
+            });
+            fd.append("replace_preview_images", "true");
+            fd.append("preview_order", JSON.stringify(previewOrder));
+            fd.append("background_color", $("editBackgroundColor").value || editingSubmission.background_color || "#080a17");
+            if (editBackgroundBlob) fd.append("background_image", editBackgroundBlob, "background.avif");
+            if (editBannerBlob) fd.append("banner_image", editBannerBlob, "banner.avif");
             const beforeAnnounceLanguageIssue = getEditFormLanguageIssue();
             if (beforeAnnounceLanguageIssue)
                 throw Error(beforeAnnounceLanguageIssue.message);

@@ -5048,16 +5048,16 @@ html body .admin-container .jgs-admin-sort-label{flex:0 0 auto!important;margin:
             </div>
 
             <div class="settings-group">
-                <div style="font-weight:400;font-size:14px;color:#ddd;margin-bottom:10px;">🖼️ Screenshot Preview Limit</div>
-                <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap;">
-                    <div class="field" style="flex:1;min-width:150px;">
-                        <label for="maxScreenshotPreviewsInput">Maximum screenshot previews (0–3)</label>
-                        <input type="number" id="maxScreenshotPreviewsInput" min="0" max="3" step="1" value="3">
+                <div style="font-weight:400;font-size:14px;color:#ddd;margin-bottom:10px;">🖼️ Preview Screenshots</div>
+                <div class="row">
+                    <div class="field" style="flex:1;">
+                        <label for="maxPreviewImagesInput">Maximum screenshots per application (0–10)</label>
+                        <input type="number" id="maxPreviewImagesInput" min="0" max="10" step="1" value="3" style="width:100%;" />
                     </div>
-                    <button class="btn btn-success" type="button" onclick="saveMaxScreenshotPreviews()">💾 Save</button>
+                    <div><button class="btn btn-success" type="button" onclick="saveMaxPreviewImages()">💾 Save</button></div>
                 </div>
-                <div id="maxScreenshotPreviewsStatus" role="status" aria-live="polite" style="font-size:13px;margin-top:6px;color:rgba(255,255,255,0.4);"></div>
-                <div style="font-size:12px;color:rgba(255,255,255,0.2);margin-top:4px;">Choose how many screenshot preview images members may add. Set 0 to disable screenshot previews. The maximum supported value is 3.</div>
+                <div id="maxPreviewImagesStatus" role="status" aria-live="polite" style="font-size:13px;margin-top:6px;color:rgba(255,255,255,0.4);"></div>
+                <div style="font-size:12px;color:rgba(255,255,255,0.2);margin-top:4px;">Current limit: <span id="currentMaxPreviewImages">3</span></div>
             </div>
 
             <div class="settings-group">
@@ -5855,7 +5855,7 @@ async function loadAdminData(initialUser) {
         Promise.allSettled([
             loadMaxUploadSize(),
             loadMaxImageSize(),
-            loadMaxScreenshotPreviews(),
+            loadMaxPreviewImages(),
             loadMaxExtractedZipSize(),
             loadMaxLengths(),
             loadAdminPasskeySettings(),
@@ -6486,6 +6486,39 @@ async function saveMaxUploadSize() {
         }
     }
 }
+async function loadMaxPreviewImages() {
+    const input = $('maxPreviewImagesInput');
+    const current = $('currentMaxPreviewImages');
+    try {
+        const data = await apiFetch('/api/settings/max-preview-images');
+        const count = Math.max(0, Math.min(10, Number(data && data.maxCount) || 0));
+        if (input) input.value = String(count);
+        if (current) current.textContent = String(count);
+    }
+    catch (e) {
+        if (input) input.value = '3';
+        if (current) current.textContent = '3';
+    }
+}
+async function saveMaxPreviewImages() {
+    const input = $('maxPreviewImagesInput');
+    const status = $('maxPreviewImagesStatus');
+    const count = Number(input && input.value);
+    if (!Number.isInteger(count) || count < 0 || count > 10) {
+        if (status) { status.textContent = 'Choose a number from 0 to 10.'; status.style.color = '#ff6b6b'; }
+        return;
+    }
+    try {
+        const data = await apiFetch('/api/settings/max-preview-images', { method: 'PUT', body: JSON.stringify({ maxCount: count }) });
+        const saved = Number(data && data.maxCount);
+        if ($('currentMaxPreviewImages')) $('currentMaxPreviewImages').textContent = String(saved);
+        if (status) { status.textContent = 'Screenshot limit updated to ' + saved + '.'; status.style.color = '#50dca0'; }
+        showToast('Screenshot limit updated!', 'success');
+    }
+    catch (e) {
+        if (status) { status.textContent = 'Error: ' + (e.message || 'Unable to save the screenshot limit.'); status.style.color = '#ff6b6b'; }
+    }
+}
 async function loadMaxImageSize() {
     try {
         const data = await apiFetch('/api/settings/max-image-size');
@@ -6534,52 +6567,6 @@ async function saveMaxImageSize() {
     catch (e) {
         if (status) {
             status.textContent = 'Error: ' + e.message;
-            status.style.color = '#ff6b6b';
-        }
-    }
-}
-async function loadMaxScreenshotPreviews() {
-    const input = $('maxScreenshotPreviewsInput');
-    const status = $('maxScreenshotPreviewsStatus');
-    try {
-        const data = await apiFetch('/api/settings/max-screenshots');
-        const count = Math.max(0, Math.min(3, Math.trunc(Number(data && data.maxCount) || 0)));
-        if (input) input.value = String(count);
-        if (status) {
-            status.textContent = 'Current limit: ' + count + ' screenshot preview' + (count === 1 ? '' : 's') + '.';
-            status.style.color = 'rgba(255,255,255,0.45)';
-        }
-    }
-    catch (error) {
-        if (input) input.value = '3';
-        if (status) {
-            status.textContent = 'Could not load the screenshot preview limit: ' + (error.message || 'Request failed.');
-            status.style.color = '#ff6b6b';
-        }
-    }
-}
-async function saveMaxScreenshotPreviews() {
-    const input = $('maxScreenshotPreviewsInput');
-    const status = $('maxScreenshotPreviewsStatus');
-    const count = Number(input && input.value);
-    if (!Number.isInteger(count) || count < 0 || count > 3) {
-        if (status) {
-            status.textContent = 'Enter a whole number from 0 to 3.';
-            status.style.color = '#ff6b6b';
-        }
-        return;
-    }
-    try {
-        await apiFetch('/api/settings/max-screenshots', { method: 'PUT', body: JSON.stringify({ maxCount: count }) });
-        if (status) {
-            status.textContent = 'Screenshot preview limit updated to ' + count + '.';
-            status.style.color = '#50dca0';
-        }
-        showToast('Screenshot preview limit updated!', 'success');
-    }
-    catch (error) {
-        if (status) {
-            status.textContent = 'Error: ' + (error.message || 'Request failed.');
             status.style.color = '#ff6b6b';
         }
     }
@@ -7196,8 +7183,6 @@ function openSubmissionDetail(submissionId) {
                     <div style="font-size:12px;color:rgba(255,255,255,0.2);margin-top:4px;">Created: ${dateStr}${updatedStr ? ' · Updated: ' + updatedStr : ''}</div>
                     ${editDiffHtml}
                     ${(currentSub.image_data || currentSub.image_url) ? `<div style="margin-top:8px;"><img src="${adminSafeImageUrl(window.jgsNormalizeImage ? window.jgsNormalizeImage(currentSub.image_data || currentSub.image_url) : (currentSub.image_data || currentSub.image_url || 'https://raw.githubusercontent.com/NYC0DEV/Joystick_Go_Store/main/docs/content/game/game1.avif'))}" width="154" height="115" style="max-width:154px;max-height:115px;border-radius:8px;object-fit:contain;background:rgba(0,0,0,0.2);cursor:pointer;" loading="lazy" onerror="jgsImgError(this)" onclick="window.open(this.src,'_blank')" /></div>` : ''}
-                    ${currentSub.banner_data ? `<div style="margin-top:10px;"><div style="font-size:12px;color:rgba(255,255,255,0.35);margin-bottom:5px;">App banner</div><img src="${adminSafeImageUrl(currentSub.banner_data)}" alt="App banner" style="display:block;width:100%;max-width:420px;max-height:150px;object-fit:cover;border-radius:9px;background:#080a17;cursor:pointer;" loading="lazy" onerror="jgsImgError(this)" onclick="window.open(this.src,'_blank')"></div>` : ''}
-                    ${Array.isArray(currentSub.screenshots) && currentSub.screenshots.length ? `<div style="margin-top:10px;"><div style="font-size:12px;color:rgba(255,255,255,0.35);margin-bottom:5px;">Screenshot previews</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:8px;border-radius:9px;background:${/^#[0-9a-fA-F]{6}$/.test(String(currentSub.background_color || '')) ? currentSub.background_color : '#080a17'};max-width:560px;">${currentSub.screenshots.slice(0,3).map((url,index)=>`<img src="${adminSafeImageUrl(url)}" alt="Screenshot preview ${index + 1}" style="display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:6px;background:transparent;cursor:pointer;" loading="lazy" onerror="jgsImgError(this)" onclick="window.open(this.src,'_blank')">`).join('')}</div></div>` : ''}
                     ${currentSub.install_folder ? `<div style="font-size:11px;color:rgba(255,255,255,0.2);margin-top:4px;">📂 Install: ${adminEscapeHtml(currentSub.install_folder)}</div>` : ''}
                 </div>
                 <div class="actions" style="margin-top:16px;">
@@ -9032,8 +9017,6 @@ function renderVersionView(v) {
     const imageHtml = (v.image_data || v.image_url) ?
         `<img src="${adminSafeImageUrl(window.jgsNormalizeImage ? window.jgsNormalizeImage(v.image_data || v.image_url) : (v.image_data || v.image_url || 'https://raw.githubusercontent.com/NYC0DEV/Joystick_Go_Store/main/docs/content/game/game1.avif'))}" width="154" height="115" style="max-width:154px;max-height:115px;border-radius:8px;object-fit:contain;background:rgba(0,0,0,0.2);" loading="lazy" onerror="jgsImgError(this)" />` :
         'No image';
-    const bannerHtml = v.banner_data ? `<div style="margin-top:8px;"><div style="font-size:12px;color:rgba(255,255,255,0.35);margin-bottom:5px;">App banner</div><img src="${adminSafeImageUrl(v.banner_data)}" alt="App banner" style="display:block;width:100%;max-width:420px;max-height:150px;object-fit:cover;border-radius:9px;background:#080a17;" loading="lazy" onerror="jgsImgError(this)"></div>` : '';
-    const screenshotHtml = Array.isArray(v.screenshots) && v.screenshots.length ? `<div style="margin-top:8px;"><div style="font-size:12px;color:rgba(255,255,255,0.35);margin-bottom:5px;">Screenshot previews</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:8px;border-radius:9px;background:${/^#[0-9a-fA-F]{6}$/.test(String(v.background_color || '')) ? v.background_color : '#080a17'};max-width:560px;">${v.screenshots.slice(0,3).map((url,index)=>`<img src="${adminSafeImageUrl(url)}" alt="Screenshot preview ${index + 1}" style="display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:6px;background:transparent;" loading="lazy" onerror="jgsImgError(this)">`).join('')}</div></div>` : '';
     const sourceLink = v.source_link || null;
     const binaryPath = v.binary_path || null;
     let installFolder = v.install_folder || '—';
@@ -9070,10 +9053,8 @@ function renderVersionView(v) {
                         ${v.file_name ? `<div style="margin-top:8px;font-size:14px;color:rgba(255,255,255,0.3);">File Name</div><div style="font-size:14px;color:rgba(255,255,255,0.6);">${adminEscapeHtml(v.file_name)}</div>` : ''}
                         ${v.store_game_id ? `<div style="margin-top:8px;font-size:14px;color:rgba(255,255,255,0.3);">Store Game ID</div><div style="font-size:14px;color:rgba(255,255,255,0.6);">${v.store_game_id}</div>` : ''}
                     </div>
-                    <div style="flex:0 0 auto;min-width:200px;max-width:560px;width:100%;">
+                    <div style="flex:0 0 auto;">
                         ${imageHtml}
-                        ${bannerHtml}
-                        ${screenshotHtml}
                     </div>
                 </div>
                 <div class="actions" style="margin-top:16px;">
