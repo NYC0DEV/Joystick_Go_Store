@@ -1776,6 +1776,16 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
 @media(max-width:560px){html body .jgsv-actions .jgsv-btn{flex:1 1 auto!important}}
 
 </style>
+<style>
+.app-banner{width:100%;aspect-ratio:16/5;max-height:300px;margin:0 0 15px;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:#080a17}
+.app-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.screenshot-gallery{margin-top:18px}
+.screenshot-gallery .section-heading{margin-bottom:10px}
+.screenshot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.screenshot-card{min-width:0;overflow:hidden;aspect-ratio:16/9;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:var(--screenshot-fill,#080a17)}
+.screenshot-card img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:transparent}
+@media(max-width:560px){.app-banner{aspect-ratio:16/6;border-radius:14px}.screenshot-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body class="jgs-app-page">
 
@@ -1846,6 +1856,10 @@ function head(g){
 }
 function body(g){
  var img=jgsImgSrc(g);
+ var bannerUrl=typeof g.banner_image==='string'&&/^https?:\/\//i.test(g.banner_image)?g.banner_image:'';
+ var previewImages=Array.isArray(g.preview_images)?g.preview_images.filter(function(url){return typeof url==='string'&&/^https?:\/\//i.test(url)}).slice(0,3):[];
+ var previewBackground=typeof g.background_color==='string'&&/^#[0-9a-f]{6}$/i.test(g.background_color)?g.background_color:'#080a17';
+ var banner=bannerUrl?'<div class="app-banner"><img src="'+esc(bannerUrl)+'" alt="Application banner" loading="lazy" decoding="async"></div>':'';
  var au=esc(authorName(g));
  var author=profileHref(g);
  var src=String(g.source_link||'');
@@ -1872,6 +1886,7 @@ function body(g){
   +'<div class="section-heading"><div><h2>Overview</h2><p>About this application</p></div></div>'
   +'<div class="detail-card"><div class="lbl">Description</div><div class="desc">'+desc+'</div></div>'
   +'<div class="quick-facts"><div class="quick-fact"><small>Category</small><strong>'+category+'</strong></div><div class="quick-fact"><small>Version</small><strong>'+version+'</strong></div><div class="quick-fact"><small>Downloads</small><strong>'+downloads+'</strong></div><div class="quick-fact"><small>File size</small><strong>'+fsize(g.file_size)+'</strong></div></div>'
+  +(previewImages.length?'<div class="screenshot-gallery"><div class="section-heading"><div><h2>Screenshots</h2><p>Application preview images</p></div></div><div class="screenshot-grid">'+previewImages.map(function(url,index){return '<div class="screenshot-card" style="--screenshot-fill:'+previewBackground+'"><img src="'+esc(url)+'" alt="Application screenshot '+(index+1)+'" loading="lazy" decoding="async"></div>'}).join('')+'</div></div>':'')
   +'</section>';
  var grid='<div class="grid">'
   +'<div><small>Version</small><span>'+version+'</span></div>'
@@ -1890,7 +1905,7 @@ function body(g){
  var authorPanel='<section class="detail-section" data-app-panel="author" aria-label="More applications by this author" hidden>'
   +'<div class="section-heading"><div><h2>More by '+au+'</h2><p>Other published applications from this author</p></div></div>'
   +'<div id="moreWrap"><div class="skel" style="width:100%;height:76px" aria-hidden="true"></div></div></section>';
- return hero+tabs+overview+details+authorPanel;
+ return hero+banner+tabs+overview+details+authorPanel;
 }
 var __jgsTab='overview';
  function activateAppTab(name){__jgsTab=name;
@@ -13874,6 +13889,11 @@ html body header.topline>a.brand-mark>.brand-copy {
   justify-content:center!important;
 }
 </style>
+<style>
+html body .apps .card .thumb,html body .more-grid .card .thumb,html body #moreWrap .card .thumb,html body #grid .card .thumb,html body #apps .card .thumb{width:154px!important;height:115px!important;min-width:0!important;min-height:0!important;max-width:154px!important;max-height:115px!important;flex:0 0 154px!important;aspect-ratio:154/115!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:12px!important;background:#080a17!important}
+html body .apps .card .thumb>img,html body .more-grid .card .thumb>img,html body #moreWrap .card .thumb>img,html body #grid .card .thumb>img,html body #apps .card .thumb>img{display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;object-fit:contain!important;object-position:center!important}
+@media(max-width:680px){html body .apps .card .thumb,html body .more-grid .card .thumb,html body #moreWrap .card .thumb,html body #grid .card .thumb,html body #apps .card .thumb{width:clamp(108px,34vw,154px)!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:154px!important;max-height:none!important;flex:0 0 auto!important;aspect-ratio:154/115!important}}
+</style>
 </head>
 <body class="jgs-home-page">
 <script>window.jgsSplashDone = function () { };
@@ -14122,7 +14142,7 @@ html body header.topline>a.brand-mark>.brand-copy {
         g.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No apps found</div>';
         $('pager').innerHTML = '';
         return;
-    } var __h = items.map(function (x) { var au = esc(x.display_name || x.author || x.username || 'unknown'), ar = esc(authorRef(x)), img = jgsImgSrc(x); return '<article class="card" data-id="' + esc(x.id) + '"><span class="card-version-badge" title="Current version">v' + esc(x.version || '1.0') + '</span><div><div class="card-top"><div class="thumb" style="background-color:' + (/^#[0-9a-f]{6}$/i.test(String(x.background_color || '')) ? esc(x.background_color) : '#080a17') + ' !important">' + (img ? '<img src="' + img + '" alt="" width="104" height="104" loading="lazy">' : '<i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i>') + (state.cat === 'all' ? '<span class="card-cat-badge" title="' + esc(catLabel(x.category)) + '"><i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i></span>' : '') + '</div><div style="min-width:0">' + (state.cat === 'all' ? '<span class="cat">' + esc(catLabel(x.category)) + '</span>' : '') + '<h3>' + esc(x.title) + '</h3></div></div></div><p>' + esc(x.description || '') + '</p><div class="meta"><span><i class="fa-solid fa-download"></i> ' + (Number(x.downloads) || 0).toLocaleString() + '</span><span class="jgs-by-line"><a data-author="' + ar + '">By ' + au + '</a>' + (Number(x.author_admin) === 1 || Number(x.author_verified) === 1 ? (function () { var q = 'jgsVG' + Math.random().toString(36).slice(2, 8); return '<span class="jgs-author-seal" role="img" aria-label="Verified" title="Verified"><svg viewBox="1.6 1.6 20.8 20.8" aria-hidden="true" focusable="false"><defs><linearGradient id="' + q + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><path d="M12.00 1.60 L14.33 3.31 L17.20 2.99 L18.36 5.64 L21.01 6.80 L20.69 9.67 L22.40 12.00 L20.69 14.33 L21.01 17.20 L18.36 18.36 L17.20 21.01 L14.33 20.69 L12.00 22.40 L9.67 20.69 L6.80 21.01 L5.64 18.36 L2.99 17.20 L3.31 14.33 L1.60 12.00 L3.31 9.67 L2.99 6.80 L5.64 5.64 L6.80 2.99 L9.67 3.31 Z" fill="url(#' + q + ')"/><path d="M7.6 12.4l2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; })() : '') + '</span></div><div class="card-actions"><button class="btn" data-dl="' + esc(x.id) + '" type="button"><i class="fa-solid fa-download"></i> Download</button>' + (/^https?:\/\//i.test(String(x.source_link || '')) ? '<a class="btn" href="' + esc(x.source_link) + '" target="_blank" rel="noopener noreferrer" data-source-link><i class="fa-solid fa-code"></i> Source</a>' : '') + '</div></article>'; }).join(''); if (g.__h !== __h || !g.querySelector('.card:not(.jgs-skel-card)')) {
+    } var __h = items.map(function (x) { var au = esc(x.display_name || x.author || x.username || 'unknown'), ar = esc(authorRef(x)), img = jgsImgSrc(x); return '<article class="card" data-id="' + esc(x.id) + '"><span class="card-version-badge" title="Current version">v' + esc(x.version || '1.0') + '</span><div><div class="card-top"><div class="thumb">' + (img ? '<img src="' + img + '" alt="" width="104" height="104" loading="lazy">' : '<i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i>') + (state.cat === 'all' ? '<span class="card-cat-badge" title="' + esc(catLabel(x.category)) + '"><i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i></span>' : '') + '</div><div style="min-width:0">' + (state.cat === 'all' ? '<span class="cat">' + esc(catLabel(x.category)) + '</span>' : '') + '<h3>' + esc(x.title) + '</h3></div></div></div><p>' + esc(x.description || '') + '</p><div class="meta"><span><i class="fa-solid fa-download"></i> ' + (Number(x.downloads) || 0).toLocaleString() + '</span><span class="jgs-by-line"><a data-author="' + ar + '">By ' + au + '</a>' + (Number(x.author_admin) === 1 || Number(x.author_verified) === 1 ? (function () { var q = 'jgsVG' + Math.random().toString(36).slice(2, 8); return '<span class="jgs-author-seal" role="img" aria-label="Verified" title="Verified"><svg viewBox="1.6 1.6 20.8 20.8" aria-hidden="true" focusable="false"><defs><linearGradient id="' + q + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><path d="M12.00 1.60 L14.33 3.31 L17.20 2.99 L18.36 5.64 L21.01 6.80 L20.69 9.67 L22.40 12.00 L20.69 14.33 L21.01 17.20 L18.36 18.36 L17.20 21.01 L14.33 20.69 L12.00 22.40 L9.67 20.69 L6.80 21.01 L5.64 18.36 L2.99 17.20 L3.31 14.33 L1.60 12.00 L3.31 9.67 L2.99 6.80 L5.64 5.64 L6.80 2.99 L9.67 3.31 Z" fill="url(#' + q + ')"/><path d="M7.6 12.4l2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; })() : '') + '</span></div><div class="card-actions"><button class="btn" data-dl="' + esc(x.id) + '" type="button"><i class="fa-solid fa-download"></i> Download</button>' + (/^https?:\/\//i.test(String(x.source_link || '')) ? '<a class="btn" href="' + esc(x.source_link) + '" target="_blank" rel="noopener noreferrer" data-source-link><i class="fa-solid fa-code"></i> Source</a>' : '') + '</div></article>'; }).join(''); if (g.__h !== __h || !g.querySelector('.card:not(.jgs-skel-card)')) {
         var __o = {};
         g.querySelectorAll('.card[data-id] .thumb img').forEach(function (m) { var c = m.closest('.card'); if (c && !m.__fb)
             __o[c.dataset.id] = m; });
@@ -14206,10 +14226,6 @@ html body header.topline>a.brand-mark>.brand-copy {
             + '<button class="btn" data-author-more="' + ar + '" type="button"><i class="fa-solid fa-layer-group"></i> More by author</button>'
             + '</div>'
             + '</div></div>';
-        var mediaBg = /^#[0-9a-f]{6}$/i.test(String(g.background_color || '')) ? String(g.background_color).toLowerCase() : '#080a17';
-        var bannerMarkup = g.banner_image ? '<div class="jgs-detail-banner" style="background-color:' + esc(mediaBg) + '"><img src="' + esc(g.banner_image) + '" alt="' + esc(g.title || 'Application banner') + '"></div>' : '';
-        var previewList = Array.isArray(g.preview_images) ? g.preview_images.filter(function (url) { return typeof url === 'string' && /^https?:\/\//i.test(url); }).slice(0, 3) : [];
-        var screenshotsMarkup = previewList.length ? '<div class="jgs-detail-screenshots"><div class="lbl">Screenshots</div><div class="jgs-detail-screenshot-grid">' + previewList.map(function (url, index) { return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="background-color:' + esc(mediaBg) + '"><img src="' + esc(url) + '" alt="' + esc(g.title || 'Application') + ' screenshot ' + (index + 1) + '"></a>'; }).join('') + '</div></div>' : '';
         var desc = '<div class="lbl">Description</div><div class="desc">' + esc(String(g.description || '').trim() || 'No description yet.') + '</div>';
         var grid = '<div class="lbl">Details</div><div class="dgrid">'
             + '<div><small>Version</small><span>' + esc(g.version || '—') + '</span></div>'
@@ -14221,7 +14237,7 @@ html body header.topline>a.brand-mark>.brand-copy {
             + (g.binary_path ? '<div><small>Binary</small><span class="mono">' + esc(g.binary_path) + '</span></div>' : '')
             + '<div><small>Install Folder</small><span class="mono">' + esc(g.install_folder || '—') + '</span></div>'
             + '</div>';
-        $('detailCard').innerHTML = head + bannerMarkup + hero + screenshotsMarkup + desc + grid;
+        $('detailCard').innerHTML = head + hero + desc + grid;
         $('detailOverlay').classList.add('show');
     }
     function closeNotifications() { var o = $('notificationsOverlay'); if (o) {
@@ -14496,7 +14512,7 @@ html body header.topline>a.brand-mark>.brand-copy {
     setInterval(function () { if (state.user)
         refreshBadge(); }, 30000);
     var srId = 0, srTimer = null, srFocus = null;
-    function cardHTML(x) { var au = esc(x.display_name || x.author || x.username || 'unknown'), ar = esc(authorRef(x)), img = jgsImgSrc(x); return '<article class="card" data-id="' + esc(x.id) + '" tabindex="0" role="link" aria-label="Open application: ' + esc(x.title || 'Untitled application') + '"><span class="card-version-badge" title="Current version">v' + esc(x.version || '1.0') + '</span><div><div class="card-top"><div class="thumb" style="background-color:' + (/^#[0-9a-f]{6}$/i.test(String(x.background_color || '')) ? esc(x.background_color) : '#080a17') + ' !important">' + (img ? '<img src="' + img + '" alt="" width="104" height="104" loading="lazy">' : '<i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i>') + '</div><div style="min-width:0"><h3>' + esc(x.title) + '</h3></div></div></div><p>' + esc(x.description || '') + '</p><div class="meta"><span><i class="fa-solid fa-download"></i> ' + (Number(x.downloads) || 0).toLocaleString() + '</span><span class="jgs-by-line"><a data-author="' + ar + '">By ' + au + '</a>' + (Number(x.author_admin) === 1 || Number(x.author_verified) === 1 ? (function () { var q = 'jgsVG' + Math.random().toString(36).slice(2, 8); return '<span class="jgs-author-seal" role="img" aria-label="Verified" title="Verified"><svg viewBox="1.6 1.6 20.8 20.8" aria-hidden="true" focusable="false"><defs><linearGradient id="' + q + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><path d="M12.00 1.60 L14.33 3.31 L17.20 2.99 L18.36 5.64 L21.01 6.80 L20.69 9.67 L22.40 12.00 L20.69 14.33 L21.01 17.20 L18.36 18.36 L17.20 21.01 L14.33 20.69 L12.00 22.40 L9.67 20.69 L6.80 21.01 L5.64 18.36 L2.99 17.20 L3.31 14.33 L1.60 12.00 L3.31 9.67 L2.99 6.80 L5.64 5.64 L6.80 2.99 L9.67 3.31 Z" fill="url(#' + q + ')"/><path d="M7.6 12.4l2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; })() : '') + '</span></div><div class="card-actions"><button class="btn" data-dl="' + esc(x.id) + '" type="button"><i class="fa-solid fa-download"></i> Download</button>' + (/^https?:\/\//i.test(String(x.source_link || '')) ? '<a class="btn" href="' + esc(x.source_link) + '" target="_blank" rel="noopener noreferrer" data-source-link><i class="fa-solid fa-code"></i> Source</a>' : '') + '</div></article>'; }
+    function cardHTML(x) { var au = esc(x.display_name || x.author || x.username || 'unknown'), ar = esc(authorRef(x)), img = jgsImgSrc(x); return '<article class="card" data-id="' + esc(x.id) + '" tabindex="0" role="link" aria-label="Open application: ' + esc(x.title || 'Untitled application') + '"><span class="card-version-badge" title="Current version">v' + esc(x.version || '1.0') + '</span><div><div class="card-top"><div class="thumb">' + (img ? '<img src="' + img + '" alt="" width="104" height="104" loading="lazy">' : '<i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i>') + '</div><div style="min-width:0"><h3>' + esc(x.title) + '</h3></div></div></div><p>' + esc(x.description || '') + '</p><div class="meta"><span><i class="fa-solid fa-download"></i> ' + (Number(x.downloads) || 0).toLocaleString() + '</span><span class="jgs-by-line"><a data-author="' + ar + '">By ' + au + '</a>' + (Number(x.author_admin) === 1 || Number(x.author_verified) === 1 ? (function () { var q = 'jgsVG' + Math.random().toString(36).slice(2, 8); return '<span class="jgs-author-seal" role="img" aria-label="Verified" title="Verified"><svg viewBox="1.6 1.6 20.8 20.8" aria-hidden="true" focusable="false"><defs><linearGradient id="' + q + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><path d="M12.00 1.60 L14.33 3.31 L17.20 2.99 L18.36 5.64 L21.01 6.80 L20.69 9.67 L22.40 12.00 L20.69 14.33 L21.01 17.20 L18.36 18.36 L17.20 21.01 L14.33 20.69 L12.00 22.40 L9.67 20.69 L6.80 21.01 L5.64 18.36 L2.99 17.20 L3.31 14.33 L1.60 12.00 L3.31 9.67 L2.99 6.80 L5.64 5.64 L6.80 2.99 L9.67 3.31 Z" fill="url(#' + q + ')"/><path d="M7.6 12.4l2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; })() : '') + '</span></div><div class="card-actions"><button class="btn" data-dl="' + esc(x.id) + '" type="button"><i class="fa-solid fa-download"></i> Download</button>' + (/^https?:\/\//i.test(String(x.source_link || '')) ? '<a class="btn" href="' + esc(x.source_link) + '" target="_blank" rel="noopener noreferrer" data-source-link><i class="fa-solid fa-code"></i> Source</a>' : '') + '</div></article>'; }
     function srMsg(m) { var r = $('searchResults'); r.className = 'search-results'; r.innerHTML = '<div class="empty"><div class="icon"><svg class="jgs-search-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.6"></circle><path d="M15.6 15.6 20.6 20.6"></path></svg></div><p>' + esc(m) + '</p></div>'; }
     function srAuthors(q) {
         var n = String(q || '').trim().toLowerCase();
@@ -18618,17 +18634,54 @@ html body:not(#jgsF1):not(#jgsF2):not(#jgsF3):not(#jgsF4):not(#jgsF5):not(#jgsF6
 html body:not(#jgsF1):not(#jgsF2):not(#jgsF3):not(#jgsF4):not(#jgsF5):not(#jgsF6):not(#jgsF7):not(#jgsF8):not(#jgsF9) #sortSelect option{background:#111426;color:#f7f7ff}
 </style>
 <script src="https://joystick-store-proxy.joystick-go-store.workers.dev/assets/jgs-notifications-live.js" defer></script>
-<style>
-html body #grid .card .card-top{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
-html body #grid .card .thumb{box-sizing:border-box!important;width:256px!important;max-width:100%!important;height:150px!important;min-height:150px!important;max-height:150px!important;min-width:0!important;flex:0 0 150px!important;aspect-ratio:256/150!important;overflow:hidden!important;border-radius:13px!important;background:#080a17!important}
-html body #grid .card .thumb>img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center!important;padding:0!important;border-radius:inherit!important}
-html body #grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))!important}
-.jgs-detail-banner{width:100%;max-height:270px;aspect-ratio:8/3;overflow:hidden;border-radius:14px;margin:0 0 18px;border:1px solid rgba(255,255,255,.09)}
-.jgs-detail-banner img{display:block;width:100%;height:100%;object-fit:cover}
-.jgs-detail-screenshots{margin:0 0 18px}
-.jgs-detail-screenshot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.jgs-detail-screenshot-grid a{display:block;aspect-ratio:16/9;overflow:hidden;border-radius:12px;border:1px solid rgba(255,255,255,.1)}
-.jgs-detail-screenshot-grid img{display:block;width:100%;height:100%;object-fit:contain}
-@media(max-width:600px){html body #grid{grid-template-columns:1fr!important}html body #grid .card .thumb{width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:256/150!important;flex-basis:auto!important}}
-</style></body>
+
+<style id="jgs-index-card-media-size">
+html body #grid .card .thumb,
+html body #apps .card .thumb,
+html body #moreWrap .card .thumb,
+html body .search-results .card .thumb,
+html body .author-overlay .card .thumb,
+html body .apps .card .thumb,
+html body .more-grid .card .thumb,
+html body #searchPanel #searchResults .card .thumb {
+  box-sizing:border-box!important;
+  width:154px!important;height:115px!important;
+  min-width:0!important;min-height:0!important;
+  max-width:154px!important;max-height:115px!important;
+  flex:0 0 154px!important;aspect-ratio:154 / 115!important;
+  overflow:hidden!important;border-radius:12px!important;
+  background:#080a17!important;
+}
+html body #grid .card .thumb>img,
+html body #apps .card .thumb>img,
+html body #moreWrap .card .thumb>img,
+html body .search-results .card .thumb>img,
+html body .author-overlay .card .thumb>img,
+html body .apps .card .thumb>img,
+html body .more-grid .card .thumb>img,
+html body #searchPanel #searchResults .card .thumb>img {
+  display:block!important;width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;
+  max-width:100%!important;max-height:100%!important;
+  margin:0!important;padding:0!important;
+  object-fit:contain!important;object-position:center!important;
+  border:0!important;border-radius:inherit!important;
+}
+@media(max-width:680px){
+  html body #grid .card .thumb,
+  html body #apps .card .thumb,
+  html body #moreWrap .card .thumb,
+  html body .search-results .card .thumb,
+  html body .author-overlay .card .thumb,
+  html body .apps .card .thumb,
+  html body .more-grid .card .thumb,
+  html body #searchPanel #searchResults .card .thumb {
+    width:clamp(108px,34vw,154px)!important;height:auto!important;
+    min-width:0!important;min-height:0!important;
+    max-width:154px!important;max-height:none!important;
+    flex:0 0 auto!important;aspect-ratio:154 / 115!important;
+  }
+}
+</style>
+</body>
 </html>
