@@ -1856,7 +1856,6 @@ function body(g){
  var version=esc(g.version||'—');
  var coverStyle='background-color:'+esc(g.background_color||'#080a17')+'!important;background-image:'+(g.background_image?'url(\"'+esc(g.background_image)+'\")':'none')+'!important;background-size:cover!important;background-position:center!important;';
  var coverImageStyle=(g.background_image||(g.background_color&&String(g.background_color).toLowerCase()!=='#080a17'))?'object-fit:contain!important;padding:6px!important;':'';
- var banner=g.banner_image?'<div class="app-banner" style="margin:0 0 18px;overflow:hidden;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:'+esc(g.background_color||'#080a17')+';"><img src="'+esc(g.banner_image)+'" alt="'+title+' banner" loading="lazy" decoding="async" style="display:block;width:100%;max-height:190px;object-fit:cover;"></div>':'';
  var hero='<section class="app-hero" aria-label="Application summary">'
   +'<div class="app-cover" style="'+coverStyle+'">'+(img?'<img src="'+img+'" alt="" decoding="async" style="'+coverImageStyle+'">':'<i class="fa-solid '+catIcon(g.category)+'" aria-hidden="true"></i>')+'</div>'
   +'<div class="app-hero-copy"><h1>'+title+'</h1>'
@@ -1871,12 +1870,9 @@ function body(g){
   +'<button class="detail-tab" type="button" data-app-tab="details" aria-pressed="false"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>Details</span></button>'
   +'</nav>';
  var desc=esc(String(g.description||'').trim()||'No description yet.');
- var previewImages=Array.isArray(g.preview_images)?g.preview_images.filter(function(url){return typeof url==='string'&&/^https?:\/\//i.test(url)}):[];
- var screenshots=previewImages.length?'<div class="detail-card" style="margin-top:14px;"><div class="lbl">Screenshots</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;">'+previewImages.map(function(url,index){return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="Open screenshot '+(index+1)+'" style="display:block;overflow:hidden;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:'+esc(g.background_color||'#080a17')+';"><img src="'+esc(url)+'" alt="'+title+' screenshot '+(index+1)+'" loading="lazy" decoding="async" style="display:block;width:100%;aspect-ratio:16/10;object-fit:cover;"></a>';}).join('')+'</div></div>':'';
  var overview='<section class="detail-section" data-app-panel="overview" aria-label="Application overview">'
   +'<div class="section-heading"><div><h2>Overview</h2><p>About this application</p></div></div>'
   +'<div class="detail-card"><div class="lbl">Description</div><div class="desc">'+desc+'</div></div>'
-  +screenshots
   +'<div class="quick-facts"><div class="quick-fact"><small>Category</small><strong>'+category+'</strong></div><div class="quick-fact"><small>Version</small><strong>'+version+'</strong></div><div class="quick-fact"><small>Downloads</small><strong>'+downloads+'</strong></div><div class="quick-fact"><small>File size</small><strong>'+fsize(g.file_size)+'</strong></div></div>'
   +'</section>';
  var grid='<div class="grid">'
@@ -1896,7 +1892,7 @@ function body(g){
  var authorPanel='<section class="detail-section" data-app-panel="author" aria-label="More applications by this author" hidden>'
   +'<div class="section-heading"><div><h2>More by '+au+'</h2><p>Other published applications from this author</p></div></div>'
   +'<div id="moreWrap"><div class="skel" style="width:100%;height:76px" aria-hidden="true"></div></div></section>';
- return banner+hero+tabs+overview+details+authorPanel;
+ return hero+tabs+overview+details+authorPanel;
 }
 var __jgsTab='overview';
  function activateAppTab(name){__jgsTab=name;
@@ -18620,5 +18616,10 @@ html body:not(#jgsF1):not(#jgsF2):not(#jgsF3):not(#jgsF4):not(#jgsF5):not(#jgsF6
 html body:not(#jgsF1):not(#jgsF2):not(#jgsF3):not(#jgsF4):not(#jgsF5):not(#jgsF6):not(#jgsF7):not(#jgsF8):not(#jgsF9) #sortSelect option{background:#111426;color:#f7f7ff}
 </style>
 <script src="https://joystick-store-proxy.joystick-go-store.workers.dev/assets/jgs-notifications-live.js" defer></script>
+
+<style>
+html body .card .meta>span{font-weight:700!important}
+html body .card .meta>span>i{font-weight:900!important}
+</style>
 </body>
 </html>

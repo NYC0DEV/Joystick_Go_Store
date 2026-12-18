@@ -1697,29 +1697,15 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
 <input accept="image/*" class="hidden-file" id="artwork" type="file"/>
 <p id="imageInfo">The default Store artwork is included automatically. Choose an image to replace it (maximum <span id="maxImageInfo">4 MB</span>).</p>
 <small>Drag inside the crop area or use the sliders to position your image.</small>
-</div>
-</div>
-<div class="field full">
-<label for="previewImages">Preview screenshots</label>
-<input accept="image/*" class="hidden-file" id="previewImages" type="file" multiple>
-<button class="btn soft" id="choosePreviewImages" type="button"><i class="fa-regular fa-images"></i> Add screenshots</button>
-<div id="previewImageList" style="display:grid;gap:8px;margin-top:10px;"></div>
-<small id="previewImageCounter" aria-live="polite">0 / 3</small>
-</div>
-<div class="field full">
-<label>Artwork background</label>
-<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-<label for="backgroundColor" style="display:flex;align-items:center;gap:8px;">Color <input id="backgroundColor" type="color" value="#080a17" aria-label="Artwork background color"></label>
+<div class="artwork-background-controls" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
+<label for="backgroundColor" style="display:inline-flex;align-items:center;gap:8px;">Color <input id="backgroundColor" type="color" value="#080a17" aria-label="Background color"></label>
 <label for="backgroundImage" class="btn">Choose background image</label>
 <input accept="image/*" class="hidden-file" id="backgroundImage" type="file">
 <span id="backgroundImageStatus">No background image</span>
 </div>
 </div>
-<div class="field full">
-<label for="bannerImage">Store banner (optional)</label>
-<input accept="image/*" id="bannerImage" type="file">
-<small id="bannerImageStatus">No banner selected.</small>
 </div>
+
 </div>
 </div>
 <div class="actions"><button class="btn" id="backZip" type="button"><i aria-hidden="true" class="fa-solid fa-arrow-left"></i> Back</button><button class="btn primary" id="toReview" type="button">Review upload <i aria-hidden="true" class="fa-solid fa-arrow-right"></i></button></div>
@@ -1770,7 +1756,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     }
     const ART_W = 154, ART_H = 115;
     window.jgsUploadIsBusy = function () { return isUploading; };
-    let limits = { ...DEFAULTS }, pendingArtworkJob = null, pendingArtworkToken = 0, step = 1, selectedZip = null, zipEntries = [], selectedBinary = "", currentUser = null, customImageFile = null, croppedArtwork = null, cropImage = null, cropUrl = "", previewUrl = "", uploadXhr = null, isUploading = false, activeUploadId = null, cancelRequested = false, cancelConfirmed = false, abortForCancellation = false, existingTitles = null, cropDrag = null, maxPreviewImages = 3, previewItems = [], bannerImageBlob = null, backgroundImageBlob = null, bannerImageName = "", backgroundImageName = "";
+    let limits = { ...DEFAULTS }, pendingArtworkJob = null, pendingArtworkToken = 0, step = 1, selectedZip = null, zipEntries = [], selectedBinary = "", currentUser = null, customImageFile = null, croppedArtwork = null, cropImage = null, cropUrl = "", previewUrl = "", uploadXhr = null, isUploading = false, activeUploadId = null, cancelRequested = false, cancelConfirmed = false, abortForCancellation = false, existingTitles = null, cropDrag = null, backgroundImageBlob = null, backgroundImageName = "";
     const authToken = () => {
         try {
             return localStorage.getItem("jgs_token") || sessionStorage.getItem("jgs_session_token") || "";
@@ -1861,7 +1847,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     function buildReview() {
         const r = $("review");
         r.replaceChildren();
-        const items = [["Application title", $("title").value.trim()], ["Version", $("version").value.trim() || "1.0"], ["Category", $("category").selectedOptions[0].textContent], ["Description", $("description").value.trim() || "No description provided"], ["Source link", $("source").value.trim() || "Not provided"], ["ZIP file", selectedZip ? selectedZip.name + " (" + formatSize(selectedZip.size) + ")" : "None"], ["Selected binary", selectedBinary || "None"], ["Install folder", $("installFolder").value || "Not available"], ["Selected binary path", $("binaryPath").value || "Not available"], ["Preview screenshots", previewItems.length + " / " + maxPreviewImages], ["Artwork background", $("backgroundColor").value || "#080a17"], ["Store banner", bannerImageBlob ? bannerImageName : "Not provided"]];
+        const items = [["Application title", $("title").value.trim()], ["Version", $("version").value.trim() || "1.0"], ["Category", $("category").selectedOptions[0].textContent], ["Description", $("description").value.trim() || "No description provided"], ["Source link", $("source").value.trim() || "Not provided"], ["ZIP file", selectedZip ? selectedZip.name + " (" + formatSize(selectedZip.size) + ")" : "None"], ["Selected binary", selectedBinary || "None"], ["Install folder", $("installFolder").value || "Not available"], ["Selected binary path", $("binaryPath").value || "Not available"]];
         items.forEach(([k, v]) => {
             const box = el("div", "review-item"), label = el("div", "label", k), value = el("div", "value", String(v));
             if (k.toLowerCase().includes("path") || k.toLowerCase().includes("folder"))
@@ -1936,7 +1922,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
             return;
         }
         $("toDetails").disabled = true;
-        await Promise.all([loadLimits(), loadImageLimit(), loadPreviewImageLimit(), loadExistingTitles()]);
+        await Promise.all([loadLimits(), loadImageLimit(), loadExistingTitles()]);
         updateCounters();
         updatePaths();
         updateSelectedBinaryText();
@@ -1951,15 +1937,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     }
     catch (_) { } const info = $("maxImageInfo"); if (info)
         info.textContent = formatLimit(imageLimit.bytes, imageLimit.unit); }
-    async function loadPreviewImageLimit() {
-        try {
-            const data = await apiGet("/api/settings/max-preview-images");
-            const count = Number(data && data.maxCount);
-            maxPreviewImages = Number.isInteger(count) ? Math.max(0, Math.min(10, count)) : 3;
-        }
-        catch (_) { maxPreviewImages = 3; }
-        renderPreviewImages();
-    }
     async function encodeMediaImage(file) {
         if (!file || !(file.type || "").startsWith("image/")) throw new Error("Choose a valid image file.");
         if (file.size > imageLimit.bytes) throw new Error("This image exceeds the configured image size limit of " + formatLimit(imageLimit.bytes, imageLimit.unit) + ".");
@@ -1967,71 +1944,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         if (!blob || !blob.size || blob.type !== "image/avif") throw new Error("The image could not be converted to AVIF.");
         if (blob.size > imageLimit.bytes) throw new Error("The converted image exceeds the configured image size limit of " + formatLimit(imageLimit.bytes, imageLimit.unit) + ".");
         return blob;
-    }
-    function renderPreviewImages() {
-        const list = $("previewImageList"), counter = $("previewImageCounter"), add = $("choosePreviewImages");
-        if (!list || !counter || !add) return;
-        list.replaceChildren();
-        previewItems.forEach((item, index) => {
-            const row = document.createElement("div");
-            row.style.cssText = "display:flex;align-items:center;gap:10px;padding:8px;border:1px solid rgba(167,139,250,.2);border-radius:10px;background:rgba(8,10,23,.55);";
-            const image = document.createElement("img");
-            image.src = item.url;
-            image.alt = "Screenshot " + (index + 1);
-            image.width = 68;
-            image.height = 50;
-            image.style.cssText = "width:68px;height:50px;object-fit:cover;border-radius:7px;flex:0 0 68px;";
-            const name = document.createElement("span");
-            name.textContent = item.name || ("Screenshot " + (index + 1));
-            name.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;";
-            const actions = document.createElement("div");
-            actions.style.cssText = "display:flex;gap:5px;";
-            [["↑", "Move up", index > 0, "up"], ["↓", "Move down", index < previewItems.length - 1, "down"], ["×", "Remove", true, "remove"]].forEach(([label, title, enabled, action]) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "btn";
-                button.textContent = label;
-                button.title = title;
-                button.disabled = !enabled;
-                button.addEventListener("click", () => {
-                    if (action === "remove") {
-                        URL.revokeObjectURL(item.url);
-                        previewItems.splice(index, 1);
-                    }
-                    else {
-                        const other = action === "up" ? index - 1 : index + 1;
-                        [previewItems[index], previewItems[other]] = [previewItems[other], previewItems[index]];
-                    }
-                    renderPreviewImages();
-                    if (step === 3) buildReview();
-                });
-                actions.append(button);
-            });
-            row.append(image, name, actions);
-            list.append(row);
-        });
-        counter.textContent = previewItems.length + " / " + maxPreviewImages;
-        add.disabled = previewItems.length >= maxPreviewImages;
-        add.title = maxPreviewImages === 0 ? "Screenshot previews are disabled by the administrator." : "Add up to " + maxPreviewImages + " screenshots.";
-    }
-    async function addPreviewImages(files) {
-        const selected = Array.from(files || []);
-        if (!selected.length) return;
-        for (const file of selected) {
-            if (previewItems.length >= maxPreviewImages) {
-                toast("The screenshot limit is " + maxPreviewImages + ".", "error");
-                break;
-            }
-            try {
-                const blob = await encodeMediaImage(file);
-                const url = URL.createObjectURL(blob);
-                previewItems.push({ blob, url, name: file.name });
-                renderPreviewImages();
-            }
-            catch (error) { toast(error.message || "Could not add this screenshot.", "error"); }
-        }
-        $("previewImages").value = "";
-        if (step === 3) buildReview();
     }
     function applyArtworkBackground() {
         const frame = $("artworkPreviewFrame");
@@ -2612,10 +2524,8 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         fd.append("file", selectedZip, selectedZip.name);
         if (artworkToUpload)
             fd.append("image", artworkToUpload, croppedArtwork ? "app-artwork.avif" : "game1.avif");
-        previewItems.forEach(item => fd.append("preview_image", item.blob, "preview.avif"));
         fd.append("background_color", $("backgroundColor").value || "#080a17");
         if (backgroundImageBlob) fd.append("background_image", backgroundImageBlob, "background.avif");
-        if (bannerImageBlob) fd.append("banner_image", bannerImageBlob, "banner.avif");
         $("progressStatus").textContent = "Uploading…";
         try {
             await announceSubmissionStart(requestUploadId, $("title").value.trim(), false);
@@ -2753,13 +2663,9 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     };
     function resetWizard() {
         clearZip();
-        previewItems.forEach(item => URL.revokeObjectURL(item.url));
-        previewItems = [];
         if (previewBackgroundUrl) URL.revokeObjectURL(previewBackgroundUrl);
         previewBackgroundUrl = "";
-        bannerImageBlob = null;
         backgroundImageBlob = null;
-        bannerImageName = "";
         backgroundImageName = "";
         $("uploadForm").reset();
         $("title").maxLength = limits.title;
@@ -2768,8 +2674,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         $("version").value = "1.0";
         $("backgroundColor").value = "#080a17";
         $("backgroundImageStatus").textContent = "No background image";
-        $("bannerImageStatus").textContent = "No banner selected.";
-        renderPreviewImages();
         applyArtworkBackground();
         discardArtwork();
         updateCounters();
@@ -2833,8 +2737,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     });
     updateReviewButtonLanguageState();
     $("chooseArtwork").addEventListener("click", () => $("artwork").click());
-    $("choosePreviewImages").addEventListener("click", () => $("previewImages").click());
-    $("previewImages").addEventListener("change", event => addPreviewImages(event.target.files));
     $("backgroundColor").addEventListener("input", () => { applyArtworkBackground(); if (step === 3) buildReview(); });
     $("backgroundImage").addEventListener("change", async event => {
         const file = event.target.files && event.target.files[0];
@@ -2850,17 +2752,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
             if (step === 3) buildReview();
         }
         catch (error) { toast(error.message || "Could not use this background image.", "error"); event.target.value = ""; }
-    });
-    $("bannerImage").addEventListener("change", async event => {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        try {
-            bannerImageBlob = await encodeMediaImage(file);
-            bannerImageName = file.name;
-            $("bannerImageStatus").textContent = file.name;
-            if (step === 3) buildReview();
-        }
-        catch (error) { bannerImageBlob = null; toast(error.message || "Could not use this banner.", "error"); event.target.value = ""; }
     });
     $("artwork").addEventListener("change", () => {
         const f = $("artwork").files[0];
