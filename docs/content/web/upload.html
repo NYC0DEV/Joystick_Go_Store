@@ -1679,7 +1679,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
 <div class="actions"><a class="btn" href="/"><i aria-hidden="true" class="fa-solid fa-arrow-left"></i> Cancel</a><button class="btn primary" disabled="" id="toDetails" type="button">Continue to details <i aria-hidden="true" class="fa-solid fa-arrow-right"></i></button></div>
 </section>
 <section class="panel-step" data-panel="2" hidden="">
-<div class="intro"><h2>Application details</h2><p>Enter your application details.</p></div>
+<div class="intro"><h2>Application details</h2><p>These details appear on your Store listing. Use letters and underscores. Spaces become underscores; numbers and other symbols are removed.</p></div>
 <div class="step-scroll">
 <div class="field-grid">
 <div class="field"><label for="title">Application title <span class="required">*</span></label><input autocomplete="off" id="title" maxlength="15" pattern="[A-Za-z_]+" placeholder="My_Application" required="" spellcheck="false"/><small class="field-count" id="titleCount">0 / 15</small></div>
@@ -1697,15 +1697,9 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
 <input accept="image/*" class="hidden-file" id="artwork" type="file"/>
 <p id="imageInfo">The default Store artwork is included automatically. Choose an image to replace it (maximum <span id="maxImageInfo">4 MB</span>).</p>
 <small>Drag inside the crop area or use the sliders to position your image.</small>
-<div class="artwork-background-controls" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
-<label for="backgroundColor" style="display:inline-flex;align-items:center;gap:8px;">Color <input id="backgroundColor" type="color" value="#080a17" aria-label="Background color"></label>
-<label for="backgroundImage" class="btn">Choose background image</label>
-<input accept="image/*" class="hidden-file" id="backgroundImage" type="file">
-<span id="backgroundImageStatus">No background image</span>
 </div>
 </div>
 </div>
-
 </div>
 </div>
 <div class="actions"><button class="btn" id="backZip" type="button"><i aria-hidden="true" class="fa-solid fa-arrow-left"></i> Back</button><button class="btn primary" id="toReview" type="button">Review upload <i aria-hidden="true" class="fa-solid fa-arrow-right"></i></button></div>
@@ -1756,7 +1750,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     }
     const ART_W = 154, ART_H = 115;
     window.jgsUploadIsBusy = function () { return isUploading; };
-    let limits = { ...DEFAULTS }, pendingArtworkJob = null, pendingArtworkToken = 0, step = 1, selectedZip = null, zipEntries = [], selectedBinary = "", currentUser = null, customImageFile = null, croppedArtwork = null, cropImage = null, cropUrl = "", previewUrl = "", uploadXhr = null, isUploading = false, activeUploadId = null, cancelRequested = false, cancelConfirmed = false, abortForCancellation = false, existingTitles = null, cropDrag = null, backgroundImageBlob = null, backgroundImageName = "";
+    let limits = { ...DEFAULTS }, pendingArtworkJob = null, pendingArtworkToken = 0, step = 1, selectedZip = null, zipEntries = [], selectedBinary = "", currentUser = null, customImageFile = null, croppedArtwork = null, cropImage = null, cropUrl = "", previewUrl = "", uploadXhr = null, isUploading = false, activeUploadId = null, cancelRequested = false, cancelConfirmed = false, abortForCancellation = false, existingTitles = null, cropDrag = null;
     const authToken = () => {
         try {
             return localStorage.getItem("jgs_token") || sessionStorage.getItem("jgs_session_token") || "";
@@ -1855,7 +1849,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
             box.append(label, value);
             r.append(box);
         });
-        const box = el("div", "review-item"), label = el("div", "label", "App artwork"), value = el("div", "value"), wrap = el("div", "review-art"), img = document.createElement("img");
+        const box = el("div", "review-item"), label = el("div", "label", "App artwork (154:115 store ratio)"), value = el("div", "value"), wrap = el("div", "review-art"), img = document.createElement("img");
         setArtworkImage(img, croppedArtwork && previewUrl ? previewUrl : DEFAULT_ART);
         wrap.append(img, el("span", "", croppedArtwork ? "Custom cropped image" : "Default store artwork"));
         value.append(wrap);
@@ -1937,24 +1931,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     }
     catch (_) { } const info = $("maxImageInfo"); if (info)
         info.textContent = formatLimit(imageLimit.bytes, imageLimit.unit); }
-    async function encodeMediaImage(file) {
-        if (!file || !(file.type || "").startsWith("image/")) throw new Error("Choose a valid image file.");
-        if (file.size > imageLimit.bytes) throw new Error("This image exceeds the configured image size limit of " + formatLimit(imageLimit.bytes, imageLimit.unit) + ".");
-        const blob = await window.JGSImageAVIF.fromBlob(file, { quality: 1, lossless: true, subsample: 3, qualityAlpha: -1, speed: 3, bitDepth: 8 });
-        if (!blob || !blob.size || blob.type !== "image/avif") throw new Error("The image could not be converted to AVIF.");
-        if (blob.size > imageLimit.bytes) throw new Error("The converted image exceeds the configured image size limit of " + formatLimit(imageLimit.bytes, imageLimit.unit) + ".");
-        return blob;
-    }
-    function applyArtworkBackground() {
-        const frame = $("artworkPreviewFrame");
-        if (!frame) return;
-        const color = $("backgroundColor")?.value || "#080a17";
-        frame.style.setProperty("background-color", /^#[0-9a-f]{6}$/i.test(color) ? color : "#080a17", "important");
-        frame.style.setProperty("background-image", previewBackgroundUrl ? "url(\"" + previewBackgroundUrl + "\")" : "none", "important");
-        frame.style.setProperty("background-size", "cover", "important");
-        frame.style.setProperty("background-position", "center", "important");
-    }
-    let previewBackgroundUrl = "";
     async function loadLimits() {
         try {
             const d = await apiGet("/api/settings/max-upload-size");
@@ -2198,7 +2174,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     function updateArtworkPreview() {
         const img = $("customPreview"), ph = $("artworkPlaceholder");
         setArtworkImage(img, croppedArtwork && previewUrl ? previewUrl : DEFAULT_ART);
-        applyArtworkBackground();
         img.classList.add("visible");
         ph.hidden = true;
         if (step === 3)
@@ -2257,7 +2232,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         cropImage.onload = () => { const canvas = $("cropCanvas"); canvas.width = ART_W * 4; canvas.height = ART_H * 4; $("cropZoom").max = String(cropScales(cropImage.width, cropImage.height, canvas.width, canvas.height).zmax.toFixed(2)); $("cropZoom").value = 1; $("cropX").value = 50; $("cropY").value = 50; drawCrop(); $("cropModal").classList.add("active"); };
         cropImage.onerror = () => say("Could not read this image. Try another file.");
         cropImage.src = cropUrl;
-        $("imageInfo").textContent = "Adjust the crop.";
+        $("imageInfo").textContent = "Adjust the crop. The saved image keeps the source resolution in the " + ART_W + ":" + ART_H + " store ratio.";
     }
     function discardArtwork() {
         pendingArtworkToken++;
@@ -2524,8 +2499,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         fd.append("file", selectedZip, selectedZip.name);
         if (artworkToUpload)
             fd.append("image", artworkToUpload, croppedArtwork ? "app-artwork.avif" : "game1.avif");
-        fd.append("background_color", $("backgroundColor").value || "#080a17");
-        if (backgroundImageBlob) fd.append("background_image", backgroundImageBlob, "background.avif");
         $("progressStatus").textContent = "Uploading…";
         try {
             await announceSubmissionStart(requestUploadId, $("title").value.trim(), false);
@@ -2661,25 +2634,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         }
         catch (_) { }
     };
-    function resetWizard() {
-        clearZip();
-        if (previewBackgroundUrl) URL.revokeObjectURL(previewBackgroundUrl);
-        previewBackgroundUrl = "";
-        backgroundImageBlob = null;
-        backgroundImageName = "";
-        $("uploadForm").reset();
-        $("title").maxLength = limits.title;
-        $("version").maxLength = limits.version;
-        $("description").maxLength = limits.description;
-        $("version").value = "1.0";
-        $("backgroundColor").value = "#080a17";
-        $("backgroundImageStatus").textContent = "No background image";
-        applyArtworkBackground();
-        discardArtwork();
-        updateCounters();
-        setStep(1);
-        say("Your app was submitted for review.", "ok");
-    }
+    function resetWizard() { clearZip(); $("uploadForm").reset(); $("title").maxLength = limits.title; $("version").maxLength = limits.version; $("description").maxLength = limits.description; $("version").value = "1.0"; discardArtwork(); updateCounters(); setStep(1); say("Your app was submitted for review.", "ok"); }
     $("dropzone").addEventListener("click", e => {
         if (e.target !== $("zipFile"))
             $("zipFile").click();
@@ -2737,22 +2692,6 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
     });
     updateReviewButtonLanguageState();
     $("chooseArtwork").addEventListener("click", () => $("artwork").click());
-    $("backgroundColor").addEventListener("input", () => { applyArtworkBackground(); if (step === 3) buildReview(); });
-    $("backgroundImage").addEventListener("change", async event => {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        try {
-            const blob = await encodeMediaImage(file);
-            if (previewBackgroundUrl) URL.revokeObjectURL(previewBackgroundUrl);
-            backgroundImageBlob = blob;
-            previewBackgroundUrl = URL.createObjectURL(blob);
-            backgroundImageName = file.name;
-            $("backgroundImageStatus").textContent = file.name;
-            applyArtworkBackground();
-            if (step === 3) buildReview();
-        }
-        catch (error) { toast(error.message || "Could not use this background image.", "error"); event.target.value = ""; }
-    });
     $("artwork").addEventListener("change", () => {
         const f = $("artwork").files[0];
         if (f)
