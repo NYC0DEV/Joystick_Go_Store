@@ -22,19 +22,25 @@
 .jgs-shot-empty{padding:14px;border:1px dashed #343653;border-radius:12px;color:#8f94b0;font-size:12px;text-align:left}
 .jgs-shot-add{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:7px 12px;border:1px solid rgba(124,58,237,.5);border-radius:9px;background:rgba(124,58,237,.16);color:#e9e4ff;font-size:11px;font-weight:750;cursor:pointer}
 .jgs-shot-add:disabled{opacity:.45;cursor:not-allowed}
-.jgs-shot-crop{position:fixed;inset:0;z-index:14000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,4,11,.86);backdrop-filter:blur(9px)}
+.jgs-shot-crop{position:fixed;inset:0;z-index:14000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(3,4,11,.84);backdrop-filter:blur(9px)}
 .jgs-shot-crop.open{display:flex}
-.jgs-shot-crop-card{width:min(620px,100%);max-height:94dvh;overflow:auto;border:1px solid rgba(167,139,250,.24);border-radius:18px;background:#0f1225;padding:16px}
-.jgs-shot-crop-card h3{margin:0 0 4px;font-size:16px;color:#fff}
-.jgs-shot-crop-card p{margin:0 0 10px;font-size:11px;color:#9ba0bd;line-height:1.5}
-.jgs-shot-crop-stage{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#060816;border:1px solid #343653}
-.jgs-shot-crop-stage canvas{display:block;width:100%;height:100%}
-.jgs-shot-crop-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
-.jgs-shot-crop-controls label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#aeb3ca}
-.jgs-shot-crop-controls input[type=range]{width:100%}
-.jgs-shot-crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
-.jgs-shot-crop-actions button{min-height:36px;padding:8px 14px;border-radius:9px;border:1px solid #393b56;background:#151834;color:#eee;font-size:12px;font-weight:700;cursor:pointer}
-.jgs-shot-crop-actions button.primary{background:#6d28d9;border-color:#8b5cf6;color:#fff}
+.jgs-shot-crop-card{width:min(510px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;padding:20px;border:1px solid rgba(167,139,250,.26);border-radius:18px;background:rgba(17,20,38,.98);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.jgs-shot-crop-card .jgs-window-heading{display:flex;align-items:center;gap:12px;min-width:0;margin:0 0 14px}
+.jgs-shot-crop-card .jgs-window-corner-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:1px solid rgba(167,139,250,.3);border-radius:13px;background:linear-gradient(145deg,rgba(149,80,255,.18),rgba(8,164,255,.08));color:#c4b5fd;font-size:17px}
+.jgs-shot-crop-card .jgs-window-heading-copy{min-width:0;flex:1}
+.jgs-shot-crop-card h2{margin:0!important;font-size:19px!important;font-weight:850!important;letter-spacing:-.035em!important;line-height:1.2!important;color:#fbfbff!important}
+.jgs-shot-crop-card p{margin:5px 0 0!important;color:#969ab6!important;font-size:11px!important;line-height:1.5!important}
+.jgs-shot-crop-stage{display:grid;place-items:center;margin:12px auto;width:min(100%,440px);aspect-ratio:16/9;border:1px solid rgba(167,139,250,.35);border-radius:14px;overflow:hidden;background:#060816}
+.jgs-shot-crop-stage canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab}
+.jgs-shot-crop-stage canvas:active{cursor:grabbing}
+.jgs-shot-crop-controls{display:grid;gap:10px}
+.jgs-shot-crop-controls label{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:12px;color:#d5d3eb;font-size:12px}
+.jgs-shot-crop-controls input[type=range]{width:100%;accent-color:#8b5cf6}
+.jgs-shot-crop-controls input[type=color]{width:100%;height:30px;padding:0;border:1px solid #343653;border-radius:8px;background:#0b0e20;cursor:pointer}
+.jgs-shot-crop-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:17px}
+.jgs-shot-crop-actions button{min-height:40px;padding:8px 15px;border-radius:10px;border:1px solid #393b56;background:#1b1e35;color:#f7f7ff;font-size:12px;font-weight:750;cursor:pointer}
+.jgs-shot-crop-actions button.primary{background:linear-gradient(110deg,#7139d5,#5948d6);border-color:#8757ec;color:#fff}
+@media(max-width:520px){.jgs-shot-crop-card{padding:15px}.jgs-shot-crop-controls label{grid-template-columns:76px 1fr;font-size:11px}.jgs-shot-crop-actions button{flex:1;min-height:42px}.jgs-shot-card{width:calc(50% - 5px)}}
 .jgs-shot-lightbox{position:fixed;inset:0;z-index:14500;display:none;align-items:center;justify-content:center;background:rgba(2,3,10,.93);padding:14px}
 .jgs-shot-lightbox.open{display:flex}
 .jgs-shot-lightbox img{max-width:94vw;max-height:86vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -93,12 +99,13 @@
     mount.appendChild(manager);
 
     var crop = el("div", "jgs-shot-crop");
-    crop.innerHTML = '<div class="jgs-shot-crop-card"><h3>Adjust screenshot</h3><p>Screenshots are shown in a 16:9 landscape frame. Zoom in and drag to position the image.</p><div class="jgs-shot-crop-stage"><canvas width="640" height="360"></canvas></div><div class="jgs-shot-crop-controls"><label>Zoom <input type="range" min="1" max="3" step="0.01" value="1" data-k="zoom"></label><label>Horizontal <input type="range" min="0" max="100" step="1" value="50" data-k="x"></label><label>Vertical <input type="range" min="0" max="100" step="1" value="50" data-k="y"></label></div><div class="jgs-shot-crop-actions"><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">Use screenshot</button></div></div>';
+    crop.innerHTML = '<div class="jgs-shot-crop-card overlay-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-crop-simple"></i></span><div class="jgs-window-heading-copy"><h2>Adjust screenshot</h2><p>Adjust the crop.</p></div></div><div class="jgs-shot-crop-stage crop-stage"><canvas width="640" height="360"></canvas></div><div class="jgs-shot-crop-controls crop-controls"><label>Zoom <input type="range" min="1" max="3" step="0.01" value="1" data-k="zoom"></label><label>Horizontal <input type="range" min="0" max="100" step="1" value="50" data-k="x"></label><label>Vertical <input type="range" min="0" max="100" step="1" value="50" data-k="y"></label><label>Background <input type="color" value="#080a17" data-k="bg"></label></div><div class="jgs-shot-crop-actions crop-actions"><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">Use cropped image</button></div></div>';
     document.body.appendChild(crop);
     var cropCanvas = crop.querySelector("canvas");
     var cropZoom = crop.querySelector('[data-k="zoom"]');
     var cropX = crop.querySelector('[data-k="x"]');
     var cropY = crop.querySelector('[data-k="y"]');
+    var cropBg = crop.querySelector('[data-k="bg"]');
 
     var lb = el("div", "jgs-shot-lightbox");
     lb.innerHTML = '<button type="button" class="jgs-shot-lb-close" aria-label="Close">×</button><button type="button" class="jgs-shot-lb-prev" aria-label="Previous">‹</button><img alt="Screenshot preview"><button type="button" class="jgs-shot-lb-next" aria-label="Next">›</button><span class="jgs-shot-lb-count"></span>';
@@ -229,6 +236,7 @@
         cropZoom.value = "1";
         cropX.value = "50";
         cropY.value = "50";
+        if (cropBg) cropBg.value = "#080a17";
         drawCrop();
         crop.classList.add("open");
       };
@@ -236,13 +244,13 @@
       img.src = cropState.url;
     }
     function scales(iw, ih, W, H) { var cs = Math.min(W / iw, H / ih), vs = Math.max(W / iw, H / ih); return { cs: cs, vs: vs, zmax: Math.max(1, vs / cs) * 3 }; }
-    function paint(ctx, W, H, img, zoom, hx, vy) {
+    function paint(ctx, W, H, img, zoom, hx, vy, bg) {
       var sc = scales(img.width, img.height, W, H), scale = sc.cs * zoom, dw = img.width * scale, dh = img.height * scale;
       var maxX = Math.max(0, dw - W), maxY = Math.max(0, dh - H);
       var x = dw > W ? -maxX * (hx / 100) : (W - dw) / 2, y = dh > H ? -maxY * (vy / 100) : (H - dh) / 2;
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      ctx.fillStyle = "#060816";
+      ctx.fillStyle = bg || "#080a17";
       ctx.fillRect(0, 0, W, H);
       if (dw < W - 0.5 || dh < H - 0.5) {
         var t = document.createElement("canvas");
@@ -257,11 +265,12 @@
     }
     function drawCrop() {
       if (!cropState.img) return;
-      paint(cropCanvas.getContext("2d"), cropCanvas.width, cropCanvas.height, cropState.img, Number(cropZoom.value), Number(cropX.value), Number(cropY.value));
+      paint(cropCanvas.getContext("2d"), cropCanvas.width, cropCanvas.height, cropState.img, Number(cropZoom.value), Number(cropX.value), Number(cropY.value), cropBg ? cropBg.value : "#080a17");
     }
     cropZoom.addEventListener("input", drawCrop);
     cropX.addEventListener("input", drawCrop);
     cropY.addEventListener("input", drawCrop);
+    if (cropBg) cropBg.addEventListener("input", drawCrop);
     var cropDrag = null;
     cropCanvas.addEventListener("pointerdown", function (e) { cropDrag = { x: e.clientX, y: e.clientY, hx: Number(cropX.value), vy: Number(cropY.value) }; cropCanvas.setPointerCapture && cropCanvas.setPointerCapture(e.pointerId); });
     cropCanvas.addEventListener("pointermove", function (e) {
@@ -280,7 +289,7 @@
       var out = document.createElement("canvas");
       out.width = 1280;
       out.height = 720;
-      paint(out.getContext("2d"), 1280, 720, cropState.img, Number(cropZoom.value), Number(cropX.value), Number(cropY.value));
+      paint(out.getContext("2d"), 1280, 720, cropState.img, Number(cropZoom.value), Number(cropX.value), Number(cropY.value), cropBg ? cropBg.value : "#080a17");
       var done = function (blob) {
         if (!blob) { alert("Could not prepare the screenshot."); return; }
         var replaceId = cropState.replaceId;
