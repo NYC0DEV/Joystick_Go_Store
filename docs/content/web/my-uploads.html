@@ -4442,7 +4442,7 @@ html body button[data-revert-version] i {
         const type = opts.type || "text";
         const hint = opts.hint ? `<div class="hint">${escapeHtml(opts.hint)}</div>` : "";
         const limit = "";
-        const counter = opts.counter && opts.max ? `<div class="editor-counter" id="${id}Count">${String(value || "").length} characters</div>` : "";
+        const counter = opts.counter && opts.max ? `<div class="editor-counter" id="${id}Count">${String(value || "").length}/${opts.max}</div>` : "";
         if (type === "textarea")
             return `<div class="editor-field${full}"><label for="${id}">${label}${limit}</label><textarea id="${id}" maxlength="${opts.max || ""}" rows="3" ${disabled}>${escapeHtml(value || "")}</textarea>${counter}${hint}</div>`;
         return `<div class="editor-field${full}"><label for="${id}">${label}${limit}</label><input id="${id}" type="${type}" value="${escapeHtml(value || "")}" maxlength="${opts.max || ""}" ${disabled}>${counter}${hint}</div>`;
@@ -4489,7 +4489,7 @@ html body button[data-revert-version] i {
             const src = safeImage(data.image_data) || DEFAULT_ARTWORK;
             const fileBlock = isNew ? `<div class="editor-field full"><label for="editZipFile">New application ZIP</label><div class="zip-size-panel" role="status" aria-live="polite"><strong>Maximum ZIP upload size: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</strong><span id="editZipInfo">Choose a ZIP package, then select its main binary.</span></div><input id="editZipFile" type="file" accept=".zip,application/zip"></div><div class="editor-field"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(data.install_folder || "Not specified")}</div></div><div class="editor-field full"><span class="jgs-field-label">Binary in new ZIP</span><div class="editor-binary"><div class="editor-binary-path" id="editNewBinaryDisplay">No binary selected</div><button class="btn" type="button" id="chooseNewBinary" disabled>Browse new ZIP</button></div><input id="editNewBinaryPath" type="hidden" value=""></div>` : `<div class="editor-field"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(data.install_folder || "Not specified")}</div></div><div class="editor-field"><span class="jgs-field-label">Current binary</span><div class="readonly">${escapeHtml(data.binary_path || "Not specified")}</div><div class="btn-row"><button class="btn" type="button" id="downloadEditZip">Download current ZIP</button></div></div><div class="editor-field full"><span class="jgs-field-label">Binary location in current ZIP</span><div class="editor-binary"><div class="editor-binary-path" id="editNewBinaryDisplay">Keep current binary location</div><button class="btn" type="button" id="chooseNewBinary">Change binary location</button></div><input id="editNewBinaryPath" type="hidden" value=""></div>`;
             const action = isNew ? '<button class="btn primary" id="submitNewVersion" type="button"><i class="fa-solid fa-cloud-arrow-up"></i> Submit new version</button>' : '<button class="btn primary" id="saveEditApplication" type="button"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>';
-            $("editAppContent").innerHTML = `<div class="editor-meta"><span>App ID #${escapeHtml(data.id)}</span><span>·</span><span>${escapeHtml(data.category || "Game")}</span><span>·</span><span>${escapeHtml(String(data.status || "").toUpperCase())}</span><span>·</span><span>${escapeHtml(data.version || "1.0")}</span><span>·</span><span>${escapeHtml(currentZipSizeLabel)}</span></div><div class="editor-grid"><div class="editor-section-heading full"><span class="editor-section-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span><div><strong>Application information</strong><small>Title, version, description, and source</small></div></div>${editorField("Application title", "editTitle", data.title, { max: maxTitleLen, counter: true, hint: "Letters and underscores only." })}${editorField("Version", "editVersion", data.version || "1.0", { max: maxVersionLen, counter: true })}${editorField("Source link (optional)", "editSourceLink", data.source_link || "", { type: "url" })}${editorField("Description", "editDescription", data.description || "", { type: "textarea", max: maxDescriptionLen, counter: true, full: true })}<div class="editor-section-heading full"><span class="editor-section-icon"><i class="fa-regular fa-images" aria-hidden="true"></i></span><div><strong>Artwork and screenshots</strong><small>Manage the images shown on your application page</small></div></div><div class="editor-field full"><span class="jgs-field-label">Application artwork</span><div class="editor-artwork"><img id="editImagePreview" src="${src ? escapeHtml(src) : ""}" alt="Application artwork" onerror="jgArt(this)" style="${src ? "" : "display:none"}"><div class="artwork-actions"><button class="btn" type="button" id="chooseEditImage">Choose image and crop</button><button class="btn" type="button" id="clearEditImage">Keep current image</button><input id="editImageFile" type="file" accept="image/*" hidden><div class="hint" id="editImageHint">Choose a background colour while cropping.</div></div></div></div><div class="editor-field full preview-editor-panel"><div class="preview-editor-heading"><span class="jgs-field-label">${isNew ? "Screenshots for this new version" : "Screenshot gallery"}</span><strong id="editPreviewCounter">${editingPreviewItems.length} / ${maxPreviewCount}</strong></div><div class="preview-editor-picker"><label for="editPreviewFiles" class="btn soft"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add screenshots</label><input id="editPreviewFiles" type="file" accept="image/*" multiple><span>Crop and arrange each landscape image.</span></div><div class="preview-editor-grid" id="editPreviewGrid"></div></div><div class="editor-section-heading full"><span class="editor-section-icon"><i class="fa-solid fa-box-open" aria-hidden="true"></i></span><div><strong>${isNew ? "New release package" : "Application package"}</strong><small>${isNew ? "Choose the replacement ZIP and binary for this version" : "Review the current installation and binary location"}</small></div></div>${fileBlock}</div><div class="editor-actions"><button class="btn" type="button" id="cancelEditApplication">Cancel</button>${action}</div><div class="status" id="editAppStatus" aria-live="polite"></div>`;
+            $("editAppContent").innerHTML = `<div class="editor-meta"><span>App ID #${escapeHtml(data.id)}</span><span>·</span><span>${escapeHtml(data.category || "Game")}</span><span>·</span><span>${escapeHtml(String(data.status || "").toUpperCase())}</span><span>·</span><span>${escapeHtml(data.version || "1.0")}</span><span>·</span><span>${escapeHtml(currentZipSizeLabel)}</span></div><div class="editor-grid">${editorField("Application title", "editTitle", data.title, { max: maxTitleLen, counter: true, hint: "Letters and underscores only." })}${editorField("Version", "editVersion", data.version || "1.0", { max: maxVersionLen, counter: true })}${editorField("Source link (optional)", "editSourceLink", data.source_link || "", { type: "url" })}${editorField("Description", "editDescription", data.description || "", { type: "textarea", max: maxDescriptionLen, counter: true, full: true })}<div class="editor-field full"><span class="jgs-field-label">Application artwork</span><div class="editor-artwork"><img id="editImagePreview" src="${src ? escapeHtml(src) : ""}" alt="Application artwork" onerror="jgArt(this)" style="${src ? "" : "display:none"}"><div class="artwork-actions"><button class="btn" type="button" id="chooseEditImage">Choose image and crop</button><button class="btn" type="button" id="clearEditImage">Keep current image</button><input id="editImageFile" type="file" accept="image/*" hidden><div class="hint" id="editImageHint">Choose a background colour while cropping.</div></div></div></div><div class="editor-field full preview-editor-panel"><div class="preview-editor-heading"><span class="jgs-field-label">${isNew ? "Screenshots for this new version" : "Screenshot gallery"}</span><strong id="editPreviewCounter">${editingPreviewItems.length}/${maxPreviewCount}</strong></div><div class="preview-editor-picker"><label for="editPreviewFiles" class="btn soft"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add screenshots</label><input id="editPreviewFiles" type="file" accept="image/*" multiple><span>Crop and arrange each landscape image.</span></div><div class="preview-editor-grid" id="editPreviewGrid"></div></div>${fileBlock}</div><div class="editor-actions"><button class="btn" type="button" id="cancelEditApplication">Cancel</button>${action}</div><div class="status" id="editAppStatus" aria-live="polite"></div>`;
             $("editAppModal").classList.add("open");
             wireEditFormEvents();
         }
@@ -4501,7 +4501,7 @@ html body button[data-revert-version] i {
         const field = $(id), counter = $(id + "Count");
         if (!field || !counter)
             return;
-        counter.textContent = `${field.value.length} characters`;
+        counter.textContent = `${field.value.length}/${max || field.maxLength || 0}`;
         counter.classList.toggle("at-limit", field.value.length >= max);
     }
     function getEditFormLanguageIssue() {
@@ -4550,11 +4550,38 @@ html body button[data-revert-version] i {
     function renderEditPreviews() {
         const grid = $("editPreviewGrid"), counter = $("editPreviewCounter"), input = $("editPreviewFiles");
         if (!grid || !counter || !input) return;
-        counter.textContent = `${editingPreviewItems.length} / ${maxPreviewCount}`;
+        counter.textContent = `${editingPreviewItems.length}/${maxPreviewCount}`;
         input.disabled = maxPreviewCount === 0 || editingPreviewItems.length >= maxPreviewCount;
         const picker = input.closest(".preview-editor-picker"), label = picker?.querySelector("label");
         if (label) label.classList.toggle("is-disabled", input.disabled);
-        grid.innerHTML = editingPreviewItems.map((item, index) => `<div class="preview-editor-item" data-preview-index="${index}"><strong class="preview-editor-position">SCREENSHOT ${index + 1}</strong><img src="${escapeHtml(item.url)}" alt="Landscape screenshot ${index + 1}" loading="lazy"><div class="preview-editor-actions"><button class="btn soft" type="button" data-preview-edit="${index}"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> Edit</button><button class="btn" type="button" data-preview-up="${index}" aria-label="Move screenshot left" ${index === 0 ? "disabled" : ""}>←</button><button class="btn" type="button" data-preview-down="${index}" aria-label="Move screenshot right" ${index === editingPreviewItems.length - 1 ? "disabled" : ""}>→</button><button class="btn danger" type="button" data-preview-remove="${index}">Remove</button></div></div>`).join("");
+
+        const existing = new Map(Array.from(grid.children).map(node => [node.dataset.previewId, node]));
+        const fragment = document.createDocumentFragment();
+        editingPreviewItems.forEach((item, index) => {
+            const key = String(item.id || ("edit-preview-" + index));
+            let card = existing.get(key);
+            if (!card) {
+                card = document.createElement("div");
+                card.className = "preview-editor-item";
+                card.innerHTML = '<strong class="preview-editor-position"></strong><img alt="" width="480" height="270" decoding="async"><div class="preview-editor-actions"><button class="btn soft" type="button"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> Edit</button><button class="btn" type="button" aria-label="Move screenshot left">←</button><button class="btn" type="button" aria-label="Move screenshot right">→</button><button class="btn danger" type="button">Remove</button></div>';
+            }
+            card.dataset.previewId = key;
+            card.dataset.previewIndex = String(index);
+            card.querySelector(".preview-editor-position").textContent = "SCREENSHOT " + (index + 1);
+            const image = card.querySelector("img");
+            image.alt = "Landscape screenshot " + (index + 1);
+            if (image.getAttribute("src") !== item.url)
+                image.src = item.url;
+            const buttons = card.querySelectorAll(".preview-editor-actions button");
+            buttons[0].dataset.previewEdit = String(index);
+            buttons[1].dataset.previewUp = String(index);
+            buttons[1].disabled = index === 0;
+            buttons[2].dataset.previewDown = String(index);
+            buttons[2].disabled = index === editingPreviewItems.length - 1;
+            buttons[3].dataset.previewRemove = String(index);
+            fragment.appendChild(card);
+        });
+        grid.replaceChildren(fragment);
     }
     function editScreenshotBaseCrop(image) {
         const ratio = 16 / 9, width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
@@ -4578,6 +4605,7 @@ html body button[data-revert-version] i {
     }
     function openEditScreenshotCrop(file, replaceIndex = -1, fromQueue = false) {
         const url = URL.createObjectURL(file), image = new Image();
+        image.decoding = "async";
         image.onload = () => {
             editScreenshotCropState = { file, url, image, base: editScreenshotBaseCrop(image), replaceIndex, fromQueue, crop: null };
             $("editScreenshotZoom").value = "1"; $("editScreenshotX").value = "50"; $("editScreenshotY").value = "50";
@@ -4623,7 +4651,7 @@ html body button[data-revert-version] i {
         const item = editingPreviewItems[index]; if (!item) return;
         try {
             let file = item.sourceFile || (item.blob ? new File([item.blob], "screenshot.avif", { type: item.blob.type || "image/avif" }) : null);
-            if (!file) { const response = await fetch(item.url); if (!response.ok) throw new Error("This screenshot could not be loaded for editing."); const blob = await response.blob(); file = new File([blob], "screenshot", { type: blob.type || "image/jpeg" }); }
+            if (!file) { const response = await fetch(item.url, { mode: "cors", credentials: "omit", cache: "no-store" }); if (!response.ok) throw new Error("This screenshot could not be loaded for editing."); const blob = await response.blob(); file = new File([blob], "screenshot", { type: blob.type || "image/jpeg" }); }
             openEditScreenshotCrop(file, index, false);
         }
         catch (error) { showToast(error.message || "Could not open this screenshot for editing.", "error"); }
@@ -4631,7 +4659,11 @@ html body button[data-revert-version] i {
     function wireEditPreviewEvents() {
         const input = $("editPreviewFiles"), grid = $("editPreviewGrid"), canvas = $("editScreenshotCropCanvas");
         if (!input || !grid || !canvas) return;
-        input.addEventListener("change", async event => { await addEditPreviewFiles(event.target.files); event.target.value = ""; });
+        input.addEventListener("change", async event => {
+            const files = Array.from(event.target.files || []);
+            event.target.value = "";
+            await addEditPreviewFiles(files);
+        });
         grid.addEventListener("click", event => {
             const edit = event.target.closest("[data-preview-edit]"), remove = event.target.closest("[data-preview-remove]"), up = event.target.closest("[data-preview-up]"), down = event.target.closest("[data-preview-down]");
             if (edit) { editEditPreviewAt(Number(edit.dataset.previewEdit)); return; }
@@ -8208,5 +8240,10 @@ html body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) :is(.card,.upload-app-car
     }
     restore();
 })();
-</script><style>@layer jgs-upload-fix{html body header button#topUpload#topUpload.btn.upload.upload{background:rgba(16,185,129,.12)!important;background-image:none!important;border:1px solid rgba(16,185,129,.3)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;filter:none!important;width:98px!important;min-width:98px!important;max-width:98px!important;height:40px!important;min-height:40px!important;flex:0 0 98px!important;justify-content:center!important;box-sizing:border-box!important}html body header button#topUpload#topUpload.btn.upload.upload i{color:#10b981!important;-webkit-text-fill-color:#10b981!important}html body header button#topUpload#topUpload.btn.upload.upload:hover,html body header button#topUpload#topUpload.btn.upload.upload:focus,html body header button#topUpload#topUpload.btn.upload.upload:focus-visible,html body header button#topUpload#topUpload.btn.upload.upload:active{background:rgba(16,185,129,.18)!important;background-image:none!important;border-color:rgba(16,185,129,.44)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;outline:0!important}@media (max-width:800px){html body header button#topUpload#topUpload.btn.upload.upload{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important}}}</style></body>
+</script><style>@layer jgs-upload-fix{html body header button#topUpload#topUpload.btn.upload.upload{background:rgba(16,185,129,.12)!important;background-image:none!important;border:1px solid rgba(16,185,129,.3)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;filter:none!important;width:98px!important;min-width:98px!important;max-width:98px!important;height:40px!important;min-height:40px!important;flex:0 0 98px!important;justify-content:center!important;box-sizing:border-box!important}html body header button#topUpload#topUpload.btn.upload.upload i{color:#10b981!important;-webkit-text-fill-color:#10b981!important}html body header button#topUpload#topUpload.btn.upload.upload:hover,html body header button#topUpload#topUpload.btn.upload.upload:focus,html body header button#topUpload#topUpload.btn.upload.upload:focus-visible,html body header button#topUpload#topUpload.btn.upload.upload:active{background:rgba(16,185,129,.18)!important;background-image:none!important;border-color:rgba(16,185,129,.44)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;outline:0!important}@media (max-width:800px){html body header button#topUpload#topUpload.btn.upload.upload{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important}}}</style>
+<style id="jgs-edit-window-preview-stability">
+.editor-head .jgs-window-head-copy{min-width:0!important;flex:1 1 auto!important;width:auto!important}.editor-head #editAppTitle{display:block!important;width:100%!important;max-width:none!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.2!important}.editor-dialog{scrollbar-gutter:stable!important}.editor-body{min-width:0!important;min-height:0!important;scrollbar-gutter:stable!important;overflow-x:hidden!important}.editor-grid{row-gap:11px!important;column-gap:13px!important}.editor-artwork img{width:132px!important;height:98px!important;max-width:100%!important;object-fit:contain!important}.preview-editor-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),205px))!important;justify-content:start!important;justify-items:start!important;align-items:start!important;gap:10px!important;min-height:0!important;contain:layout paint!important}.preview-editor-item{width:100%!important;max-width:205px!important;min-height:0!important;contain:layout paint!important;overflow:hidden!important}.preview-editor-item img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;object-fit:cover!important;object-position:center!important;background:#080a17!important;transition:none!important;animation:none!important}.preview-editor-actions{min-height:30px!important}.screenshot-editor-dialog{width:min(700px,96vw)!important;max-width:700px!important}.screenshot-editor-overlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate!important}.editor-section-heading{display:none!important}
+@media(max-width:640px){.preview-editor-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),205px))!important}.editor-head{gap:10px!important;padding:16px 14px 13px!important}.editor-head #editAppTitle{font-size:18px!important}}
+</style>
+</body>
 </html>

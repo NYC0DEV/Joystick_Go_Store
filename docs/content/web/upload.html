@@ -1688,10 +1688,10 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
 <div class="intro"><h2>Application details</h2><p>Set the information and images visitors will see on your Store listing.</p></div>
 <div class="step-scroll">
 <div class="field-grid">
-<div class="field"><label for="title">Application title <span class="required">*</span></label><input autocomplete="off" id="title" maxlength="15" pattern="[A-Za-z_]+" placeholder="My_Application" required="" spellcheck="false"/><small class="field-hint">Letters and underscores only.</small><small class="field-count" id="titleCount">0 characters</small></div>
-<div class="field"><label for="version">Version <span class="required">*</span></label><input id="version" maxlength="10" placeholder="1.0" required="" value="1.0"/><small class="field-count" id="versionCount">3 characters</small></div>
+<div class="field"><label for="title">Application title <span class="required">*</span></label><input autocomplete="off" id="title" maxlength="15" pattern="[A-Za-z_]+" placeholder="My_Application" required="" spellcheck="false"/><small class="field-hint">Letters and underscores only.</small><small class="field-count" id="titleCount">0/15</small></div>
+<div class="field"><label for="version">Version <span class="required">*</span></label><input id="version" maxlength="10" placeholder="1.0" required="" value="1.0"/><small class="field-count" id="versionCount">3/10</small></div>
 <div class="field full"><label for="category">Category</label><select id="category"><option value="game">Game</option><option value="emulator">Emulator</option><option value="tool">Tool</option></select></div>
-<div class="field full"><label for="description">Description</label><textarea id="description" maxlength="100" placeholder="What does your app do?" rows="3"></textarea><small class="field-count" id="descriptionCount">0 characters</small></div>
+<div class="field full"><label for="description">Description</label><textarea id="description" maxlength="100" placeholder="What does your app do?" rows="3"></textarea><small class="field-count" id="descriptionCount">0/100</small></div>
 <div class="field full"><label for="source">Source link (optional)</label><input id="source" placeholder="https://github.com/user/repository" type="url"/><small>Link to your source code repository.</small></div>
 <div class="field full internal-path-field" hidden=""><label for="installFolder">Install folder (automatic)</label><input id="installFolder" placeholder="Generated from your account and app title" readonly=""/></div>
 <div class="field full path-field internal-path-field" hidden=""><label for="binaryPath">Binary path (automatic)</label><textarea id="binaryPath" placeholder="Select a binary from the ZIP" readonly="" rows="2"></textarea></div>
@@ -1706,7 +1706,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
 </div>
 </div>
 </div>
-<div class="field full upload-preview-field"><div class="upload-preview-section-head"><span class="upload-preview-section-icon"><i class="fa-regular fa-images" aria-hidden="true"></i></span><div class="upload-preview-section-copy"><strong>Screenshot gallery</strong><span>Landscape previews shown on your app page</span></div><strong class="upload-preview-counter" id="uploadPreviewCounter">0 / 3</strong></div><div class="upload-preview-picker"><label for="uploadPreviewFiles" class="btn soft"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add screenshots</label><input accept="image/*" id="uploadPreviewFiles" multiple type="file"/><span>Crop each image before adding it.</span></div><div class="upload-preview-grid" id="uploadPreviewGrid"></div></div>
+<div class="field full upload-preview-field"><div class="upload-preview-section-head"><span class="upload-preview-section-icon"><i class="fa-regular fa-images" aria-hidden="true"></i></span><div class="upload-preview-section-copy"><strong>Screenshot gallery</strong><span>Landscape previews shown on your app page</span></div><strong class="upload-preview-counter" id="uploadPreviewCounter">0/3</strong></div><div class="upload-preview-picker"><label for="uploadPreviewFiles" class="btn soft"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add screenshots</label><input accept="image/*" id="uploadPreviewFiles" multiple type="file"/><span>Crop each image before adding it.</span></div><div class="upload-preview-grid" id="uploadPreviewGrid"></div></div>
 </div>
 </div>
 <div class="actions"><button class="btn" id="backZip" type="button"><i aria-hidden="true" class="fa-solid fa-arrow-left"></i> Back</button><button class="btn primary" id="toReview" type="button">Review upload <i aria-hidden="true" class="fa-solid fa-arrow-right"></i></button></div>
@@ -1850,13 +1850,39 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         const grid = $("uploadPreviewGrid"), counter = $("uploadPreviewCounter"), input = $("uploadPreviewFiles");
         if (!grid || !counter || !input)
             return;
-        counter.textContent = uploadPreviewItems.length + " / " + maxPreviewCount;
+        counter.textContent = uploadPreviewItems.length + "/" + maxPreviewCount;
         input.disabled = maxPreviewCount === 0 || uploadPreviewItems.length >= maxPreviewCount;
         const picker = input.closest(".upload-preview-picker");
         const pickerLabel = picker && picker.querySelector("label");
         if (pickerLabel)
             pickerLabel.classList.toggle("is-disabled", input.disabled);
-        grid.innerHTML = uploadPreviewItems.map((item, index) => `<div class="upload-preview-item"><div class="upload-preview-position">SCREENSHOT ${index + 1}</div><img src="${item.url}" alt="Landscape screenshot ${index + 1}" loading="lazy"><div class="upload-preview-actions"><button class="btn soft" type="button" data-upload-preview-edit="${index}"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> Edit</button><button class="btn" type="button" data-upload-preview-up="${index}" aria-label="Move screenshot left" ${index === 0 ? "disabled" : ""}>←</button><button class="btn" type="button" data-upload-preview-down="${index}" aria-label="Move screenshot right" ${index === uploadPreviewItems.length - 1 ? "disabled" : ""}>→</button><button class="btn danger" type="button" data-upload-preview-remove="${index}">Remove</button></div></div>`).join("");
+
+        const existing = new Map(Array.from(grid.children).map(node => [node.dataset.previewId, node]));
+        const fragment = document.createDocumentFragment();
+        uploadPreviewItems.forEach((item, index) => {
+            const key = String(item.id || ("upload-preview-" + index));
+            let card = existing.get(key);
+            if (!card) {
+                card = document.createElement("div");
+                card.className = "upload-preview-item";
+                card.innerHTML = '<div class="upload-preview-position"></div><img alt="" width="480" height="270" decoding="async"><div class="upload-preview-actions"><button class="btn soft" type="button"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> Edit</button><button class="btn" type="button" aria-label="Move screenshot left">←</button><button class="btn" type="button" aria-label="Move screenshot right">→</button><button class="btn danger" type="button">Remove</button></div>';
+            }
+            card.dataset.previewId = key;
+            card.querySelector(".upload-preview-position").textContent = "SCREENSHOT " + (index + 1);
+            const image = card.querySelector("img");
+            image.alt = "Landscape screenshot " + (index + 1);
+            if (image.getAttribute("src") !== item.url)
+                image.src = item.url;
+            const buttons = card.querySelectorAll(".upload-preview-actions button");
+            buttons[0].dataset.uploadPreviewEdit = String(index);
+            buttons[1].dataset.uploadPreviewUp = String(index);
+            buttons[1].disabled = index === 0;
+            buttons[2].dataset.uploadPreviewDown = String(index);
+            buttons[2].disabled = index === uploadPreviewItems.length - 1;
+            buttons[3].dataset.uploadPreviewRemove = String(index);
+            fragment.appendChild(card);
+        });
+        grid.replaceChildren(fragment);
     }
     function screenshotBaseCrop(image) {
         const ratio = 16 / 9, width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
@@ -1983,8 +2009,9 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         if (!input || !grid || !canvas)
             return;
         input.addEventListener("change", async event => {
-            await addUploadPreviewFiles(event.target.files);
+            const files = Array.from(event.target.files || []);
             event.target.value = "";
+            await addUploadPreviewFiles(files);
         });
         grid.addEventListener("click", event => {
             const edit = event.target.closest("[data-upload-preview-edit]"), remove = event.target.closest("[data-upload-preview-remove]"), up = event.target.closest("[data-upload-preview-up]"), down = event.target.closest("[data-upload-preview-down]");
@@ -2052,7 +2079,7 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         value.append(wrap);
         box.append(label, value);
         r.append(box);
-        const previewBox = el("div", "review-item"), previewLabel = el("div", "label", "Screenshot previews (" + uploadPreviewItems.length + " / " + maxPreviewCount + ")"), previewValue = el("div", "value"), previewGrid = el("div", "upload-review-preview-grid");
+        const previewBox = el("div", "review-item"), previewLabel = el("div", "label", "Screenshot previews (" + uploadPreviewItems.length + "/" + maxPreviewCount + ")"), previewValue = el("div", "value"), previewGrid = el("div", "upload-review-preview-grid");
         uploadPreviewItems.forEach((item, index) => {
             const preview = document.createElement("img");
             preview.src = item.url;
@@ -2197,7 +2224,12 @@ html body .jgsv-actions .jgsv-btn.dl i {color:#dcfce7!important;font-size:12px!i
         d.style.height = target + "px";
         d.style.overflowY = d.scrollHeight > max ? "auto" : "hidden";
     }
-    function updateCounters() { $("titleCount").textContent = $("title").value.length + " characters"; $("versionCount").textContent = $("version").value.length + " characters"; $("descriptionCount").textContent = $("description").value.length + " characters"; resizeDescription(); }
+    function updateCounters() {
+        $("titleCount").textContent = $("title").value.length + "/" + limits.title;
+        $("versionCount").textContent = $("version").value.length + "/" + limits.version;
+        $("descriptionCount").textContent = $("description").value.length + "/" + limits.description;
+        resizeDescription();
+    }
     function titleIsValid(t) { return new RegExp("^[A-Za-z_]{1," + limits.title + "}$").test(t); }
     function duplicateTitle(t) { return !!(existingTitles && existingTitles.has(t.toLowerCase())); }
     function renderZipFiles(filter = "") {
@@ -5120,5 +5152,9 @@ html body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) :is(.card,.upload-app-car
     }
     restore();
 })();
-</script><style>@layer jgs-upload-fix{html body header button#topUpload#topUpload.btn.upload.upload{background:rgba(16,185,129,.12)!important;background-image:none!important;border:1px solid rgba(16,185,129,.3)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;filter:none!important;width:98px!important;min-width:98px!important;max-width:98px!important;height:40px!important;min-height:40px!important;flex:0 0 98px!important;justify-content:center!important;box-sizing:border-box!important}html body header button#topUpload#topUpload.btn.upload.upload i{color:#10b981!important;-webkit-text-fill-color:#10b981!important}html body header button#topUpload#topUpload.btn.upload.upload:hover,html body header button#topUpload#topUpload.btn.upload.upload:focus,html body header button#topUpload#topUpload.btn.upload.upload:focus-visible,html body header button#topUpload#topUpload.btn.upload.upload:active{background:rgba(16,185,129,.18)!important;background-image:none!important;border-color:rgba(16,185,129,.44)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;outline:0!important}@media (max-width:800px){html body header button#topUpload#topUpload.btn.upload.upload{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important}}}</style></body>
+</script><style>@layer jgs-upload-fix{html body header button#topUpload#topUpload.btn.upload.upload{background:rgba(16,185,129,.12)!important;background-image:none!important;border:1px solid rgba(16,185,129,.3)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;filter:none!important;width:98px!important;min-width:98px!important;max-width:98px!important;height:40px!important;min-height:40px!important;flex:0 0 98px!important;justify-content:center!important;box-sizing:border-box!important}html body header button#topUpload#topUpload.btn.upload.upload i{color:#10b981!important;-webkit-text-fill-color:#10b981!important}html body header button#topUpload#topUpload.btn.upload.upload:hover,html body header button#topUpload#topUpload.btn.upload.upload:focus,html body header button#topUpload#topUpload.btn.upload.upload:focus-visible,html body header button#topUpload#topUpload.btn.upload.upload:active{background:rgba(16,185,129,.18)!important;background-image:none!important;border-color:rgba(16,185,129,.44)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;outline:0!important}@media (max-width:800px){html body header button#topUpload#topUpload.btn.upload.upload{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important}}}</style>
+<style id="jgs-upload-preview-stability">
+.upload-preview-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),205px))!important;justify-content:start!important;justify-items:start!important;align-items:start!important;gap:10px!important;min-height:0!important;contain:layout paint!important}.upload-preview-item{width:100%!important;max-width:205px!important;min-height:0!important;contain:layout paint!important;overflow:hidden!important}.upload-preview-item img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;object-fit:cover!important;object-position:center!important;background:#080a17!important;transition:none!important;animation:none!important}.upload-preview-actions{min-height:30px!important}.upload-review-preview-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),190px))!important;justify-content:start!important}.upload-review-preview-grid img{width:100%!important;aspect-ratio:16/9!important;object-fit:cover!important}.screenshot-crop-card{width:min(700px,96vw)!important;max-width:700px!important}.screenshot-crop-modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate!important}
+</style>
+</body>
 </html>
