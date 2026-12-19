@@ -1870,7 +1870,7 @@ function body(g){
  var desc=esc(String(g.description||'').trim()||'No description yet.');
  var shots=Array.isArray(g.screenshots)?g.screenshots:[];
  window.__jgsShots=shots.map(function(s){return String(s&&s.url||s||'');}).filter(Boolean);
- var shotHtml=shots.length?'<div class="jgs-public-shots" aria-label="Screenshot previews">'+shots.map(function(s,i){var u=esc(String(s&&s.url||s||''));return '<button class="jgs-public-shot" type="button" data-shot="'+i+'" aria-label="View screenshot '+(i+1)+'"><img src="'+u+'" alt="Screenshot '+(i+1)+'" loading="lazy"></button>';}).join('')+'</div>':'';
+ var shotHtml=shots.length?'<div class="detail-card jgs-shots-card"><div class="lbl">Screenshots</div><div class="jgs-public-shots" aria-label="Screenshot previews">'+shots.map(function(s,i){var u=esc(String(s&&s.url||s||''));return '<button class="jgs-public-shot" type="button" data-shot="'+i+'" aria-label="View screenshot '+(i+1)+'"><img src="'+u+'" alt="Screenshot '+(i+1)+'" loading="lazy"></button>';}).join('')+'</div></div>':'';
  var overview='<section class="detail-section" data-app-panel="overview" aria-label="Application overview">'
   +'<div class="section-heading"><div><h2>Overview</h2><p>About this application</p></div></div>'
   +'<div class="detail-card"><div class="lbl">Description</div><div class="desc">'+desc+'</div></div>'
@@ -5477,7 +5477,88 @@ if(!root.__jgsContactFix){root.__jgsContactFix=1;
  new MutationObserver(restore).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 }
 restore();
-})();<\/script><style>@layer jgs-upload-fix{html body header button#topUpload#topUpload.btn.upload.upload{background:rgba(16,185,129,.12)!important;background-image:none!important;border:1px solid rgba(16,185,129,.3)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;filter:none!important;width:98px!important;min-width:98px!important;max-width:98px!important;height:40px!important;min-height:40px!important;flex:0 0 98px!important;justify-content:center!important;box-sizing:border-box!important}html body header button#topUpload#topUpload.btn.upload.upload i{color:#10b981!important;-webkit-text-fill-color:#10b981!important}html body header button#topUpload#topUpload.btn.upload.upload:hover,html body header button#topUpload#topUpload.btn.upload.upload:focus,html body header button#topUpload#topUpload.btn.upload.upload:focus-visible,html body header button#topUpload#topUpload.btn.upload.upload:active{background:rgba(16,185,129,.18)!important;background-image:none!important;border-color:rgba(16,185,129,.44)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;outline:0!important}@media (max-width:800px){html body header button#topUpload#topUpload.btn.upload.upload{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important}}html body #searchPanel #searchPanelInput:focus,html body #searchPanel #searchPanelInput:focus-visible{border-color:#8757ec!important;box-shadow:0 0 0 3px rgba(135,87,236,.18)!important;outline:0!important}html body #sortSelect{border-color:#30324d!important}html body #sortSelect:focus,html body #sortSelect:focus-visible{border-color:#7c3aed!important;box-shadow:0 0 0 3px #7c3aed25!important;outline:0!important}}</style></script>
+})();<\/script><style>@layer jgs-upload-fix{html body header button#topUpload#topUpload.btn.upload.upload{background:rgba(16,185,129,.12)!important;background-image:none!important;border:1px solid rgba(16,185,129,.3)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;filter:none!important;width:98px!important;min-width:98px!important;max-width:98px!important;height:40px!important;min-height:40px!important;flex:0 0 98px!important;justify-content:center!important;box-sizing:border-box!important}html body header button#topUpload#topUpload.btn.upload.upload i{color:#10b981!important;-webkit-text-fill-color:#10b981!important}html body header button#topUpload#topUpload.btn.upload.upload:hover,html body header button#topUpload#topUpload.btn.upload.upload:focus,html body header button#topUpload#topUpload.btn.upload.upload:focus-visible,html body header button#topUpload#topUpload.btn.upload.upload:active{background:rgba(16,185,129,.18)!important;background-image:none!important;border-color:rgba(16,185,129,.44)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;outline:0!important}@media (max-width:800px){html body header button#topUpload#topUpload.btn.upload.upload{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important}}html body #searchPanel #searchPanelInput:focus,html body #searchPanel #searchPanelInput:focus-visible{border-color:#8757ec!important;box-shadow:0 0 0 3px rgba(135,87,236,.18)!important;outline:0!important}html body #sortSelect{border-color:#30324d!important}html body #sortSelect:focus,html body #sortSelect:focus-visible{border-color:#7c3aed!important;box-shadow:0 0 0 3px #7c3aed25!important;outline:0!important}}</style>
+<style id="jgs-public-shots-css">
+html body .jgs-shots-card{margin-top:12px}
+html body .jgs-shots-card .lbl{margin-bottom:0}
+html body .jgs-public-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,250px));justify-content:start;gap:12px;width:100%;margin:11px 0 0}
+html body .jgs-public-shot{position:relative;display:block;min-width:0;width:100%;aspect-ratio:16/9;margin:0;padding:0;border:1px solid rgba(167,139,250,.26);border-radius:14px;overflow:hidden;background:rgba(4,6,18,.75);box-shadow:inset 0 0 0 1px rgba(255,255,255,.025);cursor:zoom-in;transition:border-color .16s,box-shadow .16s}
+html body .jgs-public-shot:hover,html body .jgs-public-shot:focus-visible{border-color:rgba(167,139,250,.55);box-shadow:0 0 0 3px rgba(139,92,246,.16);outline:0}
+html body .jgs-public-shot img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
+html body .jgs-shot-viewer{position:fixed;inset:0;z-index:120000;display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgba(3,4,12,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html body .jgs-shot-viewer.is-open{display:flex}
+html body .jgs-shot-viewer>img{display:block;width:auto;height:auto;max-width:96vw;max-height:92vh;max-height:92dvh;object-fit:contain;border:0;border-radius:8px;box-shadow:0 22px 80px rgba(0,0,0,.55)}
+html body .jgs-shot-viewer button{position:absolute;display:grid;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(17,20,38,.9);color:#fff;font-size:25px;line-height:1;cursor:pointer}
+html body .jgs-shot-viewer button:hover{background:#282c48;border-color:rgba(255,255,255,.4)}
+html body .jgs-shot-viewer .jgs-shot-viewer-close{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+html body .jgs-shot-viewer .jgs-shot-viewer-prev{left:max(12px,env(safe-area-inset-left));top:50%;transform:translateY(-50%)}
+html body .jgs-shot-viewer .jgs-shot-viewer-next{right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%)}
+html body .jgs-shot-viewer .jgs-shot-viewer-count{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:5px 12px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(17,20,38,.9);color:#cfd2ea;font-size:12px}
+html body .app-hero .stats strong,html body .quick-fact strong{font-weight:800!important}
+html body .app-hero .stats span strong{color:#eef0ff!important}
+@media(max-width:520px){html body .jgs-public-shots{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
+</style>
+<script id="jgs-public-shots-js">
+(function(){
+  if(window.__jgsPublicShotsInit) return;
+  window.__jgsPublicShotsInit=true;
+  var viewer=null,img=null,count=null,idx=0,lastFocus=null;
+  function list(){return Array.isArray(window.__jgsShots)?window.__jgsShots:[];}
+  function build(){
+    if(viewer) return;
+    viewer=document.createElement('div');
+    viewer.className='jgs-shot-viewer';
+    viewer.setAttribute('role','dialog');
+    viewer.setAttribute('aria-modal','true');
+    viewer.setAttribute('aria-label','Screenshot preview');
+    viewer.setAttribute('aria-hidden','true');
+    viewer.innerHTML='<button type="button" class="jgs-shot-viewer-close" aria-label="Close screenshot preview">\u00d7</button><button type="button" class="jgs-shot-viewer-prev" aria-label="Previous screenshot">\u2039</button><img alt="Screenshot preview" decoding="async"><button type="button" class="jgs-shot-viewer-next" aria-label="Next screenshot">\u203a</button><span class="jgs-shot-viewer-count"></span>';
+    document.body.appendChild(viewer);
+    img=viewer.querySelector('img');
+    count=viewer.querySelector('.jgs-shot-viewer-count');
+  }
+  function show(i){
+    var a=list(); if(!a.length) return;
+    build();
+    idx=((i%a.length)+a.length)%a.length;
+    img.src=a[idx];
+    count.textContent=(idx+1)+' / '+a.length;
+    var multi=a.length>1;
+    viewer.querySelector('.jgs-shot-viewer-prev').style.display=multi?'':'none';
+    viewer.querySelector('.jgs-shot-viewer-next').style.display=multi?'':'none';
+    count.style.display=multi?'':'none';
+    viewer.classList.add('is-open');
+    viewer.setAttribute('aria-hidden','false');
+    document.documentElement.style.overflow='hidden';
+  }
+  function close(){
+    if(!viewer) return;
+    viewer.classList.remove('is-open');
+    viewer.setAttribute('aria-hidden','true');
+    document.documentElement.style.overflow='';
+    if(lastFocus&&lastFocus.focus){try{lastFocus.focus()}catch(_){}}
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var shot=t.closest('.jgs-public-shot');
+    if(shot){e.preventDefault();lastFocus=shot;show(Number(shot.getAttribute('data-shot'))||0);return;}
+    if(!viewer||!viewer.classList.contains('is-open')) return;
+    if(t===viewer||t.closest('.jgs-shot-viewer-close')){close();return;}
+    if(t.closest('.jgs-shot-viewer-prev')){show(idx-1);return;}
+    if(t.closest('.jgs-shot-viewer-next')){show(idx+1);return;}
+  });
+  document.addEventListener('keydown',function(e){
+    if(!viewer||!viewer.classList.contains('is-open')) return;
+    if(e.key==='Escape')close();
+    if(e.key==='ArrowLeft')show(idx-1);
+    if(e.key==='ArrowRight')show(idx+1);
+  });
+  var sx=null;
+  document.addEventListener('touchstart',function(e){if(!viewer||!viewer.classList.contains('is-open')){sx=null;return;}sx=e.touches&&e.touches[0]?e.touches[0].clientX:null;},{passive:true});
+  document.addEventListener('touchend',function(e){if(sx===null||!viewer||!viewer.classList.contains('is-open'))return;var ex=e.changedTouches&&e.changedTouches[0]?e.changedTouches[0].clientX:sx;var dx=ex-sx;sx=null;if(Math.abs(dx)>40)show(idx+(dx<0?1:-1));},{passive:true});
+})();
+<\/script>
+</script>
 
 <style>
 html body :is(.contact-overlay,.notifications-overlay,.modal-overlay,.dialog-overlay,.editor-overlay){background:rgba(4,9,19,.62)!important;-webkit-backdrop-filter:blur(14px) saturate(1.15)!important;backdrop-filter:blur(14px) saturate(1.15)!important}
@@ -11726,7 +11807,6 @@ body.jgs-booting{overflow:hidden}
 .fa-solid.fa-id-card::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2.5'/%3E%3Ccircle cx='8.5' cy='11' r='2'/%3E%3Cpath d='M5.2 16.2c.6-1.5 1.8-2.2 3.3-2.2s2.7.7 3.3 2.2M14.5 10h4.5M14.5 14h3.5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2.5'/%3E%3Ccircle cx='8.5' cy='11' r='2'/%3E%3Cpath d='M5.2 16.2c.6-1.5 1.8-2.2 3.3-2.2s2.7.7 3.3 2.2M14.5 10h4.5M14.5 14h3.5'/%3E%3C/svg%3E")}
 .fa-solid.fa-key::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='15' r='4'/%3E%3Cpath d='M11 12l9-9M16 7l3 3'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='15' r='4'/%3E%3Cpath d='M11 12l9-9M16 7l3 3'/%3E%3C/svg%3E")}
 .fa-solid.fa-fingerprint::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11a7 7 0 0 1 14 0v1.5'/%3E%3Cpath d='M8 14c0-2.2 1.8-4 4-4s4 1.8 4 4c0 1.8-.2 3.3-.7 4.8'/%3E%3Cpath d='M12 11v3c0 2.5-.7 4.7-2 6.5'/%3E%3Cpath d='M5 12.5c0 2.8-.4 5-1.2 6.5'/%3E%3Cpath d='M19 15c0 1.8-.1 3.2-.4 4.5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11a7 7 0 0 1 14 0v1.5'/%3E%3Cpath d='M8 14c0-2.2 1.8-4 4-4s4 1.8 4 4c0 1.8-.2 3.3-.7 4.8'/%3E%3Cpath d='M12 11v3c0 2.5-.7 4.7-2 6.5'/%3E%3Cpath d='M5 12.5c0 2.8-.4 5-1.2 6.5'/%3E%3Cpath d='M19 15c0 1.8-.1 3.2-.4 4.5'/%3E%3C/svg%3E")}
-.fa-solid.fa-hard-drive::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='12' width='20' height='8' rx='2'/%3E%3Cpath d='M5 12l2.4-7.6A2 2 0 0 1 9.3 3h5.4a2 2 0 0 1 1.9 1.4L19 12M6 16h.01M10 16h.01'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='12' width='20' height='8' rx='2'/%3E%3Cpath d='M5 12l2.4-7.6A2 2 0 0 1 9.3 3h5.4a2 2 0 0 1 1.9 1.4L19 12M6 16h.01M10 16h.01'/%3E%3C/svg%3E")}
 .fa-solid.fa-layer-group::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/%3E%3C/svg%3E")}
 .fa-solid.fa-plus::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
 .fa-solid.fa-power-off::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0'/%3E%3C/svg%3E")}
@@ -14126,7 +14206,7 @@ html body header.topline>a.brand-mark>.brand-copy {
         g.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No apps found</div>';
         $('pager').innerHTML = '';
         return;
-    } var __h = items.map(function (x) { var au = esc(x.display_name || x.author || x.username || 'unknown'), ar = esc(authorRef(x)), img = jgsImgSrc(x); return '<article class="card" data-id="' + esc(x.id) + '"><span class="card-version-badge" title="Current version">v' + esc(x.version || '1.0') + '</span><div><div class="card-top"><div class="thumb">' + (img ? '<img src="' + img + '" alt="" width="104" height="104" loading="lazy">' : '<i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i>') + (state.cat === 'all' ? '<span class="card-cat-badge" title="' + esc(catLabel(x.category)) + '"><i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i></span>' : '') + '</div><div style="min-width:0">' + (state.cat === 'all' ? '<span class="cat">' + esc(catLabel(x.category)) + '</span>' : '') + '<h3>' + esc(x.title) + '</h3></div></div></div><p>' + esc(x.description || '') + '</p><div class="meta"><span><i class="fa-solid fa-download"></i> <strong>' + (Number(x.downloads) || 0).toLocaleString() + '</strong></span><span class="jgs-card-size"><i class="fa-solid fa-hard-drive"></i> <strong>' + esc(fsize(x.file_size)) + '</strong></span><span class="jgs-by-line"><a data-author="' + ar + '">By ' + au + '</a>' + (Number(x.author_admin) === 1 || Number(x.author_verified) === 1 ? (function () { var q = 'jgsVG' + Math.random().toString(36).slice(2, 8); return '<span class="jgs-author-seal" role="img" aria-label="Verified" title="Verified"><svg viewBox="1.6 1.6 20.8 20.8" aria-hidden="true" focusable="false"><defs><linearGradient id="' + q + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><path d="M12.00 1.60 L14.33 3.31 L17.20 2.99 L18.36 5.64 L21.01 6.80 L20.69 9.67 L22.40 12.00 L20.69 14.33 L21.01 17.20 L18.36 18.36 L17.20 21.01 L14.33 20.69 L12.00 22.40 L9.67 20.69 L6.80 21.01 L5.64 18.36 L2.99 17.20 L3.31 14.33 L1.60 12.00 L3.31 9.67 L2.99 6.80 L5.64 5.64 L6.80 2.99 L9.67 3.31 Z" fill="url(#' + q + ')"/><path d="M7.6 12.4l2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; })() : '') + '</span></div><div class="card-actions"><button class="btn" data-dl="' + esc(x.id) + '" type="button"><i class="fa-solid fa-download"></i> Download</button>' + (/^https?:\/\//i.test(String(x.source_link || '')) ? '<a class="btn" href="' + esc(x.source_link) + '" target="_blank" rel="noopener noreferrer" data-source-link><i class="fa-solid fa-code"></i> Source</a>' : '') + '</div></article>'; }).join(''); if (g.__h !== __h || !g.querySelector('.card:not(.jgs-skel-card)')) {
+    } var __h = items.map(function (x) { var au = esc(x.display_name || x.author || x.username || 'unknown'), ar = esc(authorRef(x)), img = jgsImgSrc(x); return '<article class="card" data-id="' + esc(x.id) + '"><span class="card-version-badge" title="Current version">v' + esc(x.version || '1.0') + '</span><div><div class="card-top"><div class="thumb">' + (img ? '<img src="' + img + '" alt="" width="104" height="104" loading="lazy">' : '<i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i>') + (state.cat === 'all' ? '<span class="card-cat-badge" title="' + esc(catLabel(x.category)) + '"><i class="fa-solid ' + catIcon(x.category) + '" aria-hidden="true"></i></span>' : '') + '</div><div style="min-width:0">' + (state.cat === 'all' ? '<span class="cat">' + esc(catLabel(x.category)) + '</span>' : '') + '<h3>' + esc(x.title) + '</h3></div></div></div><p>' + esc(x.description || '') + '</p><div class="meta"><span><i class="fa-solid fa-download"></i> <strong>' + (Number(x.downloads) || 0).toLocaleString() + '</strong></span><span class="jgs-card-size"><i class="fa-solid fa-hard-drive"></i> <strong>' + esc(fsize(x.file_size)) + '</strong></span><span class="jgs-by-line">by <a data-author="' + ar + '">' + au + '</a>' + (Number(x.author_admin) === 1 || Number(x.author_verified) === 1 ? (function () { var q = 'jgsVG' + Math.random().toString(36).slice(2, 8); return '<span class="jgs-author-seal" role="img" aria-label="Verified" title="Verified"><svg viewBox="1.6 1.6 20.8 20.8" aria-hidden="true" focusable="false"><defs><linearGradient id="' + q + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><path d="M12.00 1.60 L14.33 3.31 L17.20 2.99 L18.36 5.64 L21.01 6.80 L20.69 9.67 L22.40 12.00 L20.69 14.33 L21.01 17.20 L18.36 18.36 L17.20 21.01 L14.33 20.69 L12.00 22.40 L9.67 20.69 L6.80 21.01 L5.64 18.36 L2.99 17.20 L3.31 14.33 L1.60 12.00 L3.31 9.67 L2.99 6.80 L5.64 5.64 L6.80 2.99 L9.67 3.31 Z" fill="url(#' + q + ')"/><path d="M7.6 12.4l2.7 2.7 6.1-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; })() : '') + '</span></div><div class="card-actions"><button class="btn" data-dl="' + esc(x.id) + '" type="button"><i class="fa-solid fa-download"></i> Download</button>' + (/^https?:\/\//i.test(String(x.source_link || '')) ? '<a class="btn" href="' + esc(x.source_link) + '" target="_blank" rel="noopener noreferrer" data-source-link><i class="fa-solid fa-code"></i> Source</a>' : '') + '</div></article>'; }).join(''); if (g.__h !== __h || !g.querySelector('.card:not(.jgs-skel-card)')) {
         var __o = {};
         g.querySelectorAll('.card[data-id] .thumb img').forEach(function (m) { var c = m.closest('.card'); if (c && !m.__fb)
             __o[c.dataset.id] = m; });
@@ -18619,43 +18699,11 @@ html body:not(#jgsF1):not(#jgsF2):not(#jgsF3):not(#jgsF4):not(#jgsF5):not(#jgsF6
 </style>
 <script src="https://joystick-store-proxy.joystick-go-store.workers.dev/assets/jgs-notifications-live.js" defer></script>
 
-<style id="jgs-public-shots-css">
-html body .jgs-public-shots{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:10px;margin:14px 0 4px;width:100%}
-html body .jgs-public-shot{position:relative;display:block;flex:0 0 auto;width:clamp(140px,24vw,220px);aspect-ratio:16/9;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;background:#060816;cursor:zoom-in}
-html body .jgs-public-shot img{display:block;width:100%;height:100%;object-fit:cover}
-html body .jgs-public-lightbox{position:fixed;inset:0;z-index:16000;display:none;align-items:center;justify-content:center;background:rgba(2,3,10,.94);padding:14px}
-html body .jgs-public-lightbox.open{display:flex}
-html body .jgs-public-lightbox img{max-width:94vw;max-height:86vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-html body .jgs-public-lightbox button{position:absolute;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,45,.9);color:#fff;font-size:22px;line-height:1;cursor:pointer}
-html body .jgs-public-lb-close{top:14px;right:14px}
-html body .jgs-public-lb-prev{left:12px;top:50%;transform:translateY(-50%)}
-html body .jgs-public-lb-next{right:12px;top:50%;transform:translateY(-50%)}
-html body .jgs-public-lb-count{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#cfd2ea;font-size:12px;background:rgba(20,22,45,.85);padding:5px 12px;border-radius:999px}
-html body .meta strong{font-weight:800}
+<style id="jgs-card-parity">
+html body .card .meta i,html body .card .meta .jgs-card-size i{color:#a78bfa!important}
+html body .card .meta strong,html body .card .meta .jgs-card-size strong{font-weight:800!important;color:#eef0ff!important}
+html body .card .meta .jgs-by-line{color:#969ab6!important}
+html body .card .meta .jgs-by-line a{font-weight:800!important;background:var(--jgs-brand-gradient,linear-gradient(100deg,#9550ff 0%,#5469ff 52%,#08a4ff 100%))!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important}
 </style>
-<script id="jgs-public-shots-js">
-(function(){
-  if(window.__jgsPublicShotsInit) return;
-  window.__jgsPublicShotsInit=true;
-  var lb=document.createElement('div');
-  lb.className='jgs-public-lightbox';
-  lb.innerHTML='<button type="button" class="jgs-public-lb-close" aria-label="Close">×</button><button type="button" class="jgs-public-lb-prev" aria-label="Previous">‹</button><img alt="Screenshot preview"><button type="button" class="jgs-public-lb-next" aria-label="Next">›</button><span class="jgs-public-lb-count"></span>';
-  document.body.appendChild(lb);
-  var img=lb.querySelector('img'),count=lb.querySelector('.jgs-public-lb-count'),idx=0;
-  function list(){return Array.isArray(window.__jgsShots)?window.__jgsShots:[];}
-  function show(i){var a=list();if(!a.length)return;idx=(i+a.length)%a.length;img.src=a[idx];count.textContent=(idx+1)+' / '+a.length;lb.classList.add('open');}
-  function close(){lb.classList.remove('open');}
-  document.addEventListener('click',function(e){
-    var shot=e.target&&e.target.closest?e.target.closest('.jgs-public-shot'):null;
-    if(shot){e.preventDefault();show(Number(shot.getAttribute('data-shot'))||0);return;}
-    if(e.target===lb){close();return;}
-    if(e.target&&e.target.closest){if(e.target.closest('.jgs-public-lb-close'))close();if(e.target.closest('.jgs-public-lb-prev'))show(idx-1);if(e.target.closest('.jgs-public-lb-next'))show(idx+1);}
-  });
-  document.addEventListener('keydown',function(e){if(!lb.classList.contains('open'))return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')show(idx-1);if(e.key==='ArrowRight')show(idx+1);});
-  var sx=null;
-  lb.addEventListener('touchstart',function(e){sx=e.touches&&e.touches[0]?e.touches[0].clientX:null;},{passive:true});
-  lb.addEventListener('touchend',function(e){if(sx===null)return;var ex=e.changedTouches&&e.changedTouches[0]?e.changedTouches[0].clientX:sx;var dx=ex-sx;sx=null;if(Math.abs(dx)>40)show(idx+(dx<0?1:-1));},{passive:true});
-})();
-</script>
 </body>
 </html>

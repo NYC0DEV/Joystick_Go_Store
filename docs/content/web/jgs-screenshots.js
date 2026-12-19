@@ -6,22 +6,23 @@
     var s = document.createElement("style");
     s.id = CSS_ID;
     s.textContent = `
-.jgs-shot-manager{width:100%;margin:14px 0 4px;text-align:left}
-.jgs-shot-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.jgs-shot-head strong{font-size:13px;color:#f2f2ff}
-.jgs-shot-counter{font-size:11px;color:#9ba0bd;font-variant-numeric:tabular-nums}
-.jgs-shot-grid{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:10px;width:100%}
-.jgs-shot-card{position:relative;width:168px;max-width:100%;border:1px solid #343653;border-radius:12px;background:#0b0e20;overflow:hidden;flex:0 0 auto}
+.jgs-shot-manager{width:100%;margin:10px 0 0;text-align:left}
+.jgs-shot-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.jgs-shot-manager .jgs-shot-add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 15px;border:1px solid rgba(167,139,250,.25);border-radius:11px;background:rgba(124,58,237,.10);color:#d8ccff;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer;transition:background .16s,border-color .16s}
+.jgs-shot-manager .jgs-shot-add:hover:not(:disabled){background:rgba(124,58,237,.18);border-color:rgba(167,139,250,.42)}
+.jgs-shot-manager .jgs-shot-add:disabled{opacity:.45;cursor:not-allowed}
+.jgs-shot-counter{display:inline-flex;align-items:center;min-height:30px;padding:0 11px;border:1px solid rgba(167,139,250,.22);border-radius:999px;background:rgba(124,58,237,.08);color:#c4b5fd;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.jgs-shot-hint{margin:9px 0 0;color:#969ab6;font-size:11px;line-height:1.5}
+.jgs-shot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;width:100%;margin-top:13px}
+.jgs-shot-grid:empty{display:none}
+.jgs-shot-card{position:relative;min-width:0;border:1px solid rgba(167,139,250,.26);border-radius:14px;background:rgba(4,6,18,.75);box-shadow:inset 0 0 0 1px rgba(255,255,255,.025);overflow:hidden}
 .jgs-shot-thumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#060816;cursor:zoom-in}
-.jgs-shot-actions{display:flex;flex-wrap:wrap;gap:4px;padding:6px}
-.jgs-shot-actions button{flex:1 1 auto;min-height:26px;padding:4px 6px;border:1px solid #393b56;border-radius:7px;background:#151834;color:#e8e8ff;font-size:10px;font-weight:700;cursor:pointer}
-.jgs-shot-actions button:hover{background:#1d2145}
-.jgs-shot-actions button.jgs-shot-remove{background:#5a1e31;border-color:#733040;color:#ffd9df}
-.jgs-shot-actions button.jgs-shot-remove:hover{background:#74253e}
+.jgs-shot-actions{display:flex;gap:5px;padding:7px;border-top:1px solid rgba(167,139,250,.16)}
+.jgs-shot-actions button{flex:1 1 auto;min-width:0;min-height:32px;padding:5px 8px;border:1px solid #393b58;border-radius:9px;background:rgba(25,27,50,.92);color:#eeeefe;font-size:11px;font-weight:800;line-height:1.2;cursor:pointer;transition:background .16s,border-color .16s}
+.jgs-shot-actions button:hover:not(:disabled){background:#282a48;border-color:#65658a}
+.jgs-shot-actions button.jgs-shot-remove{flex:1.3 1 auto;background:rgba(190,24,93,.12);border-color:rgba(251,113,133,.27);color:#fecdd3}
+.jgs-shot-actions button.jgs-shot-remove:hover:not(:disabled){background:rgba(190,24,93,.2);border-color:rgba(251,113,133,.45)}
 .jgs-shot-actions button:disabled{opacity:.4;cursor:not-allowed}
-.jgs-shot-empty{padding:14px;border:1px dashed #343653;border-radius:12px;color:#8f94b0;font-size:12px;text-align:left}
-.jgs-shot-add{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:7px 12px;border:1px solid rgba(124,58,237,.5);border-radius:9px;background:rgba(124,58,237,.16);color:#e9e4ff;font-size:11px;font-weight:750;cursor:pointer}
-.jgs-shot-add:disabled{opacity:.45;cursor:not-allowed}
 .jgs-shot-crop{position:fixed;inset:0;z-index:14000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(3,4,11,.84);backdrop-filter:blur(9px)}
 .jgs-shot-crop.open{display:flex}
 .jgs-shot-crop-card{width:min(510px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;padding:20px;border:1px solid rgba(167,139,250,.26);border-radius:18px;background:rgba(17,20,38,.98);box-shadow:0 30px 80px rgba(0,0,0,.6)}
@@ -40,16 +41,17 @@
 .jgs-shot-crop-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:17px}
 .jgs-shot-crop-actions button{min-height:40px;padding:8px 15px;border-radius:10px;border:1px solid #393b56;background:#1b1e35;color:#f7f7ff;font-size:12px;font-weight:750;cursor:pointer}
 .jgs-shot-crop-actions button.primary{background:linear-gradient(110deg,#7139d5,#5948d6);border-color:#8757ec;color:#fff}
-@media(max-width:520px){.jgs-shot-crop-card{padding:15px}.jgs-shot-crop-controls label{grid-template-columns:76px 1fr;font-size:11px}.jgs-shot-crop-actions button{flex:1;min-height:42px}.jgs-shot-card{width:calc(50% - 5px)}}
-.jgs-shot-lightbox{position:fixed;inset:0;z-index:14500;display:none;align-items:center;justify-content:center;background:rgba(2,3,10,.93);padding:14px}
+@media(max-width:520px){.jgs-shot-crop-card{padding:15px}.jgs-shot-crop-controls label{grid-template-columns:76px 1fr;font-size:11px}.jgs-shot-crop-actions button{flex:1;min-height:42px}}
+.jgs-shot-lightbox{position:fixed;inset:0;z-index:120000;display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgba(3,4,12,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .jgs-shot-lightbox.open{display:flex}
-.jgs-shot-lightbox img{max-width:94vw;max-height:86vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-.jgs-shot-lightbox button{position:absolute;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,45,.9);color:#fff;font-size:20px;cursor:pointer}
+.jgs-shot-lightbox img{display:block;max-width:96vw;max-height:92vh;max-height:92dvh;object-fit:contain;border-radius:8px;box-shadow:0 22px 80px rgba(0,0,0,.55)}
+.jgs-shot-lightbox button{position:absolute;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(17,20,38,.9);color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.jgs-shot-lightbox button:hover{background:#282c48;border-color:rgba(255,255,255,.4)}
 .jgs-shot-lb-close{top:14px;right:14px}
 .jgs-shot-lb-prev{left:12px;top:50%;transform:translateY(-50%)}
 .jgs-shot-lb-next{right:12px;top:50%;transform:translateY(-50%)}
-.jgs-shot-lb-count{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#cfd2ea;font-size:12px;background:rgba(20,22,45,.85);padding:5px 12px;border-radius:999px}
-@media(max-width:520px){.jgs-shot-card{width:calc(50% - 5px)}.jgs-shot-crop-controls{grid-template-columns:1fr}}
+.jgs-shot-lb-count{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#cfd2ea;font-size:12px;background:rgba(17,20,38,.9);border:1px solid rgba(255,255,255,.16);padding:5px 12px;border-radius:999px}
+@media(max-width:520px){.jgs-shot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.jgs-shot-actions{flex-wrap:wrap}.jgs-shot-actions button{flex:1 1 40%}.jgs-shot-crop-card{padding:15px}.jgs-shot-crop-controls label{grid-template-columns:76px 1fr;font-size:11px}.jgs-shot-crop-actions button{flex:1;min-height:42px}}
 `;
     document.head.appendChild(s);
   }
@@ -77,25 +79,21 @@
 
     mount.innerHTML = "";
     var manager = el("div", "jgs-shot-manager");
-    var head = el("div", "jgs-shot-head");
-    var titleWrap = el("div");
-    titleWrap.style.display = "flex";
-    titleWrap.style.alignItems = "center";
-    titleWrap.style.gap = "8px";
-    var addBtn = el("button", "jgs-shot-add", "Add screenshots");
+    var bar = el("div", "jgs-shot-bar");
+    var addBtn = el("button", "btn soft jgs-shot-add");
     addBtn.type = "button";
     addBtn.innerHTML = '<i class="fa-regular fa-images" aria-hidden="true"></i> Add screenshots';
     var counter = el("span", "jgs-shot-counter", "0/" + limit);
-    titleWrap.append(addBtn, counter);
-    head.append(el("strong", "", "Screenshot previews"), titleWrap);
+    bar.append(addBtn, counter);
+    var hint = el("p", "jgs-shot-hint");
     var grid = el("div", "jgs-shot-grid");
-    var empty = el("div", "jgs-shot-empty", "No screenshot previews yet.");
+    var empty = { hidden: false };
     var fileInput = document.createElement("input");
     fileInput.type = "file";
     fileInput.accept = "image/*";
     fileInput.multiple = true;
     fileInput.style.display = "none";
-    manager.append(head, grid, empty, fileInput);
+    manager.append(bar, hint, grid, fileInput);
     mount.appendChild(manager);
 
     var crop = el("div", "jgs-shot-crop");
@@ -168,8 +166,12 @@
         card.append(img, acts);
         grid.appendChild(card);
       });
-      empty.hidden = items.length > 0;
+      hint.textContent = items.length
+        ? "Click a screenshot to preview it full size. Use the arrows to change the order."
+        : "No screenshots yet. Add up to " + limit + " 16:9 previews for your app page.";
+      hint.style.display = limit <= 0 ? "none" : "";
       counter.textContent = items.length + "/" + limit;
+      counter.style.display = limit <= 0 ? "none" : "";
       addBtn.disabled = items.length >= limit || limit <= 0;
       addBtn.style.display = limit <= 0 ? "none" : "";
       emit();
