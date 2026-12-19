@@ -1,0 +1,227 @@
+/* Joystick Go Store - shared UI fixes (loaded by every page, after the page's own styles win ties via !important). */
+
+/* Windows keep their full width: no reserved scrollbar strip inside the card (that cut the crop header short). */
+html body .overlay-card,
+html body .screenshot-crop-card,
+html body #uploadScreenshotCropModal .screenshot-crop-card,
+html body #editScreenshotCropModal .screenshot-crop-card,
+html body .editor-dialog { scrollbar-gutter: auto !important; }
+
+/* 1. Same gradient background as the homepage on every page. */
+html, body { background-color: #080a17 !important; }
+body {
+    background-image: linear-gradient(120deg, rgba(7, 6, 24, .78), rgba(6, 16, 48, .68)), url("/content/bg/back3.jpeg") !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* 2. App detail screenshots: equal spacing across and down, smaller on phones. */
+.store-preview-gallery {
+    gap: 12px !important;
+    row-gap: 12px !important;
+    column-gap: 12px !important;
+}
+
+@media (max-width: 760px) {
+    .store-preview-gallery {
+        display: flex !important;
+        grid-template-columns: none !important;
+        overflow-x: auto !important;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+    }
+    .store-preview-gallery img {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        max-width: 78vw !important;
+        height: 300px !important;
+        max-height: 300px !important;
+        aspect-ratio: auto !important;
+        object-fit: contain !important;
+        background: #0b0d1f;
+        scroll-snap-align: start;
+    }
+}
+
+/* 3. Screenshot viewer (one for every page). */
+body.jgsfx-open { overflow: hidden !important; }
+.jgsfx-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    background: linear-gradient(120deg, rgba(7, 6, 24, .92), rgba(6, 16, 48, .88)), url("/content/bg/back3.jpeg") center / cover no-repeat fixed;
+    box-sizing: border-box;
+}
+.jgsfx-viewer[hidden] { display: none !important; }
+.jgsfx-panel {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1100px;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+.jgsfx-top { display: flex; justify-content: flex-end; align-items: center; }
+.jgsfx-close {
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #393b56;
+    border-radius: 12px;
+    background: #14172b;
+    color: #f7f7ff;
+    cursor: pointer;
+    padding: 0;
+}
+.jgsfx-close:hover { background: #1d2140; border-color: #626286; }
+.jgsfx-stage {
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y;
+}
+.jgsfx-img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .5);
+    background: #0b0d1f;
+}
+.jgsfx-nav {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    align-items: center;
+    gap: 10px;
+}
+.jgsfx-arrow {
+    width: 48px;
+    height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #393b56;
+    border-radius: 14px;
+    background: #14172b;
+    color: #f7f7ff;
+    cursor: pointer;
+    padding: 0;
+}
+.jgsfx-arrow:hover:not(:disabled) { background: #1d2140; border-color: #8757ec; }
+.jgsfx-arrow:disabled { opacity: .35; cursor: default; }
+.jgsfx-count {
+    text-align: center;
+    color: #f7f7ff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* 4. Windows (dialogs) fill the whole screen on phones.
+      The selector repeats the same :not() chain the pages use, so it outranks their overlay rules. */
+@media (max-width: 760px) {
+    html body [role="dialog"][aria-modal="true"]:not(#toast,#toast *,#contactOverlay,#contactOverlay *):not(header.topline,header.topline *,footer.main-bottom-bar,footer.main-bottom-bar *):not(.jgsfx-viewer) {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+        box-sizing: border-box !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    html body [role="dialog"][aria-modal="true"]:not(#toast,#toast *,#contactOverlay,#contactOverlay *):not(header.topline,header.topline *,footer.main-bottom-bar,footer.main-bottom-bar *):not(.jgsfx-viewer) > * {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        min-height: 100dvh !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-sizing: border-box !important;
+        overflow-y: auto !important;
+    }
+}
+
+/* 5. Edit / new-version window: the action buttons stay put at the bottom
+      instead of moving when the form above them grows (ZIP and binary panels). */
+.editor-dialog {
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: calc(100dvh - 32px) !important;
+}
+.editor-dialog > .editor-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+}
+.editor-dialog .editor-actions {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 3 !important;
+    margin: 16px -21px 0 !important;
+    padding: 12px 21px 16px !important;
+    border-top: 1px solid rgba(255, 255, 255, .06) !important;
+    background: #111426 !important;
+    justify-content: flex-end !important;
+}
+.editor-dialog .editor-actions .btn.primary {
+    flex: 0 0 auto !important;
+    min-width: 170px;
+}
+@media (max-width: 760px) {
+    .editor-dialog { padding-bottom: 0 !important; }
+    .editor-dialog > .editor-body.editor-body { padding-bottom: 0 !important; }
+    .editor-dialog .editor-actions {
+        flex-wrap: nowrap !important;
+        margin-bottom: 0 !important;
+        padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    }
+    .editor-dialog .editor-actions .btn { flex: 1 1 0 !important; min-width: 0 !important; }
+}
+
+/* 6. Screenshot Remove button: same colors as upload.html. */
+.preview-editor-actions .btn.danger,
+.preview-editor-actions button.btn.danger {
+    background: rgba(190, 24, 93, .12) !important;
+    border-color: rgba(251, 113, 133, .27) !important;
+    color: #fecdd3 !important;
+}
+.preview-editor-actions .btn.danger:hover:not(:disabled),
+.preview-editor-actions button.btn.danger:hover:not(:disabled) {
+    background: rgba(190, 24, 93, .2) !important;
+    border-color: rgba(251, 113, 133, .42) !important;
+}
+
+/* 7. App detail page: the space above the card and the space below it (above the fixed footer) are equal. */
+body.jgs-app-page main.wrap { padding-bottom: 86px !important; }
+@media (max-width: 760px) {
+    body.jgs-app-page main.wrap { padding-bottom: 112px !important; }
+}
+
+/* Empty status line under the edit window's buttons should not add height below them. */
+.editor-dialog .status:empty { display: none !important; }
+
