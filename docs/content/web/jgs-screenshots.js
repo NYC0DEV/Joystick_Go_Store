@@ -1,0 +1,350 @@
+(function () {
+  "use strict";
+  var CSS_ID = "jgs-shot-manager-css";
+  function ensureCss() {
+    if (document.getElementById(CSS_ID)) return;
+    var s = document.createElement("style");
+    s.id = CSS_ID;
+    s.textContent = `
+.jgs-shot-manager{width:100%;margin:14px 0 4px;text-align:left}
+.jgs-shot-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.jgs-shot-head strong{font-size:13px;color:#f2f2ff}
+.jgs-shot-counter{font-size:11px;color:#9ba0bd;font-variant-numeric:tabular-nums}
+.jgs-shot-grid{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:10px;width:100%}
+.jgs-shot-card{position:relative;width:168px;max-width:100%;border:1px solid #343653;border-radius:12px;background:#0b0e20;overflow:hidden;flex:0 0 auto}
+.jgs-shot-thumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#060816;cursor:zoom-in}
+.jgs-shot-actions{display:flex;flex-wrap:wrap;gap:4px;padding:6px}
+.jgs-shot-actions button{flex:1 1 auto;min-height:26px;padding:4px 6px;border:1px solid #393b56;border-radius:7px;background:#151834;color:#e8e8ff;font-size:10px;font-weight:700;cursor:pointer}
+.jgs-shot-actions button:hover{background:#1d2145}
+.jgs-shot-actions button.jgs-shot-remove{background:#5a1e31;border-color:#733040;color:#ffd9df}
+.jgs-shot-actions button.jgs-shot-remove:hover{background:#74253e}
+.jgs-shot-actions button:disabled{opacity:.4;cursor:not-allowed}
+.jgs-shot-empty{padding:14px;border:1px dashed #343653;border-radius:12px;color:#8f94b0;font-size:12px;text-align:left}
+.jgs-shot-add{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:7px 12px;border:1px solid rgba(124,58,237,.5);border-radius:9px;background:rgba(124,58,237,.16);color:#e9e4ff;font-size:11px;font-weight:750;cursor:pointer}
+.jgs-shot-add:disabled{opacity:.45;cursor:not-allowed}
+.jgs-shot-crop{position:fixed;inset:0;z-index:14000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,4,11,.86);backdrop-filter:blur(9px)}
+.jgs-shot-crop.open{display:flex}
+.jgs-shot-crop-card{width:min(620px,100%);max-height:94dvh;overflow:auto;border:1px solid rgba(167,139,250,.24);border-radius:18px;background:#0f1225;padding:16px}
+.jgs-shot-crop-card h3{margin:0 0 4px;font-size:16px;color:#fff}
+.jgs-shot-crop-card p{margin:0 0 10px;font-size:11px;color:#9ba0bd;line-height:1.5}
+.jgs-shot-crop-stage{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#060816;border:1px solid #343653}
+.jgs-shot-crop-stage canvas{display:block;width:100%;height:100%}
+.jgs-shot-crop-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.jgs-shot-crop-controls label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#aeb3ca}
+.jgs-shot-crop-controls input[type=range]{width:100%}
+.jgs-shot-crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.jgs-shot-crop-actions button{min-height:36px;padding:8px 14px;border-radius:9px;border:1px solid #393b56;background:#151834;color:#eee;font-size:12px;font-weight:700;cursor:pointer}
+.jgs-shot-crop-actions button.primary{background:#6d28d9;border-color:#8b5cf6;color:#fff}
+.jgs-shot-lightbox{position:fixed;inset:0;z-index:14500;display:none;align-items:center;justify-content:center;background:rgba(2,3,10,.93);padding:14px}
+.jgs-shot-lightbox.open{display:flex}
+.jgs-shot-lightbox img{max-width:94vw;max-height:86vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.jgs-shot-lightbox button{position:absolute;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,45,.9);color:#fff;font-size:20px;cursor:pointer}
+.jgs-shot-lb-close{top:14px;right:14px}
+.jgs-shot-lb-prev{left:12px;top:50%;transform:translateY(-50%)}
+.jgs-shot-lb-next{right:12px;top:50%;transform:translateY(-50%)}
+.jgs-shot-lb-count{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#cfd2ea;font-size:12px;background:rgba(20,22,45,.85);padding:5px 12px;border-radius:999px}
+@media(max-width:520px){.jgs-shot-card{width:calc(50% - 5px)}.jgs-shot-crop-controls{grid-template-columns:1fr}}
+`;
+    document.head.appendChild(s);
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function create(opts) {
+    ensureCss();
+    var mount = typeof opts.mount === "string" ? document.getElementById(opts.mount) : opts.mount;
+    if (!mount) return null;
+    var API = String(opts.api || "").replace(/\/+$/, "");
+    var mode = opts.mode || "remote";
+    var kind = opts.kind || "submissions";
+    var ownerId = opts.ownerId || null;
+    var limit = Number.isFinite(Number(opts.limit)) ? Number(opts.limit) : 3;
+    var tokenFn = typeof opts.token === "function" ? opts.token : function () { return opts.token || ""; };
+    var onChange = typeof opts.onChange === "function" ? opts.onChange : function () {};
+    var items = (opts.initial || []).map(function (x) { return { id: x.id, url: x.url, blob: x.blob || null, tempId: x.tempId || null }; });
+    var queue = [];
+    var cropState = { img: null, url: "", files: [], index: 0, replaceId: null };
+    var lbIndex = 0;
+
+    mount.innerHTML = "";
+    var manager = el("div", "jgs-shot-manager");
+    var head = el("div", "jgs-shot-head");
+    var titleWrap = el("div");
+    titleWrap.style.display = "flex";
+    titleWrap.style.alignItems = "center";
+    titleWrap.style.gap = "8px";
+    var addBtn = el("button", "jgs-shot-add", "Add screenshots");
+    addBtn.type = "button";
+    addBtn.innerHTML = '<i class="fa-regular fa-images" aria-hidden="true"></i> Add screenshots';
+    var counter = el("span", "jgs-shot-counter", "0/" + limit);
+    titleWrap.append(addBtn, counter);
+    head.append(el("strong", "", "Screenshot previews"), titleWrap);
+    var grid = el("div", "jgs-shot-grid");
+    var empty = el("div", "jgs-shot-empty", "No screenshot previews yet.");
+    var fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+    fileInput.multiple = true;
+    fileInput.style.display = "none";
+    manager.append(head, grid, empty, fileInput);
+    mount.appendChild(manager);
+
+    var crop = el("div", "jgs-shot-crop");
+    crop.innerHTML = '<div class="jgs-shot-crop-card"><h3>Adjust screenshot</h3><p>Screenshots are shown in a 16:9 landscape frame. Zoom in and drag to position the image.</p><div class="jgs-shot-crop-stage"><canvas width="640" height="360"></canvas></div><div class="jgs-shot-crop-controls"><label>Zoom <input type="range" min="1" max="3" step="0.01" value="1" data-k="zoom"></label><label>Horizontal <input type="range" min="0" max="100" step="1" value="50" data-k="x"></label><label>Vertical <input type="range" min="0" max="100" step="1" value="50" data-k="y"></label></div><div class="jgs-shot-crop-actions"><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">Use screenshot</button></div></div>';
+    document.body.appendChild(crop);
+    var cropCanvas = crop.querySelector("canvas");
+    var cropZoom = crop.querySelector('[data-k="zoom"]');
+    var cropX = crop.querySelector('[data-k="x"]');
+    var cropY = crop.querySelector('[data-k="y"]');
+
+    var lb = el("div", "jgs-shot-lightbox");
+    lb.innerHTML = '<button type="button" class="jgs-shot-lb-close" aria-label="Close">×</button><button type="button" class="jgs-shot-lb-prev" aria-label="Previous">‹</button><img alt="Screenshot preview"><button type="button" class="jgs-shot-lb-next" aria-label="Next">›</button><span class="jgs-shot-lb-count"></span>';
+    document.body.appendChild(lb);
+    var lbImg = lb.querySelector("img");
+    var lbCount = lb.querySelector(".jgs-shot-lb-count");
+
+    function openLightbox(i) {
+      if (!items.length) return;
+      lbIndex = Math.max(0, Math.min(items.length - 1, i));
+      lbImg.src = items[lbIndex].url;
+      lbCount.textContent = (lbIndex + 1) + " / " + items.length;
+      lb.classList.add("open");
+    }
+    function closeLightbox() { lb.classList.remove("open"); }
+    lb.querySelector(".jgs-shot-lb-close").addEventListener("click", closeLightbox);
+    lb.querySelector(".jgs-shot-lb-prev").addEventListener("click", function () { openLightbox((lbIndex - 1 + items.length) % items.length); });
+    lb.querySelector(".jgs-shot-lb-next").addEventListener("click", function () { openLightbox((lbIndex + 1) % items.length); });
+    lb.addEventListener("click", function (e) { if (e.target === lb) closeLightbox(); });
+    var lbStartX = null;
+    lb.addEventListener("touchstart", function (e) { lbStartX = e.touches && e.touches[0] ? e.touches[0].clientX : null; }, { passive: true });
+    lb.addEventListener("touchend", function (e) {
+      if (lbStartX === null) return;
+      var endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : lbStartX;
+      var dx = endX - lbStartX;
+      lbStartX = null;
+      if (Math.abs(dx) > 40) openLightbox((lbIndex + (dx < 0 ? 1 : -1) + items.length) % items.length);
+    }, { passive: true });
+    document.addEventListener("keydown", function (e) {
+      if (!lb.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") openLightbox((lbIndex - 1 + items.length) % items.length);
+      if (e.key === "ArrowRight") openLightbox((lbIndex + 1) % items.length);
+    });
+
+    function emit() {
+      onChange(items.map(function (x) { return { id: x.id, url: x.url, blob: x.blob, tempId: x.tempId }; }));
+    }
+    function render() {
+      grid.innerHTML = "";
+      items.forEach(function (item, idx) {
+        var card = el("div", "jgs-shot-card");
+        var img = document.createElement("img");
+        img.className = "jgs-shot-thumb";
+        img.src = item.url;
+        img.alt = "Screenshot " + (idx + 1);
+        img.addEventListener("click", function () { openLightbox(idx); });
+        var acts = el("div", "jgs-shot-actions");
+        var edit = el("button", "", "Edit"); edit.type = "button";
+        edit.addEventListener("click", function () { pickFiles([], item.id || item.tempId); });
+        var left = el("button", "", "←"); left.type = "button"; left.title = "Move left";
+        left.disabled = idx === 0;
+        left.addEventListener("click", function () { move(idx, -1); });
+        var right = el("button", "", "→"); right.type = "button"; right.title = "Move right";
+        right.disabled = idx === items.length - 1;
+        right.addEventListener("click", function () { move(idx, 1); });
+        var rm = el("button", "jgs-shot-remove", "Remove"); rm.type = "button";
+        rm.addEventListener("click", function () { removeAt(idx); });
+        acts.append(edit, left, right, rm);
+        card.append(img, acts);
+        grid.appendChild(card);
+      });
+      empty.hidden = items.length > 0;
+      counter.textContent = items.length + "/" + limit;
+      addBtn.disabled = items.length >= limit || limit <= 0;
+      addBtn.style.display = limit <= 0 ? "none" : "";
+      emit();
+    }
+    function refreshAddDisabled() {
+      addBtn.disabled = items.length >= limit || limit <= 0;
+      counter.textContent = items.length + "/" + limit;
+    }
+    function move(idx, dir) {
+      var j = idx + dir;
+      if (j < 0 || j >= items.length) return;
+      var tmp = items[idx]; items[idx] = items[j]; items[j] = tmp;
+      if (mode === "local") { render(); return; }
+      var ids = items.map(function (x) { return x.id; });
+      fetch(API + "/api/screenshots/" + kind + "/" + ownerId + "/order", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tokenFn() },
+        body: JSON.stringify({ ids: ids })
+      }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Could not reorder screenshots."); return d; }); })
+        .then(function (d) { if (d.screenshots) items = d.screenshots.map(function (x) { return { id: x.id, url: x.url }; }); render(); })
+        .catch(function (e) { var tmp2 = items[j]; items[j] = items[idx]; items[idx] = tmp2; render(); alert(e.message || "Could not reorder screenshots."); });
+    }
+    function removeAt(idx) {
+      var item = items[idx];
+      if (mode === "local") {
+        if (item.url && item.url.indexOf("blob:") === 0) URL.revokeObjectURL(item.url);
+        items.splice(idx, 1);
+        render();
+        return;
+      }
+      fetch(API + "/api/screenshots/" + kind + "/" + ownerId + "/" + item.id, {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + tokenFn() }
+      }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Could not remove screenshot."); return d; }); })
+        .then(function (d) { if (d.screenshots) items = d.screenshots.map(function (x) { return { id: x.id, url: x.url }; }); else items.splice(idx, 1); render(); })
+        .catch(function (e) { alert(e.message || "Could not remove screenshot."); });
+    }
+    function pickFiles(_, replaceId) {
+      if (!replaceId && (items.length >= limit || limit <= 0)) return;
+      cropState.replaceId = replaceId || null;
+      cropState.files = [];
+      cropState.index = 0;
+      fileInput.value = "";
+      fileInput.onchange = function () {
+        var files = Array.prototype.slice.call(fileInput.files || []).filter(function (f) { return /^image\//i.test(f.type || ""); });
+        if (!files.length) return;
+        cropState.files = files;
+        cropState.index = 0;
+        openNextCrop();
+      };
+      fileInput.click();
+    }
+    addBtn.addEventListener("click", function () { pickFiles([], null); });
+    function openNextCrop() {
+      var file = cropState.files[cropState.index];
+      if (!file) { closeCrop(); return; }
+      if (cropState.url) URL.revokeObjectURL(cropState.url);
+      cropState.url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        cropState.img = img;
+        var vs = Math.max(640 / img.width, 360 / img.height), cs = Math.min(640 / img.width, 360 / img.height);
+        cropZoom.max = String(Math.max(1, vs / cs) * 3);
+        cropZoom.value = "1";
+        cropX.value = "50";
+        cropY.value = "50";
+        drawCrop();
+        crop.classList.add("open");
+      };
+      img.onerror = function () { alert("Could not read this image."); cropState.index++; openNextCrop(); };
+      img.src = cropState.url;
+    }
+    function scales(iw, ih, W, H) { var cs = Math.min(W / iw, H / ih), vs = Math.max(W / iw, H / ih); return { cs: cs, vs: vs, zmax: Math.max(1, vs / cs) * 3 }; }
+    function paint(ctx, W, H, img, zoom, hx, vy) {
+      var sc = scales(img.width, img.height, W, H), scale = sc.cs * zoom, dw = img.width * scale, dh = img.height * scale;
+      var maxX = Math.max(0, dw - W), maxY = Math.max(0, dh - H);
+      var x = dw > W ? -maxX * (hx / 100) : (W - dw) / 2, y = dh > H ? -maxY * (vy / 100) : (H - dh) / 2;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.fillStyle = "#060816";
+      ctx.fillRect(0, 0, W, H);
+      if (dw < W - 0.5 || dh < H - 0.5) {
+        var t = document.createElement("canvas");
+        t.width = 32; t.height = 18;
+        var tc = t.getContext("2d"), cv = Math.max(t.width / img.width, t.height / img.height);
+        tc.drawImage(img, (t.width - img.width * cv) / 2, (t.height - img.height * cv) / 2, img.width * cv, img.height * cv);
+        ctx.drawImage(t, 0, 0, W, H);
+        ctx.fillStyle = "rgba(8,10,23,.45)";
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.drawImage(img, x, y, dw, dh);
+    }
+    function drawCrop() {
+      if (!cropState.img) return;
+      paint(cropCanvas.getContext("2d"), cropCanvas.width, cropCanvas.height, cropState.img, Number(cropZoom.value), Number(cropX.value), Number(cropY.value));
+    }
+    cropZoom.addEventListener("input", drawCrop);
+    cropX.addEventListener("input", drawCrop);
+    cropY.addEventListener("input", drawCrop);
+    var cropDrag = null;
+    cropCanvas.addEventListener("pointerdown", function (e) { cropDrag = { x: e.clientX, y: e.clientY, hx: Number(cropX.value), vy: Number(cropY.value) }; cropCanvas.setPointerCapture && cropCanvas.setPointerCapture(e.pointerId); });
+    cropCanvas.addEventListener("pointermove", function (e) {
+      if (!cropDrag) return;
+      var dx = e.clientX - cropDrag.x, dy = e.clientY - cropDrag.y;
+      cropX.value = String(Math.max(0, Math.min(100, cropDrag.hx - dx * 0.35)));
+      cropY.value = String(Math.max(0, Math.min(100, cropDrag.vy - dy * 0.35)));
+      drawCrop();
+    });
+    cropCanvas.addEventListener("pointerup", function () { cropDrag = null; });
+    cropCanvas.addEventListener("pointercancel", function () { cropDrag = null; });
+    function closeCrop() { crop.classList.remove("open"); cropState.img = null; cropState.replaceId = null; cropState.files = []; }
+    crop.querySelector('[data-act="cancel"]').addEventListener("click", closeCrop);
+    crop.querySelector('[data-act="save"]').addEventListener("click", function () {
+      if (!cropState.img) return;
+      var out = document.createElement("canvas");
+      out.width = 1280;
+      out.height = 720;
+      paint(out.getContext("2d"), 1280, 720, cropState.img, Number(cropZoom.value), Number(cropX.value), Number(cropY.value));
+      var done = function (blob) {
+        if (!blob) { alert("Could not prepare the screenshot."); return; }
+        var replaceId = cropState.replaceId;
+        cropState.replaceId = null;
+        cropState.index++;
+        if (cropState.index < cropState.files.length) openNextCrop(); else closeCrop();
+        handleBlob(blob, replaceId);
+      };
+      if (out.toBlob) out.toBlob(function (blob) { if (blob) done(blob); else out.toBlob(done, "image/jpeg", 0.86); }, "image/webp", 0.86);
+      else alert("Screenshot cropping is not supported in this browser.");
+    });
+    function handleBlob(blob, replaceId) {
+      if (mode === "local") {
+        var item = { id: null, tempId: "tmp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7), url: URL.createObjectURL(blob), blob: blob };
+        if (replaceId) {
+          var oldIdx = items.findIndex(function (x) { return (x.id || x.tempId) === replaceId; });
+          if (oldIdx >= 0) {
+            if (items[oldIdx].url && items[oldIdx].url.indexOf("blob:") === 0) URL.revokeObjectURL(items[oldIdx].url);
+            items.splice(oldIdx, 1);
+            items.splice(oldIdx, 0, item);
+          } else items.push(item);
+        } else items.push(item);
+        render();
+        return;
+      }
+      if (!replaceId && (items.length >= limit || limit <= 0)) return;
+      var fd = new FormData();
+      fd.append("image", blob, "screenshot.webp");
+      if (replaceId) fd.append("replace_id", String(replaceId));
+      fetch(API + "/api/screenshots/" + kind + "/" + ownerId, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + tokenFn() },
+        body: fd
+      }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Could not upload screenshot."); return d; }); })
+        .then(function (d) {
+          items = (d.screenshots || []).map(function (x) { return { id: x.id, url: x.url }; });
+          render();
+        })
+        .catch(function (e) { alert(e.message || "Could not upload screenshot."); });
+    }
+    function uploadPending(targetKind, targetId) {
+      if (mode !== "local") return Promise.resolve();
+      var seq = Promise.resolve();
+      items.forEach(function (item) {
+        if (!item.blob) return;
+        seq = seq.then(function () {
+          var fd = new FormData();
+          fd.append("image", item.blob, "screenshot.webp");
+          return fetch(API + "/api/screenshots/" + targetKind + "/" + targetId, {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + tokenFn() },
+            body: fd
+          }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Could not upload screenshot."); return d; }); });
+        });
+      });
+      return seq;
+    }
+    function setLimit(newLimit) {
+      limit = Number.isFinite(Number(newLimit)) ? Number(newLimit) : limit;
+      refreshAddDisabled();
+    }
+    function setItems(newItems) { items = (newItems || []).map(function (x) { return { id: x.id, url: x.url }; }); render(); }
+    render();
+    return { uploadPending: uploadPending, setLimit: setLimit, setItems: setItems, getItems: function () { return items.slice(); } };
+  }
+  window.JGSScreenshots = { create: create };
+})();
