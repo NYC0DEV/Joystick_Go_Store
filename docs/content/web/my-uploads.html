@@ -3920,6 +3920,7 @@ html body button[data-revert-version] i {
 @media (min-width:801px){html:root:root body:not(#jgsFx):not(#jgsFy):not(#jgsFz) header.topline .top-actions #topUpload.btn.upload{width:auto!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:8px 13px!important;flex:0 0 auto!important;box-sizing:border-box!important}}
 @media (max-width:800px){html:root:root body:not(#jgsFx):not(#jgsFy):not(#jgsFz) header.topline .top-actions #topUpload.btn.upload{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;flex:0 0 38px!important;box-sizing:border-box!important}}
 </style>
+<style>.preview-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.preview-editor-heading strong{font-weight:800;font-size:13px}.preview-editor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.preview-editor-item{min-width:0;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px;background:rgba(255,255,255,.035)}.preview-editor-item img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#080a17;border-radius:8px}.preview-editor-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.preview-editor-actions .btn{min-height:30px;padding:5px 8px;font-size:11px}.preview-editor-actions .btn:disabled{opacity:.4;cursor:not-allowed}</style>
 </head>
 <body>
 <header aria-label="Joystick Go Store navigation" class="topline">
@@ -4013,7 +4014,7 @@ html body button[data-revert-version] i {
 </div>
 <div aria-labelledby="editCropTitle" aria-modal="true" class="editor-overlay" id="editCropModal" role="dialog">
 <section class="editor-dialog crop-dialog"><header class="editor-head"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-crop-simple"></i></span><div class="jgs-window-head-copy"><p class="eyebrow">Artwork</p><h2 id="editCropTitle">Crop application artwork</h2><p class="editor-subtitle">Drag the image or use the sliders, then save the crop.</p></div><button aria-label="Close" class="editor-close" id="closeEditCrop" type="button">×</button></header>
-<div class="editor-body"><div class="crop-stage"><canvas height="460" id="editCropCanvas" width="616"></canvas></div><div class="crop-controls"><label>Zoom <input id="editCropZoom" max="3" min="1" step="0.01" type="range" value="1"/></label><label>Horizontal <input id="editCropX" max="100" min="0" type="range" value="50"/></label><label>Vertical <input id="editCropY" max="100" min="0" type="range" value="50"/></label></div><div class="editor-actions"><button class="btn" id="cancelEditCrop" type="button">Cancel</button><button class="btn primary" id="saveEditCrop" type="button">Use cropped image</button></div></div>
+<div class="editor-body"><div class="crop-stage"><canvas height="460" id="editCropCanvas" width="616"></canvas></div><div class="crop-controls"><label>Zoom <input id="editCropZoom" max="3" min="1" step="0.01" type="range" value="1"/></label><label>Horizontal <input id="editCropX" max="100" min="0" type="range" value="50"/></label><label>Vertical <input id="editCropY" max="100" min="0" type="range" value="50"/></label><label>Background colour <input id="editCropBackground" type="color" value="#080a17"/></label></div><div class="editor-actions"><button class="btn" id="cancelEditCrop" type="button">Cancel</button><button class="btn primary" id="saveEditCrop" type="button">Use cropped image</button></div></div>
 </section>
 </div>
 <div aria-labelledby="editProgressTitle" aria-modal="true" class="edit-progress-overlay" id="editProgressOverlay" role="dialog"><div class="edit-progress-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span><div class="jgs-window-heading-copy"><h2 id="editProgressTitle">Uploading…</h2></div></div><div class="edit-progress-track"><span id="editProgressFill"></span></div><div class="edit-progress-line"><span id="editProgressStatus">Preparing upload…</span><span id="editProgressPercent">0%</span></div><div class="edit-progress-actions"><button class="btn danger" id="cancelEditUpload" type="button">Cancel upload</button></div></div></div>
@@ -4024,7 +4025,8 @@ html body button[data-revert-version] i {
     const DEFAULT_ARTWORK = "https://raw.githubusercontent.com/NYC0DEV/Joystick_Go_Store/main/docs/content/game/game1.avif";
     const $ = id => document.getElementById(id);
     let token = null, currentUser = null, submissions = [], groups = [], page = 1, perPage = 10, toastTimer = null, refreshTimer = null;
-    let maxTitleLen = 15, maxVersionLen = 10, maxDescriptionLen = 100, maxZipSize = 50 * 1024 * 1024, maxZipUnit = "MB", editLimitsPromise = null;
+    let maxTitleLen = 15, maxVersionLen = 10, maxDescriptionLen = 100, maxZipSize = 50 * 1024 * 1024, maxZipUnit = "MB", maxPreviewCount = 3, editLimitsPromise = null;
+    let editingPreviewItems = [];
     let editingSubmission = null, editMode = "edit", editCroppedBlob = null, editCroppedDataUrl = "", editArtworkJob = null, editArtworkToken = 0, editCropImage = null, editCropUrl = "", editCropDrag = null, uploadXHR = null, activeEditUploadId = null;
     let pageExitCancellationTriggered = false;
     let binarySelectorState = { zipFile: null, selectedPath: "", relativePath: "", currentBinaryPath: "", onSelect: null };
@@ -4351,12 +4353,14 @@ html body button[data-revert-version] i {
         if (editLimitsPromise)
             return editLimitsPromise;
         editLimitsPromise = (async () => {
-            const [lengths, size] = await Promise.all([apiFetch("/api/settings/max-lengths").catch(() => null), apiFetch("/api/settings/max-upload-size").catch(() => null)]);
+            const [lengths, size, previews] = await Promise.all([apiFetch("/api/settings/max-lengths").catch(() => null), apiFetch("/api/settings/max-upload-size").catch(() => null), apiFetch("/api/settings/max-preview-images").catch(() => null)]);
             if (lengths) {
                 maxTitleLen = Math.max(1, Number(lengths.title) || 15);
                 maxVersionLen = Math.max(1, Number(lengths.version) || 10);
                 maxDescriptionLen = Math.max(1, Number(lengths.description) || 100);
             }
+            if (previews && Number.isInteger(Number(previews.maxCount)))
+                maxPreviewCount = Math.max(0, Math.min(12, Number(previews.maxCount)));
             if (size && Number(size.maxSize) > 0) {
                 maxZipUnit = String(size.unit || "MB").toUpperCase() === "KB" ? "KB" : "MB";
                 maxZipSize = Number(size.maxSize);
@@ -4385,6 +4389,8 @@ html body button[data-revert-version] i {
         if (modal)
             modal.classList.remove("open");
         editingSubmission = null;
+        editingPreviewItems.forEach(item => { if (item.objectUrl) URL.revokeObjectURL(item.objectUrl); });
+        editingPreviewItems = [];
         editCroppedBlob = null;
         editArtworkToken++;
         editCroppedDataUrl = "";
@@ -4434,11 +4440,6 @@ html body button[data-revert-version] i {
             return `<div class="editor-field${full}"><label for="${id}">${label}${limit}</label><textarea id="${id}" maxlength="${opts.max || ""}" rows="3" ${disabled}>${escapeHtml(value || "")}</textarea>${counter}${hint}</div>`;
         return `<div class="editor-field${full}"><label for="${id}">${label}${limit}</label><input id="${id}" type="${type}" value="${escapeHtml(value || "")}" maxlength="${opts.max || ""}" ${disabled}>${counter}${hint}</div>`;
     }
-    function editorCategoryField(value, disabled = false) {
-        const selected = String(value || "game").toLowerCase();
-        const options = [["game", "Game"], ["emulator", "Emulator"], ["tool", "Tool"]];
-        return `<div class="editor-field"><label for="editCategory">Category</label><select id="editCategory" ${disabled ? "disabled" : ""}>${options.map(([key, label]) => `<option value="${key}" ${selected === key ? "selected" : ""}>${label}</option>`).join("")}</select><div class="hint">Choose the category tag shown on the store listing.</div></div>`;
-    }
     async function openEditApplication(id, mode = "edit", targetId = null) {
         try {
             if (!currentUser)
@@ -4465,6 +4466,7 @@ html body button[data-revert-version] i {
             if (!["approved", "pending"].includes(String(data.status || "").toLowerCase()))
                 throw Error("Only pending or approved applications can be edited or updated.");
             editingSubmission = data;
+            editingPreviewItems = (Array.isArray(data.preview_images) ? data.preview_images : []).map(item => ({ id: String(item.id || ""), url: String(item.url || ""), blob: null, objectUrl: "" })).filter(item => item.id && item.url);
             editMode = mode;
             editCroppedBlob = null;
             editArtworkToken++;
@@ -4476,11 +4478,11 @@ html body button[data-revert-version] i {
             const isNew = mode === "new";
             const currentZipSizeLabel = formatBytes(Number(data.file_size) || 0);
             $("editAppTitle").textContent = isNew ? "Create New Version: " + data.title : "Edit App: " + data.title;
-            $("editAppSubtitle").textContent = isNew ? "Upload a replacement ZIP and submit it for admin approval." : "Edit the app title, category, version details, description, source link, or artwork. The binary path and install folder stay locked.";
+            $("editAppSubtitle").textContent = isNew ? "Submit a new version of this application." : "Edit your application details.";
             const src = safeImage(data.image_data) || DEFAULT_ARTWORK;
-            const fileBlock = isNew ? `<div class="editor-field full"><label for="editZipFile">New application ZIP</label><div class="zip-size-panel" role="status" aria-live="polite"><strong>Maximum ZIP upload size: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</strong><span id="editZipInfo">No file selected yet. Choose a ZIP package up to ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}, then select its main binary.</span></div><input id="editZipFile" type="file" accept=".zip,application/zip"></div><div class="editor-field full"><span class="jgs-field-label">New binary</span><div class="editor-binary"><div class="editor-binary-path" id="editNewBinaryDisplay">No binary selected</div><button class="btn" type="button" id="chooseNewBinary" disabled>Browse ZIP and choose binary</button></div><input id="editNewBinaryPath" type="hidden" value=""></div>` : `<div class="editor-field"><span class="jgs-field-label">Current ZIP size</span><div class="zip-size-panel"><strong>${escapeHtml(currentZipSizeLabel)}</strong><span>Current uploaded application archive</span><small>Maximum allowed for a replacement ZIP: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</small></div></div><div class="editor-field"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(data.install_folder || "Not specified")}</div></div><div class="editor-field full"><span class="jgs-field-label">Current ZIP and binary</span><div class="editor-binary"><div class="editor-binary-path" id="editCurrentBinaryDisplay">${escapeHtml(data.binary_path || "No binary path set")}</div><div class="btn-row"><button class="btn" type="button" id="downloadEditZip">Download current ZIP</button></div><div class="hint">This path is fixed for this application and cannot be changed from the editor.</div></div></div>`;
+            const fileBlock = `<div class="editor-field full"><label for="editZipFile">${isNew ? "New application ZIP" : "Replace application ZIP (optional)"}</label><div class="zip-size-panel" role="status" aria-live="polite"><strong>Maximum ZIP upload size: ${escapeHtml(formatUploadLimit(maxZipSize, maxZipUnit))}</strong><span id="editZipInfo">${isNew ? "Choose a ZIP package, then select its main binary." : "Leave this empty to keep the current ZIP. Choose a ZIP to replace its binary or path."}</span></div><input id="editZipFile" type="file" accept=".zip,application/zip"></div><div class="editor-field"><span class="jgs-field-label">Install folder</span><div class="readonly">${escapeHtml(data.install_folder || "Not specified")}</div></div><div class="editor-field"><span class="jgs-field-label">Current binary</span><div class="readonly">${escapeHtml(data.binary_path || "Not specified")}</div>${isNew ? "" : `<div class="btn-row"><button class="btn" type="button" id="downloadEditZip">Download current ZIP</button></div>`}</div><div class="editor-field full"><span class="jgs-field-label">Binary in selected ZIP</span><div class="editor-binary"><div class="editor-binary-path" id="editNewBinaryDisplay">${isNew ? "No binary selected" : "Select a ZIP to change the binary path"}</div><button class="btn" type="button" id="chooseNewBinary" disabled>Browse ZIP and choose binary</button></div><input id="editNewBinaryPath" type="hidden" value=""></div>`;
             const action = isNew ? '<button class="btn primary" id="submitNewVersion" type="button"><i class="fa-solid fa-cloud-arrow-up"></i> Submit new version</button>' : '<button class="btn primary" id="saveEditApplication" type="button"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>';
-            $("editAppContent").innerHTML = `<div class="editor-meta"><span>App ID #${escapeHtml(data.id)}</span><span>·</span><span>${escapeHtml(data.category || "Game")}</span><span>·</span><span>${escapeHtml(String(data.status || "").toUpperCase())}</span><span>·</span><span>${escapeHtml(data.version || "1.0")}</span><span>·</span><span>${escapeHtml(currentZipSizeLabel)}</span></div><div class="editor-grid">${editorField("Application title", "editTitle", data.title, { disabled: isNew, max: maxTitleLen, counter: true, hint: isNew ? "The title is fixed while submitting a new version." : "Letters and underscores only. Renaming changes the display title, not the binary path or install folder." })}${editorCategoryField(data.category || "game", isNew)}${editorField("Version", "editVersion", data.version || "1.0", { max: maxVersionLen, counter: true })}${editorField("Source link (optional)", "editSourceLink", data.source_link || "", { type: "url", hint: "Link to your source code repository." })}${editorField("Description", "editDescription", data.description || "", { type: "textarea", max: maxDescriptionLen, counter: true, full: true, hint: `Maximum ${maxDescriptionLen} characters. Resizing is locked to keep the form layout stable.` })}<div class="editor-field full"><span class="jgs-field-label">Application artwork</span><div class="editor-artwork"><img id="editImagePreview" src="${src ? escapeHtml(src) : ""}" alt="Application artwork" onerror="jgArt(this)" style="${src ? "" : "display:none"}"><div class="artwork-actions"><button class="btn" type="button" id="chooseEditImage">Choose image and crop</button><button class="btn" type="button" id="clearEditImage">Keep current image</button><input id="editImageFile" type="file" accept="image/*" hidden><div class="hint" id="editImageHint">Artwork uses the 154:115 store ratio and keeps as much of the source resolution as possible.</div></div></div></div>${fileBlock}</div><div class="editor-actions"><button class="btn" type="button" id="cancelEditApplication">Cancel</button>${action}</div><div class="status" id="editAppStatus" aria-live="polite"></div>`;
+            $("editAppContent").innerHTML = `<div class="editor-meta"><span>App ID #${escapeHtml(data.id)}</span><span>·</span><span>${escapeHtml(data.category || "Game")}</span><span>·</span><span>${escapeHtml(String(data.status || "").toUpperCase())}</span><span>·</span><span>${escapeHtml(data.version || "1.0")}</span><span>·</span><span>${escapeHtml(currentZipSizeLabel)}</span></div><div class="editor-grid">${editorField("Application title", "editTitle", data.title, { max: maxTitleLen, counter: true, hint: "Letters and underscores only." })}${editorField("Version", "editVersion", data.version || "1.0", { max: maxVersionLen, counter: true })}${editorField("Source link (optional)", "editSourceLink", data.source_link || "", { type: "url", hint: "Link to your source code repository." })}${editorField("Description", "editDescription", data.description || "", { type: "textarea", max: maxDescriptionLen, counter: true, full: true, hint: `Maximum ${maxDescriptionLen} characters.` })}<div class="editor-field full"><span class="jgs-field-label">Application artwork</span><div class="editor-artwork"><img id="editImagePreview" src="${src ? escapeHtml(src) : ""}" alt="Application artwork" onerror="jgArt(this)" style="${src ? "" : "display:none"}"><div class="artwork-actions"><button class="btn" type="button" id="chooseEditImage">Choose image and crop</button><button class="btn" type="button" id="clearEditImage">Keep current image</button><input id="editImageFile" type="file" accept="image/*" hidden><div class="hint" id="editImageHint">Choose a background colour while cropping.</div></div></div></div><div class="editor-field full"><div class="preview-editor-heading"><span class="jgs-field-label">Screenshot previews</span><strong id="editPreviewCounter">${editingPreviewItems.length} / ${maxPreviewCount}</strong></div><input id="editPreviewFiles" type="file" accept="image/*" multiple><div class="preview-editor-grid" id="editPreviewGrid"></div><div class="hint">Add, remove, or reorder screenshots. The current limit is set by an administrator.</div></div>${fileBlock}</div><div class="editor-actions"><button class="btn" type="button" id="cancelEditApplication">Cancel</button>${action}</div><div class="status" id="editAppStatus" aria-live="polite"></div>`;
             $("editAppModal").classList.add("open");
             wireEditFormEvents();
         }
@@ -4538,6 +4540,84 @@ html body button[data-revert-version] i {
         }
         return !issue && !busy;
     }
+    function renderEditPreviews() {
+        const grid = $("editPreviewGrid"), counter = $("editPreviewCounter"), input = $("editPreviewFiles");
+        if (!grid || !counter || !input)
+            return;
+        counter.textContent = `${editingPreviewItems.length} / ${maxPreviewCount}`;
+        input.disabled = maxPreviewCount === 0 || editingPreviewItems.length >= maxPreviewCount;
+        input.title = maxPreviewCount === 0 ? "Preview screenshots are disabled by an administrator." : "Add screenshot previews";
+        grid.innerHTML = editingPreviewItems.map((item, index) => `<div class="preview-editor-item" data-preview-index="${index}"><img src="${escapeHtml(item.url)}" alt="Screenshot preview ${index + 1}" loading="lazy"><div class="preview-editor-actions"><button class="btn" type="button" data-preview-up="${index}" aria-label="Move screenshot up" ${index === 0 ? "disabled" : ""}>↑</button><button class="btn" type="button" data-preview-down="${index}" aria-label="Move screenshot down" ${index === editingPreviewItems.length - 1 ? "disabled" : ""}>↓</button><button class="btn danger" type="button" data-preview-remove="${index}">Remove</button></div></div>`).join("");
+    }
+    async function addEditPreviewFiles(files) {
+        const picked = Array.from(files || []);
+        for (const file of picked) {
+            if (editingPreviewItems.length >= maxPreviewCount) {
+                showToast(`You can add up to ${maxPreviewCount} screenshot previews.`, "error");
+                break;
+            }
+            if (!file.type.startsWith("image/"))
+                continue;
+            try {
+                const blob = await window.JGSImageAVIF.fromBlob(file, { quality: 0.9, lossless: false, subsample: 3, qualityAlpha: -1, speed: 5, bitDepth: 8 });
+                if (!blob || !blob.size || blob.type !== "image/avif")
+                    throw new Error("The image could not be converted to AVIF.");
+                const objectUrl = URL.createObjectURL(blob);
+                editingPreviewItems.push({ id: "new-" + crypto.randomUUID(), url: objectUrl, blob, objectUrl });
+            }
+            catch (error) {
+                showToast(error.message || "Could not prepare this screenshot.", "error");
+            }
+        }
+        renderEditPreviews();
+    }
+    function wireEditPreviewEvents() {
+        const input = $("editPreviewFiles"), grid = $("editPreviewGrid");
+        if (!input || !grid)
+            return;
+        input.addEventListener("change", async event => {
+            await addEditPreviewFiles(event.target.files);
+            event.target.value = "";
+        });
+        grid.addEventListener("click", event => {
+            const remove = event.target.closest("[data-preview-remove]"), up = event.target.closest("[data-preview-up]"), down = event.target.closest("[data-preview-down]");
+            if (remove) {
+                const index = Number(remove.dataset.previewRemove), item = editingPreviewItems[index];
+                if (item?.objectUrl)
+                    URL.revokeObjectURL(item.objectUrl);
+                editingPreviewItems.splice(index, 1);
+            }
+            else if (up) {
+                const index = Number(up.dataset.previewUp);
+                if (index > 0)
+                    [editingPreviewItems[index - 1], editingPreviewItems[index]] = [editingPreviewItems[index], editingPreviewItems[index - 1]];
+            }
+            else if (down) {
+                const index = Number(down.dataset.previewDown);
+                if (index < editingPreviewItems.length - 1)
+                    [editingPreviewItems[index + 1], editingPreviewItems[index]] = [editingPreviewItems[index], editingPreviewItems[index + 1]];
+            }
+            else
+                return;
+            renderEditPreviews();
+        });
+        renderEditPreviews();
+    }
+    async function saveEditPreviews(submissionId) {
+        const form = new FormData();
+        const order = editingPreviewItems.map(item => ({ id: item.id, fresh: !!item.blob }));
+        form.append("order", JSON.stringify(order));
+        for (const item of editingPreviewItems) {
+            if (item.blob)
+                form.append("preview_" + item.id, item.blob, "screenshot.avif");
+        }
+        const response = await fetch(API + "/api/previews/submissions/" + encodeURIComponent(submissionId), { method: "PUT", headers: token ? { Authorization: "Bearer " + token } : {}, body: form });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok)
+            throw new Error(data.error || data.message || `Could not save screenshot previews (${response.status})`);
+        if (Array.isArray(data.preview_images))
+            editingPreviewItems = data.preview_images.map(item => ({ id: String(item.id), url: String(item.url), blob: null, objectUrl: "" }));
+    }
     function wireEditFormEvents() {
         const $id = id => document.getElementById(id);
         $id("cancelEditApplication").addEventListener("click", closeEditApplication);
@@ -4571,29 +4651,30 @@ html body button[data-revert-version] i {
                 openEditCropForFile(f);
         });
         $id("clearEditImage").addEventListener("click", () => { editCroppedBlob = null; editArtworkToken++; editCroppedDataUrl = ""; const src = safeImage(editingSubmission?.image_data) || DEFAULT_ARTWORK; const preview = $id("editImagePreview"); preview.src = src; preview.style.display = "block"; $id("editImageHint").textContent = "Keeping the current artwork."; });
+        $id("editZipFile").addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            const tooLarge = !!(f && f.size > maxZipSize);
+            binarySelectorState.zipFile = f && !tooLarge ? f : null;
+            $id("chooseNewBinary").disabled = !f || tooLarge;
+            $id("editZipInfo").textContent = f ? `${f.name} · ${formatUploadSize(f.size)} · Maximum: ${formatUploadLimit(maxZipSize, maxZipUnit)} · ${tooLarge ? "File exceeds the current upload limit" : "Ready to inspect"}` : (editMode === "new" ? `Maximum upload size: ${formatUploadLimit(maxZipSize, maxZipUnit)}. Choose a ZIP package, then select its main binary.` : "Leave this empty to keep the current ZIP.");
+            $id("editZipInfo").title = f ? f.name : "";
+            $id("editNewBinaryPath").value = "";
+            $id("editNewBinaryDisplay").textContent = "No binary selected";
+            binarySelectorState.selectedPath = "";
+            binarySelectorState.relativePath = "";
+            if (tooLarge)
+                showToast(`This ZIP is ${formatUploadSize(f.size)}; the maximum is ${formatUploadLimit(maxZipSize, maxZipUnit)}.`, "error");
+            refreshEditFormLanguageState();
+        });
+        $id("chooseNewBinary").addEventListener("click", openBinarySelectorForNewVersion);
         if (editMode === "edit") {
             $id("downloadEditZip").addEventListener("click", () => downloadFile("submission", editingSubmission.id));
             $id("saveEditApplication").addEventListener("click", saveCurrentVersion);
         }
         else {
-            $id("editZipFile").addEventListener("change", async (e) => {
-                const f = e.target.files && e.target.files[0];
-                const tooLarge = !!(f && f.size > maxZipSize);
-                binarySelectorState.zipFile = f && !tooLarge ? f : null;
-                $id("chooseNewBinary").disabled = !f || tooLarge;
-                $id("editZipInfo").textContent = f ? `${f.name} · ${formatUploadSize(f.size)} · Maximum: ${formatUploadLimit(maxZipSize, maxZipUnit)} · ${tooLarge ? "File exceeds the current upload limit" : "Ready to inspect"}` : `Maximum upload size: ${formatUploadLimit(maxZipSize, maxZipUnit)}. Choose a ZIP package, then select its main binary.`;
-                $id("editZipInfo").title = f ? f.name : "";
-                $id("editNewBinaryPath").value = "";
-                $id("editNewBinaryDisplay").textContent = "No binary selected";
-                binarySelectorState.selectedPath = "";
-                binarySelectorState.relativePath = "";
-                if (tooLarge)
-                    showToast(`This ZIP is ${formatUploadSize(f.size)}; the maximum is ${formatUploadLimit(maxZipSize, maxZipUnit)}.`, "error");
-                refreshEditFormLanguageState();
-            });
-            $id("chooseNewBinary").addEventListener("click", openBinarySelectorForNewVersion);
             $id("submitNewVersion").addEventListener("click", createNewVersionSubmit);
         }
+        wireEditPreviewEvents();
         refreshEditFormLanguageState();
     }
     function openEditCropForFile(file) {
@@ -4635,17 +4716,8 @@ html body button[data-revert-version] i {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         ctx.clearRect(0, 0, W, H);
-        if (dw < W - 0.5 || dh < H - 0.5) {
-            const t = document.createElement("canvas");
-            t.width = 32;
-            t.height = Math.max(8, Math.round(32 * H / W));
-            const tc = t.getContext("2d"), cv = Math.max(t.width / img.width, t.height / img.height);
-            tc.imageSmoothingEnabled = true;
-            tc.drawImage(img, (t.width - img.width * cv) / 2, (t.height - img.height * cv) / 2, img.width * cv, img.height * cv);
-            ctx.drawImage(t, 0, 0, W, H);
-            ctx.fillStyle = "rgba(8,10,23,.5)";
-            ctx.fillRect(0, 0, W, H);
-        }
+        ctx.fillStyle = $("editCropBackground")?.value || "#080a17";
+        ctx.fillRect(0, 0, W, H);
         ctx.drawImage(img, x, y, dw, dh);
     }
     function drawEditCrop() {
@@ -4745,7 +4817,9 @@ html body button[data-revert-version] i {
         status.textContent = "Saving changes…";
         status.className = "status";
         try {
-            const title = $("editTitle").value.trim(), category = $("editCategory").value.trim().toLowerCase(), version = $("editVersion").value.trim(), description = $("editDescription").value.trim(), source = $("editSourceLink").value.trim();
+            const title = $("editTitle").value.trim(), version = $("editVersion").value.trim(), description = $("editDescription").value.trim(), source = $("editSourceLink").value.trim();
+            const zipFile = $("editZipFile")?.files?.[0] || null;
+            const chosenPath = String($("editNewBinaryPath")?.value || "").replace(/\\/g, "/").replace(/^\/+/, "").trim();
             const languageIssue = getEditFormLanguageIssue();
             if (languageIssue) {
                 if (languageIssue.id)
@@ -4754,35 +4828,54 @@ html body button[data-revert-version] i {
             }
             if (!title || title.length > maxTitleLen || !/^[A-Za-z_]+$/.test(title))
                 throw Error(`Title must use letters and underscores only and be no longer than ${maxTitleLen} characters.`);
-            if (!["game", "emulator", "tool"].includes(category))
-                throw Error("Choose a valid category.");
             if (!version || version.length > maxVersionLen)
                 throw Error(`Version is required and must be no longer than ${maxVersionLen} characters.`);
             if (description.length > maxDescriptionLen)
                 throw Error(`Description cannot exceed ${maxDescriptionLen} characters.`);
             if (source && !/^https?:\/\//i.test(source))
                 throw Error("Source link must start with http:// or https://.");
+            if (zipFile && zipFile.size > maxZipSize)
+                throw Error(`This ZIP is ${formatUploadSize(zipFile.size)}; the maximum upload size is ${formatUploadLimit(maxZipSize, maxZipUnit)}.`);
+            if (zipFile && !chosenPath)
+                throw Error("Choose the main binary from the replacement ZIP.");
             if (editArtworkJob)
                 await editArtworkJob;
             const subPath = "/api/submissions/" + encodeURIComponent(editingSubmission.id);
-            const payload = { title, category, version, description, source_link: source };
-            await apiFetch(subPath, { method: "PUT", body: JSON.stringify(payload) });
-            if (editCroppedBlob) {
-                if (editCroppedBlob.type !== "image/avif")
-                    throw Error("Artwork must be uploaded as an AVIF file. Please crop the image again.");
+            let responseData;
+            if (zipFile || editCroppedBlob) {
                 const fd = new FormData();
-                fd.append("image", editCroppedBlob, "app-artwork.avif");
-                const response = await fetch(API + "/api/images/submissions/" + encodeURIComponent(editingSubmission.id), {
-                    method: "POST",
-                    headers: token ? { Authorization: "Bearer " + token } : {},
-                    body: fd
-                });
-                const data = await response.json().catch(function () { return {}; });
+                fd.append("title", title);
+                fd.append("version", version);
+                fd.append("description", description);
+                fd.append("source_link", source);
+                if (zipFile) {
+                    fd.append("file", zipFile, zipFile.name);
+                    fd.append("binary_path", chosenPath);
+                }
+                if (editCroppedBlob) {
+                    if (editCroppedBlob.type !== "image/avif")
+                        throw Error("Artwork must be uploaded as an AVIF file. Please crop the image again.");
+                    fd.append("image", editCroppedBlob, "app-artwork.avif");
+                }
+                const response = await fetch(API + subPath, { method: "PUT", headers: token ? { Authorization: "Bearer " + token } : {}, body: fd });
+                responseData = await response.json().catch(() => ({}));
                 if (!response.ok)
-                    throw Error(data.error || data.message || `Could not save artwork (${response.status})`);
+                    throw Error(responseData.error || responseData.message || `Could not save changes (${response.status})`);
+            }
+            else {
+                responseData = await apiFetch(subPath, { method: "PUT", body: JSON.stringify({ title, version, description, source_link: source }) });
+            }
+            try {
+                await saveEditPreviews(editingSubmission.id);
+            }
+            catch (previewError) {
+                status.textContent = "Application details were saved, but screenshot previews could not be saved: " + previewError.message;
+                status.className = "status error";
+                showToast(status.textContent, "error");
+                return;
             }
             clearStoreCaches();
-            showToast("Application changes saved.", "success");
+            showToast(zipFile ? "Application details and ZIP saved." : "Application changes saved.", "success");
             closeEditApplication();
             await loadUploads(false);
         }
@@ -4793,6 +4886,8 @@ html body button[data-revert-version] i {
         }
         finally {
             refreshEditFormLanguageState();
+            if (btn && btn.isConnected)
+                btn.disabled = false;
         }
     }
     async function createNewVersionSubmit() {
@@ -4827,32 +4922,14 @@ html body button[data-revert-version] i {
                 throw Error(`Title must use letters and underscores only and be no longer than ${maxTitleLen} characters.`);
             const savedInstallFolder = String(editingSubmission.install_folder || "").replace(/\\/g, "/").trim();
             const fixedInstallFolder = savedInstallFolder ? (savedInstallFolder.endsWith("/") ? savedInstallFolder : savedInstallFolder + "/") : "";
-            const fixedBinaryPath = String(editingSubmission.binary_path || "").replace(/\\/g, "/").trim();
-            const fixedRelativePath = fixedBinaryPath.startsWith(fixedInstallFolder) ? fixedBinaryPath.slice(fixedInstallFolder.length) : "";
-            let selectedRelativePath = String(binarySelectorState.relativePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
-            if (!fixedInstallFolder || !fixedBinaryPath || !fixedRelativePath)
-                throw Error("This application has no valid saved binary path or install folder. Contact an administrator before submitting a new version.");
+            const selectedRelativePath = String(binarySelectorState.relativePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
+            if (!fixedInstallFolder)
+                throw Error("This application has no saved install folder. Contact an administrator before submitting a new version.");
             if (!file)
                 throw Error("Please upload a new ZIP file.");
             if (!selectedRelativePath)
-                throw Error("Select the existing application binary from the ZIP: " + fixedRelativePath);
-            try {
-                const inspectedZip = await JSZip.loadAsync(await file.arrayBuffer());
-                const entries = Object.keys(inspectedZip.files);
-                const rootFolders = entries.filter(name => name.includes("/") && name.split("/").length === 2 && name.endsWith("/"));
-                const rootFiles = entries.filter(name => !name.includes("/") && !name.endsWith("/"));
-                if (rootFolders.length === 1 && rootFiles.length === 0 && entries.every(name => name === rootFolders[0] || name.startsWith(rootFolders[0]))) {
-                    const rootPrefix = rootFolders[0];
-                    if (selectedRelativePath.startsWith(rootPrefix))
-                        selectedRelativePath = selectedRelativePath.slice(rootPrefix.length);
-                }
-            }
-            catch (zipError) {
-                throw Error("The uploaded ZIP could not be checked against the saved binary path.");
-            }
-            if (selectedRelativePath !== fixedRelativePath)
-                throw Error("The binary path is fixed for this application. Select the binary at: " + fixedRelativePath);
-            binaryPath = fixedBinaryPath;
+                throw Error("Select the main binary from the new ZIP file.");
+            binaryPath = selectedRelativePath.startsWith("sd:/") || selectedRelativePath.startsWith("storage:/") ? selectedRelativePath : fixedInstallFolder + selectedRelativePath;
             if (file.size > maxZipSize)
                 throw Error(`This ZIP is ${formatUploadSize(file.size)}; the maximum upload size is ${formatUploadLimit(maxZipSize, maxZipUnit)}.`);
             if (!binaryPath)
@@ -4867,7 +4944,6 @@ html body button[data-revert-version] i {
                 throw Error("This app must be approved before a new version can be submitted.");
             const fd = new FormData;
             fd.append("title", title);
-            fd.append("category", editingSubmission.category || "game");
             fd.append("version", version);
             fd.append("description", description);
             fd.append("install_folder", fixedInstallFolder);
@@ -4988,11 +5064,20 @@ html body button[data-revert-version] i {
                     showToast(error.message || "Server cleanup could not be confirmed. Retry cancellation.", "error");
                 }
             };
-            await promise;
+            const newVersionResult = await promise;
+            if (!newVersionResult || !newVersionResult.submissionId)
+                throw Error("The server did not return the new version ID.");
+            let previewSaveError = null;
+            try {
+                await saveEditPreviews(newVersionResult.submissionId);
+            }
+            catch (error) {
+                previewSaveError = error;
+            }
             overlay.classList.remove("open");
             uploadXHR = null;
             activeEditUploadId = null;
-            showToast("New version submitted for admin review.", "success");
+            showToast(previewSaveError ? "New version submitted, but screenshot previews could not be saved: " + previewSaveError.message : "New version submitted for admin review.", previewSaveError ? "error" : "success");
             closeEditApplication();
             await loadUploads(false);
         }
@@ -5388,7 +5473,7 @@ html body button[data-revert-version] i {
                 });
             }
         });
-        ["editCropZoom", "editCropX", "editCropY"].forEach(id => $(id).addEventListener("input", drawEditCrop));
+        ["editCropZoom", "editCropX", "editCropY", "editCropBackground"].forEach(id => $(id).addEventListener("input", drawEditCrop));
         const canvas = $("editCropCanvas");
         canvas.addEventListener("pointerdown", e => {
             if (!editCropImage)
