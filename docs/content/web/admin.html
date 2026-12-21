@@ -4549,6 +4549,21 @@ html body .admin-container .jgs-admin-list-toolbar input:focus,html body .admin-
 html body .admin-container .jgs-admin-sort-label{flex:0 0 auto!important;margin:0!important;color:#9297b4!important;font-size:11px!important;font-weight:750!important;white-space:nowrap!important}
 @media(max-width:560px){html body .admin-container .jgs-admin-list-toolbar input{flex:1 1 100%!important}html body .admin-container .jgs-admin-list-toolbar select{flex:1 1 130px!important;width:auto!important}}
 </style>
+<style id="jgs-window-fit">
+/* Action rows stay visible while the body of an edit window scrolls (same behaviour as Contact Admin). */
+html body .modal-overlay .modal-box:not(#toast):not(#toast *){max-height:calc(100dvh - 32px)!important;overflow-y:auto!important}
+html body .modal-overlay .modal-box > .modal-header{position:sticky!important;top:0!important;z-index:3!important}
+html body .modal-overlay .modal-box .actions:last-child{position:sticky!important;bottom:0!important;z-index:4!important;background:#141730!important;padding-bottom:4px!important}
+html body .editor-overlay .editor-dialog:not(#toast):not(#toast *){display:flex!important;flex-direction:column!important;max-height:calc(100dvh - 36px)!important;overflow:hidden!important}
+html body .editor-overlay .editor-body:not(#toast):not(#toast *){flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important}
+html body .editor-overlay .editor-body > .editor-actions:last-child{position:sticky!important;bottom:0!important;z-index:4!important;background:#141730!important;padding-bottom:4px!important}
+/* Phones: every window opens full screen. */
+@media (max-width:700px){
+html body .overlay:not(#toast):not(#toast *),html body .modal-overlay:not(#toast):not(#toast *),html body .editor-overlay:not(#toast):not(#toast *),html body .contact-overlay:not(#toast):not(#toast *),html body .notifications-overlay:not(#toast):not(#toast *),html body .account-delete-overlay:not(#toast):not(#toast *),html body .edit-progress-overlay:not(#toast):not(#toast *),html body .upload-progress-overlay:not(#toast):not(#toast *),html body .reset-key-overlay:not(#toast):not(#toast *),html body .jgs-shot-crop:not(#toast):not(#toast *){padding:0!important;align-items:stretch!important;justify-content:stretch!important}
+html body .overlay > *,html body .modal-overlay > *,html body .editor-overlay > *,html body .contact-overlay > *,html body .notifications-overlay > *,html body .account-delete-overlay > *,html body .edit-progress-overlay > *,html body .upload-progress-overlay > *,html body .reset-key-overlay > *,html body .jgs-shot-crop > *{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;box-sizing:border-box!important}
+html body .modal-overlay .modal-box:not(#toast):not(#toast *),html body .editor-overlay .editor-dialog:not(#toast):not(#toast *){width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important}
+}
+</style>
 </head>
 <body>
 <header class="topline" aria-label="Joystick Go Store navigation">
@@ -6975,14 +6990,14 @@ async function saveEditSubmissionMetadata() {
     const submissionId = editingSubmissionAdminId;
     if (!submissionId)
         return;
-    const title = String($('adminSubmissionTitle')?.value || '').trim();
+    const title = String($('adminSubmissionTitle')?.value || '');
     const category = String($('adminSubmissionCategory')?.value || '').trim().toLowerCase();
     const version = String($('adminSubmissionVersion')?.value || '').trim();
     const description = String($('adminSubmissionDescription')?.value || '').trim();
     const sourceLink = String($('adminSubmissionSource')?.value || '').trim();
     const status = $('adminSubmissionEditStatus');
-    if (!title || title.length > maxTitleLength || !/^[A-Za-z_]+$/.test(title)) {
-        if (status) status.textContent = `Title must use letters and underscores only and be no longer than ${maxTitleLength} characters.`;
+    if (!title.trim() || title.length > maxTitleLength || !/^[A-Za-z_ ]*[A-Za-z_][A-Za-z_ ]*$/.test(title)) {
+        if (status) status.textContent = `Title must use letters, underscores and spaces only and be no longer than ${maxTitleLength} characters.`;
         return;
     }
     if (!['game', 'emulator', 'tool'].includes(category)) {
@@ -7907,7 +7922,8 @@ function openEditGameModal(storeId) {
                 <div class="form-group">
                     <label>Image</label>
                     ${(g.image_data || g.image_url) ? `<img src="${adminSafeImageUrl(window.jgsNormalizeImage ? window.jgsNormalizeImage(g.image_data || g.image_url) : (g.image_data || g.image_url || 'https://raw.githubusercontent.com/NYC0DEV/Joystick_Go_Store/main/docs/content/game/game1.avif'))}" class="preview-img" id="editImagePreview" width="154" height="115" loading="lazy" onerror="jgsImgError(this)" />` : '<div style="color:rgba(255,255,255,0.2);font-size:12px;">No image</div>'}
-                    <input type="file" id="editImageInput" accept="image/*" style="margin-top:6px;display:block;color:rgba(255,255,255,0.3);" />
+                    <button type="button" class="btn-sm" style="margin-top:6px;" onclick="document.getElementById('editImageInput').click()"><i class="fa-regular fa-image"></i> Upload artwork</button>
+                    <input type="file" id="editImageInput" accept="image/*" style="display:none" />
                     <div style="font-size:11px;color:rgba(255,255,255,0.2);margin-top:4px;">Upload new image (auto-resized to fit 154x115)</div>
                 </div>
                 <div class="form-group">
@@ -7916,7 +7932,8 @@ function openEditGameModal(storeId) {
                 </div>
                 <div class="form-group">
                     <label>File (ZIP) — upload to replace</label>
-                    <input type="file" id="editFileInput" accept=".zip" style="display:block;color:rgba(255,255,255,0.3);" />
+                    <button type="button" class="btn-sm" style="margin-top:6px;" onclick="document.getElementById('editFileInput').click()"><i class="fa-solid fa-file-zipper"></i> Choose ZIP</button>
+                    <input type="file" id="editFileInput" accept=".zip" style="display:none" />
                     <div class="file-size-display" id="editFileSizeDisplay">Current file size: ${formatFileSize(g.file_size || 0)}</div>
                     ${g.file_data ? `<button class="btn btn-sm download" style="margin-top:4px;" onclick="downloadStoreGame(${g.id})">⬇ Download current file</button>` : ''}
                 </div>
@@ -8471,7 +8488,7 @@ async function createDirectVersion() {
         showToast('Game not found', 'error');
         return;
     }
-    const title = document.getElementById('editTitle').value.trim();
+    const title = document.getElementById('editTitle').value;
     const category = document.getElementById('editCategory').value;
     const version = document.getElementById('editVersion').value.trim();
     const description = document.getElementById('editDescription').value.trim();
@@ -8750,7 +8767,7 @@ async function saveEditedGame() {
         showToast('Game not found', 'error');
         return;
     }
-    const title = document.getElementById('editTitle').value.trim();
+    const title = document.getElementById('editTitle').value;
     const category = document.getElementById('editCategory').value;
     const version = document.getElementById('editVersion').value.trim();
     const description = document.getElementById('editDescription').value.trim();

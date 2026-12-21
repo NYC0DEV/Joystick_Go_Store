@@ -6,24 +6,32 @@
     var s = document.createElement("style");
     s.id = CSS_ID;
     s.textContent = `
-.jgs-shot-manager{width:100%;margin:10px 0 0;text-align:left}
-.jgs-shot-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.jgs-shot-manager .jgs-shot-add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 15px;border:1px solid #393b58;border-radius:11px;background:rgba(25,27,50,.92);color:#eeeefe;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer;transition:background .16s,border-color .16s}
-.jgs-shot-manager .jgs-shot-add:hover:not(:disabled){background:#282a48;border-color:#65658a}
-.jgs-shot-manager .jgs-shot-add:disabled{opacity:.45;cursor:not-allowed}
-.jgs-shot-counter{display:inline-flex;align-items:center;min-height:30px;padding:0 11px;border:1px solid rgba(167,139,250,.22);border-radius:999px;background:rgba(124,58,237,.08);color:#c4b5fd;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
-.jgs-shot-hint{margin:9px 0 0;color:#969ab6;font-size:11px;line-height:1.5}
-.jgs-shot-hint:empty{display:none}
+.jgs-shot-manager{width:100%;margin:0;text-align:left}
+.jgs-shot-stage{position:relative;width:100%;aspect-ratio:4/3;margin:0}
+.jgs-shot-layer,.jgs-shot-front{position:absolute;top:0;left:0;box-sizing:border-box;width:calc(100% - 16px);height:calc(100% - 16px);border:1px solid rgba(167,139,250,.3);border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.jgs-shot-layer-1{top:8px;left:8px;background:rgba(17,20,38,.94)}
+.jgs-shot-layer-2{top:16px;left:16px;background:rgba(14,16,32,.9)}
+.jgs-shot-front{background:rgba(10,12,28,.96);display:grid;place-items:center}
+.jgs-shot-front-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px;cursor:zoom-in;display:block}
+.jgs-shot-placeholder{display:grid;justify-items:center;gap:6px;color:#8e91ad;font-size:12px;font-weight:700;cursor:pointer}
+.jgs-shot-placeholder i{font-size:22px;color:#a78bfa}
+.jgs-badge{position:absolute;z-index:3;display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;cursor:pointer;font-size:13px;line-height:1;transition:background .16s,border-color .16s,color .16s}
+.jgs-badge-plus{top:7px;right:7px;border:1px solid rgba(167,139,250,.3);background:rgba(17,20,38,.88);color:#c4b5fd}
+.jgs-badge-plus:hover:not(:disabled){background:rgba(124,58,237,.3);border-color:rgba(167,139,250,.55)}
+.jgs-badge-plus:disabled{opacity:.4;cursor:not-allowed}
+.jgs-badge-trash{top:7px;left:7px;border:1px solid rgba(239,68,68,.42);background:rgba(239,68,68,.14);color:#ff7b7b}
+.jgs-badge-trash:hover{background:rgba(239,68,68,.26);border-color:rgba(239,68,68,.70);color:#fff}
+.jgs-shot-count{position:absolute;left:8px;bottom:8px;z-index:3;padding:3px 9px;border:1px solid rgba(167,139,250,.22);border-radius:999px;background:rgba(17,20,38,.9);color:#c4b5fd;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.jgs-shot-caption{margin:9px 0 0;color:#969ab6;font-size:11px;line-height:1.5}
+.jgs-shot-caption:empty{display:none}
 .jgs-shot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));align-items:start;gap:12px;width:100%;margin-top:13px}
 .jgs-shot-grid:empty{display:none}
-.jgs-shot-card{position:relative;min-width:0;border:1px solid rgba(167,139,250,.26);border-radius:14px;background:rgba(4,6,18,.75);box-shadow:inset 0 0 0 1px rgba(255,255,255,.025);overflow:hidden;transition:margin-top .18s ease}
+.jgs-shot-card{position:relative;min-width:0;border:1px solid rgba(167,139,250,.26);border-radius:14px;background:rgba(4,6,18,.75);overflow:hidden}
 .jgs-shot-thumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#060816;cursor:zoom-in}
+.jgs-shot-card .jgs-badge-trash{top:6px;left:6px}
 .jgs-shot-actions{display:flex;gap:5px;padding:7px;border-top:1px solid rgba(167,139,250,.16)}
 .jgs-shot-actions button{flex:1 1 auto;min-width:0;min-height:32px;padding:5px 8px;border:1px solid #393b58;border-radius:9px;background:rgba(25,27,50,.92);color:#eeeefe;font-size:11px;font-weight:800;line-height:1.2;cursor:pointer;transition:background .16s,border-color .16s}
 .jgs-shot-actions button:hover:not(:disabled){background:#282a48;border-color:#65658a}
-.jgs-shot-actions button.jgs-shot-remove{flex:1.3 1 auto;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.42);color:#ff7b7b}
-.jgs-shot-actions button.jgs-shot-remove:hover:not(:disabled){background:rgba(239,68,68,.26);border-color:rgba(239,68,68,.70);color:#fff}
-.jgs-shot-actions button.jgs-shot-remove:active:not(:disabled){background:rgba(239,68,68,.34);border-color:#ef4444;color:#fff}
 .jgs-shot-actions button:disabled{opacity:.4;cursor:not-allowed}
 .jgs-shot-crop{position:fixed;inset:0;z-index:14000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(3,4,11,.84);backdrop-filter:blur(9px)}
 .jgs-shot-crop.open{display:flex}
@@ -54,7 +62,7 @@
 .jgs-shot-lb-prev{left:12px;top:50%;transform:translateY(-50%)}
 .jgs-shot-lb-next{right:12px;top:50%;transform:translateY(-50%)}
 .jgs-shot-lb-count{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#cfd2ea;font-size:12px;background:rgba(17,20,38,.9);border:1px solid rgba(255,255,255,.16);padding:5px 12px;border-radius:999px}
-@media(max-width:520px){.jgs-shot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.jgs-shot-card{margin-top:0!important}.jgs-shot-actions{flex-wrap:wrap}.jgs-shot-actions button{flex:1 1 40%}.jgs-shot-crop-card{padding:15px}.jgs-shot-crop-controls label{grid-template-columns:76px 1fr;font-size:11px}.jgs-shot-crop-actions button{flex:1;min-height:42px}}
+@media(max-width:520px){.jgs-shot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.jgs-shot-actions{flex-wrap:wrap}.jgs-shot-actions button{flex:1 1 40%}.jgs-shot-crop-card{padding:15px}.jgs-shot-crop-controls label{grid-template-columns:76px 1fr;font-size:11px}.jgs-shot-crop-actions button{flex:1;min-height:42px}}
 `;
     document.head.appendChild(s);
   }
@@ -194,25 +202,48 @@
 
     mount.innerHTML = "";
     var manager = el("div", "jgs-shot-manager");
-    var bar = el("div", "jgs-shot-bar");
-    var addBtn = el("button", "btn soft jgs-shot-add");
-    addBtn.type = "button";
-    addBtn.innerHTML = '<i class="fa-regular fa-images" aria-hidden="true"></i> Add screenshots';
-    var counter = el("span", "jgs-shot-counter", "0/" + limit);
-    bar.append(addBtn, counter);
-    var hint = el("p", "jgs-shot-hint");
+    // Stacked tile: same size and round "+" / trash badges as the artwork tile beside it.
+    // The first screenshot is on top; the rest are fanned out behind it.
+    var stage = el("div", "jgs-shot-stage");
+    var layer2 = el("div", "jgs-shot-layer jgs-shot-layer-2");
+    var layer1 = el("div", "jgs-shot-layer jgs-shot-layer-1");
+    var front = el("div", "jgs-shot-front");
+    var frontImg = document.createElement("img");
+    frontImg.className = "jgs-shot-front-img";
+    frontImg.alt = "Screenshot preview";
+    var placeholder = el("div", "jgs-shot-placeholder");
+    placeholder.innerHTML = '<i class="fa-regular fa-images" aria-hidden="true"></i><span>Screenshots</span>';
+    var trashBtn = el("button", "jgs-badge jgs-badge-trash");
+    trashBtn.type = "button";
+    trashBtn.title = "Remove screenshot";
+    trashBtn.setAttribute("aria-label", "Remove screenshot");
+    trashBtn.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+    var plusBtn = el("button", "jgs-badge jgs-badge-plus");
+    plusBtn.type = "button";
+    plusBtn.title = "Add screenshots";
+    plusBtn.setAttribute("aria-label", "Add screenshots");
+    plusBtn.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
+    var counter = el("span", "jgs-shot-count", "0/" + limit);
+    front.append(frontImg, placeholder, trashBtn, plusBtn, counter);
+    stage.append(layer2, layer1, front);
+    var hint = el("p", "jgs-shot-caption");
     var grid = el("div", "jgs-shot-grid");
     var fileInput = document.createElement("input");
     fileInput.type = "file";
     fileInput.accept = "image/*";
     fileInput.multiple = true;
     fileInput.style.display = "none";
-    manager.append(bar, hint, grid, fileInput);
+    manager.append(stage, hint, grid, fileInput);
     mount.appendChild(manager);
     if (readOnly) {
-      addBtn.style.display = "none";
+      plusBtn.style.display = "none";
+      trashBtn.style.display = "none";
       counter.style.display = "none";
     }
+    frontImg.addEventListener("click", function () { openLightbox(0); });
+    placeholder.addEventListener("click", function () { if (!readOnly) pickFiles(); });
+    plusBtn.addEventListener("click", function (e) { e.stopPropagation(); pickFiles(); });
+    trashBtn.addEventListener("click", function (e) { e.stopPropagation(); if (items.length) removeAt(0); });
 
     var crop = el("div", "jgs-shot-crop");
     crop.innerHTML = '<div class="jgs-shot-crop-card overlay-card"><div class="jgs-window-heading"><span class="jgs-window-corner-icon" aria-hidden="true"><i class="fa-solid fa-crop-simple"></i></span><div class="jgs-window-heading-copy"><h2>Adjust screenshot</h2><p>Adjust the crop, then use the cropped image.</p></div></div><div class="jgs-shot-crop-stage crop-stage"><canvas width="640" height="360"></canvas></div><div class="jgs-shot-crop-controls crop-controls"><label>Zoom <input type="range" min="1" max="3" step="0.01" value="1" data-k="zoom"></label><label>Horizontal <input type="range" min="0" max="100" step="1" value="50" data-k="x"></label><label>Vertical <input type="range" min="0" max="100" step="1" value="50" data-k="y"></label><label>Background <input type="color" value="#080a17" data-k="bg"></label></div><div class="jgs-shot-crop-actions crop-actions"><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">Use cropped image</button></div></div>';
@@ -265,11 +296,17 @@
     }
     function render() {
       grid.innerHTML = "";
+      var has = items.length > 0;
+      frontImg.style.display = has ? "" : "none";
+      if (has) frontImg.src = items[0].url;
+      placeholder.style.display = has ? "none" : "";
+      layer1.style.display = items.length >= 2 ? "" : "none";
+      layer2.style.display = items.length >= 2 ? "" : "none";
+      trashBtn.style.display = has && !readOnly ? "" : "none";
+      refreshAddDisabled();
+      hint.textContent = has ? items.length + " of " + limit + " screenshots ready" : "";
       items.forEach(function (item, idx) {
         var card = el("div", "jgs-shot-card");
-        // Screenshots lay out like a staircase: each tile steps a little further
-        // down than the one before it, cycling so the rhythm repeats on wrap.
-        card.style.marginTop = (idx % 4) * 14 + "px";
         var img = document.createElement("img");
         img.className = "jgs-shot-thumb";
         img.src = item.url;
@@ -277,6 +314,12 @@
         img.addEventListener("click", function () { openLightbox(idx); });
         card.append(img);
         if (!readOnly) {
+          var rm = el("button", "jgs-badge jgs-badge-trash");
+          rm.type = "button";
+          rm.title = "Remove screenshot";
+          rm.setAttribute("aria-label", "Remove screenshot " + (idx + 1));
+          rm.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+          rm.addEventListener("click", function (e) { e.stopPropagation(); removeAt(idx); });
           var acts = el("div", "jgs-shot-actions");
           var left = el("button", "", "←"); left.type = "button"; left.title = "Move left";
           left.disabled = idx === 0;
@@ -284,26 +327,18 @@
           var right = el("button", "", "→"); right.type = "button"; right.title = "Move right";
           right.disabled = idx === items.length - 1;
           right.addEventListener("click", function () { move(idx, 1); });
-          var rm = el("button", "jgs-shot-remove", "Remove"); rm.type = "button";
-          rm.addEventListener("click", function () { removeAt(idx); });
-          acts.append(left, right, rm);
-          card.append(acts);
+          acts.append(left, right);
+          card.append(rm, acts);
         }
         grid.appendChild(card);
       });
-      hint.textContent = items.length
-        ? "Click a screenshot to preview it full size. Use the arrows to change the order."
-        : "";
-      hint.style.display = limit <= 0 ? "none" : "";
-      counter.textContent = items.length + "/" + limit;
-      counter.style.display = limit <= 0 || readOnly ? "none" : "";
-      addBtn.disabled = items.length >= limit || limit <= 0;
-      addBtn.style.display = limit <= 0 || readOnly ? "none" : "";
       emit();
     }
     function refreshAddDisabled() {
-      addBtn.disabled = items.length >= limit || limit <= 0;
+      plusBtn.disabled = items.length >= limit || limit <= 0;
+      plusBtn.style.display = limit <= 0 || readOnly ? "none" : "";
       counter.textContent = items.length + "/" + limit;
+      counter.style.display = limit <= 0 || readOnly ? "none" : "";
     }
     function move(idx, dir) {
       var j = idx + dir;
@@ -349,7 +384,6 @@
       };
       fileInput.click();
     }
-    addBtn.addEventListener("click", function () { pickFiles(); });
     function openNextCrop() {
       var file = cropState.files[cropState.index];
       if (!file) { closeCrop(); return; }
