@@ -402,7 +402,7 @@
       var replaceId = cropState.replaceId;
       cropSaveBtn.disabled = true;
       cropCancelBtn.disabled = true;
-      cropSaveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Encoding AVIF…';
+      cropSaveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
       encodeCanvasToAvif(out).then(function (blob) {
         if (!blob || !blob.size) throw new Error("Could not prepare the screenshot.");
         cropState.replaceId = null;
