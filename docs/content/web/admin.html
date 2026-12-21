@@ -5143,6 +5143,41 @@ html body .admin-container .jgs-admin-sort-label{flex:0 0 auto!important;margin:
                 <div id="regSettingStatus" style="font-size:13px;margin-top:6px;color:rgba(255,255,255,0.4);"></div>
             </div>
 
+            <div class="settings-group" id="siteBannerSettingsGroup">
+                <div style="font-weight:700;font-size:14px;color:#ddd;margin-bottom:8px;">📣 Site-wide warning banner</div>
+                <div style="font-size:12px;color:rgba(255,255,255,.48);line-height:1.6;margin-bottom:12px;">Shows one message at the top of every page for all visitors: outages, maintenance or important notices. Publishing again makes it reappear for anyone who dismissed the previous one.</div>
+                <div class="row" style="gap:12px;flex-wrap:wrap;align-items:end;">
+                    <label style="font-size:13px;color:rgba(255,255,255,0.4);cursor:pointer;display:flex;align-items:center;gap:6px;">
+                        <input type="checkbox" id="siteBannerEnabled" style="width:auto;margin:0;flex:0 0 auto;accent-color:#8b5cf6;" />
+                        Show banner on the whole site
+                    </label>
+                    <div class="field" style="min-width:170px;">
+                        <label for="siteBannerLevel">Style</label>
+                        <select id="siteBannerLevel">
+                            <option value="warning">Warning (amber)</option>
+                            <option value="info">Notice (blue)</option>
+                            <option value="success">Update (green)</option>
+                            <option value="danger">Important (red)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field" style="margin-top:10px;">
+                    <label for="siteBannerMessage">Message <span id="siteBannerCount" style="opacity:.6;">0 / 300</span></label>
+                    <textarea id="siteBannerMessage" maxlength="300" rows="2" placeholder="e.g. Uploads are paused for maintenance until 18:00 UTC."></textarea>
+                </div>
+                <label style="font-size:13px;color:rgba(255,255,255,0.4);cursor:pointer;display:flex;align-items:center;gap:6px;margin-top:8px;">
+                    <input type="checkbox" id="siteBannerDismissible" checked style="width:auto;margin:0;flex:0 0 auto;accent-color:#8b5cf6;" />
+                    Visitors can dismiss it
+                </label>
+                <div style="font-size:11px;color:rgba(255,255,255,.35);margin:12px 0 6px;">Preview</div>
+                <div id="siteBannerPreview"></div>
+                <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap;">
+                    <button class="btn btn-success" type="button" onclick="saveSiteBanner()">📣 Publish banner</button>
+                    <button class="btn" type="button" onclick="removeSiteBanner()">Remove banner</button>
+                </div>
+                <div id="siteBannerStatus" style="font-size:13px;margin-top:8px;color:rgba(255,255,255,0.4);"></div>
+            </div>
+
             <div class="settings-group" id="loginRateLimitSettingsGroup">
                 <div style="font-weight:700;font-size:14px;color:#ddd;margin-bottom:8px;">🛡️ Login Attempt Protection</div>
                 <div style="font-size:12px;color:rgba(255,255,255,.48);line-height:1.6;margin-bottom:12px;">Set how many failed password sign-in attempts are allowed from one network during the selected time window. Successful sign-ins clear the failed-attempt counter. These controls affect sign-in protection, not account registration; turning registration off does not prevent the administrator from signing in.</div>
@@ -5847,6 +5882,7 @@ async function loadAdminData(initialUser) {
         const regToggle = $('registrationToggle');
         if (regToggle)
             regToggle.checked = !!regData.enabled;
+        loadSiteBannerSettings();
         const loginAttemptsInput = $('loginMaxAttemptsInput');
         const loginWindowInput = $('loginWindowMinutesInput');
         if (loginAttemptsInput)
@@ -7130,6 +7166,7 @@ function openSubmissionDetail(submissionId) {
                             ${v.file_size ? `<span style="font-size:10px;color:rgba(255,255,255,0.2);">${formatFileSize(v.file_size)}</span>` : ''}
                             ${sourceLink ? `<span style="font-size:10px;color:#b8b8ff;">🔗</span>` : ''}
                             ${binaryPath ? `<span style="font-size:10px;color:#b8b8ff;font-family:monospace;">📂 ${adminEscapeHtml(binaryPath)}</span>` : ''}
+                            ${(v.screenshots && v.screenshots.length) ? `<span style="display:inline-flex;gap:3px;align-items:center;" title="${v.screenshots.length} screenshot(s) on this version">${v.screenshots.slice(0, 4).map(sh => `<img src="${adminSafeImageUrl(sh.url)}" alt="" loading="lazy" style="width:28px;height:16px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,0.15);cursor:pointer;" onclick="event.stopPropagation();window.open('${adminSafeUrl(sh.url)}','_blank')" onerror="this.remove()" />`).join('')}${v.screenshots.length > 4 ? `<span style="font-size:10px;color:rgba(255,255,255,0.3);">+${v.screenshots.length - 4}</span>` : ''}</span>` : ''}
                             <span class="version-timestamp">${formatDateTime(adminEscapeHtml(v.created_at))}${editedStatus}</span>
                         </div>
                         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -7425,7 +7462,7 @@ async function approveVersionOnlyFromDetail(submissionId) {
         showToast('Submission not found', 'error');
         return;
     }
-    if (checkTitleDuplicateAdmin(s.title, s.author_id, s.id)) {
+    if (!s.store_game_id && checkTitleDuplicateAdmin(s.title, s.author_id, s.id)) {
         showToast('❌ Cannot approve: Duplicate title for this user.', 'error');
         openSubmissionDetail(submissionId);
         return;
@@ -7452,7 +7489,7 @@ async function approveAndPublishVersionFromDetail(submissionId, storeGameId) {
         showToast('Submission not found', 'error');
         return;
     }
-    if (checkTitleDuplicateAdmin(s.title, s.author_id, s.id)) {
+    if (!s.store_game_id && checkTitleDuplicateAdmin(s.title, s.author_id, s.id)) {
         showToast('❌ Cannot approve: Duplicate title for this user.', 'error');
         openSubmissionDetail(submissionId);
         return;
@@ -7794,7 +7831,7 @@ function openEditGameModal(storeId) {
     titleEl.textContent = '✎ Edit App: ' + g.title;
     const sizeStr = g.file_size || 0;
     const versionCount = submissions.filter(s => s.store_game_id === g.id).length;
-    const defaultInstall = `/mnt/sdcard/bin/Joystick_Go_Store/games/${adminEscapeHtml(g.title)}/`;
+    const defaultInstall = `/mnt/sdcard/bin/Joystick_Go_Store/games/${adminEscapeHtml(jgsInstallPart(g.title))}/`;
     const installVal = g.install_folder || defaultInstall;
     const binaryPath = g.binary_path || '';
     const binaryDisplay = binaryPath ? `<span class="path-text">${adminEscapeHtml(binaryPath)}</span>` :
@@ -7862,7 +7899,7 @@ function openEditGameModal(storeId) {
                 <div class="form-group">
                     <label>Install Folder</label>
                     <div class="path-input-group">
-                        <input type="text" id="editInstallFolder" value="${adminEscapeHtml(installVal)}" placeholder="Install path" />
+                        <input type="text" id="editInstallFolder" value="${adminEscapeHtml(installVal)}" placeholder="Install path" oninput="this.value=jgsInstallFolderValue(this.value)" />
                         <button class="btn-sm" onclick="autoGeneratePaths()">↺ Auto</button>
                     </div>
                     <div style="font-size:11px;color:rgba(255,255,255,0.2);margin-top:2px;">Auto-generated from title and username when you click "Auto".</div>
@@ -8044,7 +8081,7 @@ function openEditGameModal(storeId) {
             const title = this.value.trim() || 'game';
             const installInput = document.getElementById('editInstallFolder');
             if (installInput) {
-                installInput.value = `/mnt/sdcard/bin/Joystick_Go_Store/games/${adminEscapeHtml(authorUsername)}/${title}/`;
+                installInput.value = `/mnt/sdcard/bin/Joystick_Go_Store/games/${adminEscapeHtml(authorUsername)}/${jgsInstallPart(title)}/`;
             }
             const currentBinary = document.getElementById('editBinaryPath').value;
             if (currentBinary) {
@@ -8104,6 +8141,7 @@ function openEditGameModal(storeId) {
                             <span><span class="vnum">#${globalIdx + 1}</span> v${adminEscapeHtml(v.version) || '1.0'} <span class="vstatus">${statusLabel}</span></span>
                             ${sourceLink ? `<span style="font-size:10px;color:#b8b8ff;">🔗</span>` : ''}
                             ${binaryPath ? `<span style="font-size:10px;color:#b8b8ff;font-family:monospace;">📂 ${adminEscapeHtml(binaryPath)}</span>` : ''}
+                            ${(v.screenshots && v.screenshots.length) ? `<span style="display:inline-flex;gap:3px;align-items:center;" title="${v.screenshots.length} screenshot(s) on this version">${v.screenshots.slice(0, 4).map(sh => `<img src="${adminSafeImageUrl(sh.url)}" alt="" loading="lazy" style="width:28px;height:16px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,0.15);cursor:pointer;" onclick="event.stopPropagation();window.open('${adminSafeUrl(sh.url)}','_blank')" onerror="this.remove()" />`).join('')}${v.screenshots.length > 4 ? `<span style="font-size:10px;color:rgba(255,255,255,0.3);">+${v.screenshots.length - 4}</span>` : ''}</span>` : ''}
                             <span class="version-timestamp">${formatDateTime(adminEscapeHtml(v.created_at))}${editedStatus}</span>
                             <div class="vactions">
                                 ${canDownload ? `<button onclick="downloadVersionFile(${v.id})" title="Download this version">⬇</button>` : ''}
@@ -8167,6 +8205,7 @@ function openEditGameModal(storeId) {
                             <span><span class="vnum">#${globalIdx + 1}</span> v${adminEscapeHtml(v.version) || '1.0'} <span class="vstatus">${statusLabel}</span></span>
                             ${sourceLink ? `<span style="font-size:10px;color:#b8b8ff;">🔗</span>` : ''}
                             ${binaryPath ? `<span style="font-size:10px;color:#b8b8ff;font-family:monospace;">📂 ${adminEscapeHtml(binaryPath)}</span>` : ''}
+                            ${(v.screenshots && v.screenshots.length) ? `<span style="display:inline-flex;gap:3px;align-items:center;" title="${v.screenshots.length} screenshot(s) on this version">${v.screenshots.slice(0, 4).map(sh => `<img src="${adminSafeImageUrl(sh.url)}" alt="" loading="lazy" style="width:28px;height:16px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,0.15);cursor:pointer;" onclick="event.stopPropagation();window.open('${adminSafeUrl(sh.url)}','_blank')" onerror="this.remove()" />`).join('')}${v.screenshots.length > 4 ? `<span style="font-size:10px;color:rgba(255,255,255,0.3);">+${v.screenshots.length - 4}</span>` : ''}</span>` : ''}
                             <span class="version-timestamp">${formatDateTime(adminEscapeHtml(v.created_at))}${editedStatus}</span>
                             <div class="vactions">
                                 ${canDownload ? `<button onclick="downloadVersionFile(${v.id})" title="Download this version">⬇</button>` : ''}
@@ -8237,7 +8276,7 @@ function openEditGameModal(storeId) {
         const title = document.getElementById('editTitle').value.trim() || 'game';
         const installInput = document.getElementById('editInstallFolder');
         if (installInput) {
-            installInput.value = `/mnt/sdcard/bin/Joystick_Go_Store/games/${adminEscapeHtml(authorUsername)}/${title}/`;
+            installInput.value = `/mnt/sdcard/bin/Joystick_Go_Store/games/${adminEscapeHtml(authorUsername)}/${jgsInstallPart(title)}/`;
         }
     };
 }
@@ -8494,7 +8533,20 @@ async function createDirectVersion() {
         formData.append('binary_path', binaryPath);
     const imgInput = document.getElementById('editImageInput');
     if (imgInput && imgInput.files && imgInput.files.length > 0) {
-        formData.append('image', imgInput.files[0]);
+        let artworkAvif = null;
+        try {
+            artworkAvif = await encodeAdminArtwork(imgInput.files[0]);
+        }
+        catch (artworkError) {
+            showToast('Artwork could not be prepared: ' + artworkError.message, 'error');
+            isCreatingVersion = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '📦 New Release Version';
+            }
+            return;
+        }
+        formData.append('image', artworkAvif, 'artwork.avif');
     }
     const fileInput = document.getElementById('editFileInput');
     if (fileInput && fileInput.files && fileInput.files.length > 0) {
@@ -8745,31 +8797,12 @@ async function saveEditedGame() {
         description,
         source_link: sourceLink,
         file_size: fileSizeMB * 1024 * 1024,
-        install_folder: installFolder,
+        install_folder: jgsInstallFolderValue(installFolder),
         author_color: g.author_color,
-        binary_path: binaryPath || null
+        binary_path: binaryPath ? jgsAlignBinaryPath(installFolder, binaryPath) : null
     };
     const imgInput = document.getElementById('editImageInput');
-    if (imgInput && imgInput.files && imgInput.files.length > 0) {
-        const file = imgInput.files[0];
-        const dataUrl = await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = (ev) => resolve(ev.target.result);
-            reader.readAsDataURL(file);
-        });
-        const img = new Image();
-        img.src = dataUrl;
-        await new Promise((resolve) => { img.onload = resolve; });
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = 154;
-        canvas.height = 115;
-        const ratio = Math.min(154 / img.width, 115 / img.height);
-        const sw = img.width * ratio, sh = img.height * ratio;
-        const sx = (154 - sw) / 2, sy = (115 - sh) / 2;
-        ctx.drawImage(img, 0, 0, img.width, img.height, sx, sy, sw, sh);
-        updateData.image_data = canvas.toDataURL('image/png', 0.92);
-    }
+    const artworkFile = imgInput && imgInput.files && imgInput.files.length > 0 ? imgInput.files[0] : null;
     const fileInput = document.getElementById('editFileInput');
     if (fileInput && fileInput.files && fileInput.files.length > 0) {
         const file = fileInput.files[0];
@@ -8786,6 +8819,14 @@ async function saveEditedGame() {
             method: 'PUT',
             body: JSON.stringify(updateData)
         });
+        if (artworkFile) {
+            try {
+                await uploadAdminArtwork('store', g.id, artworkFile);
+            }
+            catch (artworkError) {
+                showToast('App saved, but the artwork was not uploaded: ' + artworkError.message, 'error');
+            }
+        }
         await loadAdminData();
         closeEditModal();
         showToast('App updated successfully!', 'success');
@@ -9038,6 +9079,9 @@ function renderVersionView(v) {
         'No image';
     const sourceLink = v.source_link || null;
     const binaryPath = v.binary_path || null;
+    const screenshotsHtml = (v.screenshots && v.screenshots.length)
+        ? `<div style="margin-top:14px;"><div style="font-size:14px;color:rgba(255,255,255,0.3);">Screenshots on this version (${v.screenshots.length})</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${v.screenshots.map(sh => `<img src="${adminSafeImageUrl(sh.url)}" alt="" loading="lazy" style="width:112px;height:63px;object-fit:cover;border-radius:7px;border:1px solid rgba(255,255,255,0.15);cursor:pointer;background:rgba(0,0,0,0.2);" onclick="window.open('${adminSafeUrl(sh.url)}','_blank')" onerror="this.remove()" />`).join('')}</div></div>`
+        : `<div style="margin-top:14px;font-size:13px;color:rgba(255,255,255,0.2);">No screenshots on this version.</div>`;
     let installFolder = v.install_folder || '—';
     if ((!v.install_folder || v.install_folder === '—') && v.store_game_id) {
         const storeGame = storeGames.find(g => g.id === v.store_game_id);
@@ -9076,6 +9120,7 @@ function renderVersionView(v) {
                         ${imageHtml}
                     </div>
                 </div>
+                ${screenshotsHtml}
                 <div class="actions" style="margin-top:16px;">
                     <button class="btn btn-secondary" onclick="closeVersionViewModal()">Close</button>
                 </div>
@@ -9666,6 +9711,22 @@ function adminUserSeal(u) {
 function adminNameWithSeal(name, color, seal) {
     var style = color ? ' style="color:' + color + ';"' : '';
     return '<span class="jgs-name-with-seal"><span class="jgs-name-text"' + style + '>' + adminEscapeHtml(name) + '</span>' + (seal || '') + '</span>';
+}
+// Install folders and binary paths use "_" where a title has spaces. The title field keeps its spaces.
+function jgsInstallPart(value) {
+    return String(value == null ? '' : value).trim().replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80) || 'game';
+}
+function jgsInstallFolderValue(value) {
+    return String(value == null ? '' : value).replace(/\\ /g, ' ').replace(/ /g, '_');
+}
+// Keeps the binary path's install-folder prefix in step with the underscored folder.
+// Names inside the ZIP keep their real spaces, because they must match the archive.
+function jgsAlignBinaryPath(folder, binaryPath) {
+    const f = jgsInstallFolderValue(folder).trim();
+    let b = String(binaryPath == null ? '' : binaryPath).trim().replace(/\\ /g, ' ');
+    if (f && b.length >= f.length && b.slice(0, f.length).replace(/ /g, '_') === f)
+        b = f + b.slice(f.length);
+    return b;
 }
 function adminEscapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
@@ -10624,6 +10685,113 @@ async function saveRegistrationSetting() {
         showToast('Error: ' + e.message, 'error');
     }
 }
+// Every admin artwork goes through the upload page's AVIF encoder, at the same 154 x 115 size.
+// The image is centre-cropped to fill that size.
+async function encodeAdminArtwork(file) {
+    if (!window.JGSImageAVIF || typeof window.JGSImageAVIF.fromBlob !== 'function')
+        throw new Error('The AVIF encoder did not load. Check your connection and try again.');
+    const avif = await window.JGSImageAVIF.fromBlob(file, { width: 154, height: 115, cover: true });
+    if (!avif || !avif.size)
+        throw new Error('The artwork could not be prepared.');
+    return avif;
+}
+async function uploadAdminArtwork(kind, id, file) {
+    const avif = await encodeAdminArtwork(file);
+    const form = new FormData();
+    form.append('image', avif, 'artwork.avif');
+    const response = await fetch(`${API_BASE}/api/images/${kind}/${id}`, {
+        method: 'POST',
+        headers: { ...getAuthHeaders() },
+        body: form
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok)
+        throw new Error(data.error || `Artwork upload failed (HTTP ${response.status})`);
+    return data;
+}
+const SITE_BANNER_DEFAULT = { enabled: false, message: '', level: 'warning', dismissible: true };
+function setSiteBannerStatus(text, color) {
+    const el = document.getElementById('siteBannerStatus');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = color || 'rgba(255,255,255,0.4)';
+}
+function setSiteBannerForm(banner) {
+    const b = Object.assign({}, SITE_BANNER_DEFAULT, banner || {});
+    $('siteBannerEnabled').checked = !!b.enabled;
+    $('siteBannerLevel').value = b.level || 'warning';
+    $('siteBannerMessage').value = b.message || '';
+    $('siteBannerDismissible').checked = b.dismissible !== false;
+    updateSiteBannerPreview();
+}
+function updateSiteBannerPreview() {
+    const message = $('siteBannerMessage').value.trim();
+    $('siteBannerCount').textContent = $('siteBannerMessage').value.length + ' / 300';
+    if (window.JGSSiteBanner)
+        window.JGSSiteBanner.render($('siteBannerPreview'), {
+            enabled: true,
+            message: message,
+            level: $('siteBannerLevel').value,
+            dismissible: $('siteBannerDismissible').checked
+        });
+}
+async function loadSiteBannerSettings() {
+    try {
+        const data = await apiFetch('/api/settings/site-banner');
+        setSiteBannerForm(data.banner);
+        setSiteBannerStatus(data.banner && data.banner.enabled ? '✅ Live now for all visitors.' : 'Not shown to visitors.', data.banner && data.banner.enabled ? '#50dca0' : null);
+    }
+    catch (e) {
+        setSiteBannerStatus('Could not load the banner: ' + e.message, '#ff6b6b');
+    }
+}
+async function saveSiteBanner() {
+    const payload = {
+        enabled: $('siteBannerEnabled').checked,
+        message: $('siteBannerMessage').value.trim(),
+        level: $('siteBannerLevel').value,
+        dismissible: $('siteBannerDismissible').checked
+    };
+    if (payload.enabled && !payload.message) {
+        showToast('Write a message before showing the banner.', 'error');
+        return;
+    }
+    try {
+        const data = await apiFetch('/api/settings/site-banner', { method: 'PUT', body: JSON.stringify(payload) });
+        setSiteBannerForm(data.banner);
+        setSiteBannerStatus(payload.enabled ? '✅ Banner published for all visitors.' : 'Banner hidden.', '#50dca0');
+        showToast(payload.enabled ? 'Site banner published' : 'Site banner hidden', 'success');
+    }
+    catch (e) {
+        setSiteBannerStatus('Error: ' + e.message, '#ff6b6b');
+        showToast('Error: ' + e.message, 'error');
+    }
+}
+async function removeSiteBanner() {
+    if (!confirm('Remove the site-wide banner? Visitors will stop seeing it.'))
+        return;
+    try {
+        const data = await apiFetch('/api/settings/site-banner', {
+            method: 'PUT',
+            body: JSON.stringify({ enabled: false, message: '', level: 'warning', dismissible: true })
+        });
+        setSiteBannerForm(data.banner);
+        setSiteBannerStatus('Banner removed.', '#50dca0');
+        showToast('Site banner removed', 'success');
+    }
+    catch (e) {
+        showToast('Error: ' + e.message, 'error');
+    }
+}
+function initSiteBannerForm() {
+    ['siteBannerMessage', 'siteBannerLevel', 'siteBannerDismissible'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', updateSiteBannerPreview);
+    });
+    updateSiteBannerPreview();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSiteBannerForm);
+else initSiteBannerForm();
 document.querySelectorAll('.admin-tabs button').forEach(btn => {
     btn.addEventListener('click', function () {
         document.querySelectorAll('.admin-tabs button').forEach(b => b.classList.remove('active'));
@@ -10761,7 +10929,7 @@ window.autoGeneratePaths = function () {
     const title = document.getElementById('editTitle').value.trim() || 'game';
     const installInput = document.getElementById('editInstallFolder');
     if (installInput) {
-        installInput.value = `/mnt/sdcard/bin/Joystick_Go_Store/games/${adminEscapeHtml(authorUsername)}/${title}/`;
+        installInput.value = `/mnt/sdcard/bin/Joystick_Go_Store/games/${adminEscapeHtml(authorUsername)}/${jgsInstallPart(title)}/`;
     }
 };
 window.fetchVersions = fetchVersions;
@@ -12696,5 +12864,8 @@ html body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) :is(.card,.upload-app-car
 <style>html body header.topline .top-actions #topUpload.btn.upload,html body header.topline .top-actions #topUpload.btn.upload span,html body #topUpload.btn.upload span{font-weight:800!important;letter-spacing:.01em!important}html body header.topline .top-actions #topUpload.btn.upload i{font-weight:900!important}</style>
 <style>@layer jgs-upload-fix{html body header button#topUpload#topUpload.btn.upload.upload{background:rgba(16,185,129,.12)!important;background-image:none!important;border:1px solid rgba(16,185,129,.3)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;filter:none!important;width:98px!important;min-width:98px!important;max-width:98px!important;height:40px!important;min-height:40px!important;flex:0 0 98px!important;justify-content:center!important;box-sizing:border-box!important}html body header button#topUpload#topUpload.btn.upload.upload i{color:#10b981!important;-webkit-text-fill-color:#10b981!important}html body header button#topUpload#topUpload.btn.upload.upload:hover,html body header button#topUpload#topUpload.btn.upload.upload:focus,html body header button#topUpload#topUpload.btn.upload.upload:focus-visible,html body header button#topUpload#topUpload.btn.upload.upload:active{background:rgba(16,185,129,.18)!important;background-image:none!important;border-color:rgba(16,185,129,.44)!important;color:#10b981!important;-webkit-text-fill-color:#10b981!important;box-shadow:none!important;outline:0!important}@media (max-width:800px){html body header button#topUpload#topUpload.btn.upload.upload{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:0!important}}}</style>
 
+<script src="/jgs-avif.js"></script>
+<script src="/jgs-site-banner.js" defer></script>
+<script src="/jgs-modal-esc.js" defer></script>
 </body>
 </html>
