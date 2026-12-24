@@ -4776,6 +4776,7 @@ html body .modal-overlay .modal-box:not(#toast):not(#toast *),html body .editor-
             <button data-tab="tabRequests"><i class="fa-solid fa-id-badge" aria-hidden="true"></i> Name Requests</button>
             <button data-tab="tabMessages"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Messages</button>
             <button data-tab="tabSettings"><i class="fa-solid fa-gear" aria-hidden="true"></i> Settings</button>
+            <button data-tab="tabOta"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> OTA Update</button>
             <button data-tab="tabDatabaseLogs"><i class="fa-solid fa-database" aria-hidden="true"></i> Database Logs</button>
         </div>
     <div class="admin-sidebar-foot"><span class="admin-sidebar-foot-dot"></span><span>Administrator access</span></div>
@@ -5284,6 +5285,18 @@ html body .modal-overlay .modal-box:not(#toast):not(#toast *),html body .editor-
                     <div id="resetAllStatus" style="font-size:13px;margin-top:6px;color:rgba(255,255,255,0.4);"></div>
                 </div>
             </div>
+        </div>
+
+        <div id="tabOta" class="tab-panel">
+            <h2>Store app update</h2>
+            <p id="otaStatus" role="status">Loading…</p>
+            <p><label>Version<br><input id="otaVersion" maxlength="20" placeholder="27"></label></p>
+            <p><label>Title (blank = default)<br><input id="otaTitle" maxlength="80"></label></p>
+            <p><label>Description (blank = default)<br><textarea id="otaDescription" maxlength="1000" rows="4"></textarea></label></p>
+            <p><label>Update ZIP<br><input id="otaZip" type="file" accept=".zip"></label></p>
+            <p><label>Card picture (PNG or JPG)<br><input id="otaImage" type="file" accept="image/png,image/jpeg"></label></p>
+            <p><label><input id="otaReset" type="checkbox"> Use the default picture</label></p>
+            <button type="button" id="otaSave">Deploy</button>
         </div>
 
         <div id="tabDatabaseLogs" class="tab-panel">
@@ -12889,5 +12902,34 @@ html body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) :is(.card,.upload-app-car
 <script src="/jgs-avif.js"></script>
 <script src="/jgs-site-banner.js" defer></script>
 <script src="/jgs-modal-esc.js" defer></script>
+<script>
+(function () {
+    const el = id => document.getElementById(id);
+    async function load() {
+        try {
+            const o = await apiFetch('/api/ota', { cache: 'no-store' });
+            el('otaVersion').value = o.version; el('otaTitle').value = o.title; el('otaDescription').value = o.description;
+            el('otaStatus').textContent = o.has_zip ? `Live version: ${o.version}` : 'No update deployed yet.';
+        } catch (e) { el('otaStatus').textContent = e.message; }
+    }
+    el('otaSave').addEventListener('click', async () => {
+        const f = new FormData();
+        f.append('version', el('otaVersion').value); f.append('title', el('otaTitle').value); f.append('description', el('otaDescription').value);
+        if (el('otaZip').files[0]) f.append('zip', el('otaZip').files[0]);
+        if (el('otaImage').files[0]) f.append('image', el('otaImage').files[0]);
+        if (el('otaReset').checked) f.append('reset_image', '1');
+        el('otaSave').disabled = true; el('otaStatus').textContent = 'Uploading…';
+        try {
+            const r = await fetch(API_BASE + '/api/admin/ota', { method: 'POST', headers: getAuthHeaders(), body: f });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+            el('otaZip').value = ''; el('otaImage').value = ''; el('otaReset').checked = false;
+            await load();
+        } catch (e) { el('otaStatus').textContent = e.message; }
+        el('otaSave').disabled = false;
+    });
+    document.querySelector('[data-tab="tabOta"]').addEventListener('click', load);
+})();
+</script>
 </body>
 </html>
