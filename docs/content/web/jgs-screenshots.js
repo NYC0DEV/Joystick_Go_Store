@@ -6,7 +6,6 @@
     var s = document.createElement("style");
     s.id = CSS_ID;
     s.textContent = `
-.jgs-grip{position:absolute;left:7px;bottom:7px;z-index:3;width:30px;height:30px;border:0;border-radius:8px;background:rgba(3,4,11,.78);color:#fff;cursor:grab;touch-action:none}
 .jgs-shot-manager{width:100%;margin:0;text-align:left}
 .jgs-shot-heading{display:flex;align-items:center;gap:8px;margin:0 0 9px;color:#eeeefe;font-size:13px;font-weight:800;line-height:1.2}
 .jgs-shot-heading i{color:#a78bfa;font-size:14px}
@@ -267,7 +266,7 @@
         img.className = "jgs-shot-thumb";
         img.src = item.url;
         img.alt = "Screenshot " + (idx + 1);
-        img.addEventListener("click", function () { openLightbox(idx); });
+        img.addEventListener("click", function () { if (readOnly) openLightbox(idx); });
         tile.append(img);
         if (!readOnly) {
           var rm = el("button", "jgs-badge jgs-badge-trash");
@@ -277,12 +276,12 @@
           rm.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
           rm.addEventListener("click", function (e) { e.stopPropagation(); removeAt(idx); });
           tile.append(rm);
-          var grip = el("button", "jgs-grip", "⠇"); grip.type = "button"; grip.title = "Drag to reorder"; grip.setAttribute("aria-label", "Reorder screenshot " + (idx + 1) + " (arrow keys)"); tile.dataset.i = idx;
-          grip.addEventListener("pointerdown", function (e) { e.preventDefault(); grip.setPointerCapture(e.pointerId); tile.style.opacity = ".5"; });
-          grip.addEventListener("pointerup", function (e) { tile.style.opacity = ""; var t = document.elementFromPoint(e.clientX, e.clientY); t = t && t.closest(".jgs-shot-tile"); if (t && t !== tile && row.contains(t)) move(idx, Number(t.dataset.i) - idx); });
-          grip.addEventListener("pointercancel", function () { tile.style.opacity = ""; });
-          grip.addEventListener("keydown", function (e) { var d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (d) { e.preventDefault(); move(idx, d); } });
-          tile.append(grip);
+          tile.tabIndex = 0; tile.dataset.i = idx; img.draggable = false; var sx, sy, moved = false;
+          tile.addEventListener("pointerdown", function (e) { if (e.target.closest("button")) return; sx = e.clientX; sy = e.clientY; moved = false; tile.setPointerCapture(e.pointerId); });
+          tile.addEventListener("pointermove", function (e) { if (sx === undefined) return; var dx = e.clientX - sx, dy = e.clientY - sy; if (!moved && Math.hypot(dx, dy) < 8) return; moved = true; tile.style.transform = "translate(" + dx + "px," + dy + "px)"; tile.style.zIndex = 9; tile.style.opacity = ".85"; });
+          var drop = function (e) { if (sx === undefined) return; sx = undefined; tile.style.transform = tile.style.zIndex = tile.style.opacity = ""; if (!moved) { if (e.type === "pointerup") openLightbox(idx); return; } var to = document.elementsFromPoint(e.clientX, e.clientY).map(function (n) { return n.closest(".jgs-shot-tile"); }).find(function (n) { return n && n !== tile && row.contains(n); }); if (to && e.type === "pointerup") move(idx, Number(to.dataset.i) - idx); };
+          tile.addEventListener("pointerup", drop); tile.addEventListener("pointercancel", drop);
+          tile.addEventListener("keydown", function (e) { if (e.target !== tile) return; var d = /Arrow(Left|Up)/.test(e.key) ? -1 : /Arrow(Right|Down)/.test(e.key) ? 1 : 0; if (d) { e.preventDefault(); move(idx, d); } else if (e.key === "Enter") openLightbox(idx); });
         }
         row.appendChild(tile);
       });
