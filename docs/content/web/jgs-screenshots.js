@@ -9,7 +9,19 @@
 .jgs-shot-manager{width:100%;margin:0;text-align:left}
 .jgs-shot-heading{display:flex;align-items:center;gap:8px;margin:0 0 9px;color:#eeeefe;font-size:13px;font-weight:800;line-height:1.2}
 .jgs-shot-heading i{color:#a78bfa;font-size:14px}
-.jgs-shot-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;width:100%}
+.jgs-shot-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.jgs-shot-row>:first-child{grid-column:1/-1;aspect-ratio:16/9}
+.jgs-shot-tile{touch-action:none;cursor:grab}
+.jgs-shot-add-tile .jgs-shot-add-plus{opacity:.55;transform:scale(1.4)}
+.jgs-shot-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.jgs-shot-btns button,.jgs-pv-foot button{flex:1;min-height:42px;border-radius:10px;border:1px solid #393b56;background:#1b1e35;color:#fff;font-weight:700;cursor:pointer}
+.jgs-pv-wrap{position:fixed;inset:0;z-index:13000;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(3,4,11,.84)}
+.jgs-pv{display:flex;flex-direction:column;width:min(560px,100%);padding:18px 18px 0;background:#111426;border:1px solid #393b56;border-radius:18px;color:#fff;box-sizing:border-box;text-align:left}
+.jgs-pv-top{display:flex;gap:14px;align-items:center}
+.jgs-pv-top img{width:96px;height:96px;border-radius:18px;object-fit:cover}
+.jgs-pv>p{white-space:pre-wrap;overflow-wrap:anywhere}
+.jgs-pv>img{width:100%;border-radius:12px;margin-bottom:10px}
+.jgs-pv-foot{margin:auto -18px 0;padding:10px 18px;display:flex}
 .jgs-shot-row:empty{display:none}
 .jgs-shot-tile,.jgs-shot-add-tile{position:relative;box-sizing:border-box;aspect-ratio:4/3;min-width:0;border-radius:14px;overflow:hidden}
 .jgs-shot-tile{border:1px solid rgba(167,139,250,.3);background:#0b0e20;box-shadow:0 6px 18px rgba(0,0,0,.28)}
@@ -21,7 +33,6 @@
 .jgs-shot-add-tile:hover{border-color:rgba(167,139,250,.75);background:rgba(124,58,237,.08)}
 .jgs-shot-add-tile:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
 .jgs-shot-add-plus{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid rgba(167,139,250,.5);background:rgba(124,58,237,.2);color:#e9e3ff;font-size:18px}
-@media(max-width:520px){.jgs-shot-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 .jgs-shot-crop{position:fixed;inset:0;z-index:14000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(3,4,11,.84);backdrop-filter:blur(9px)}
 .jgs-shot-crop.open{display:flex}
 .jgs-shot-crop-card{width:min(510px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;padding:20px;border:1px solid rgba(167,139,250,.26);border-radius:18px;background:rgba(17,20,38,.98);box-shadow:0 30px 80px rgba(0,0,0,.6)}
@@ -206,7 +217,38 @@
     fileInput.multiple = true;
     fileInput.style.display = "none";
     fileInput.className = "jgs-native-hidden";
-    manager.append(heading, row, fileInput);
+    var btns = el("div", "jgs-shot-btns");
+    var addBtn = el("button", "", "Add screenshot");
+    var pvBtn = el("button", "", "Preview app page");
+    addBtn.type = pvBtn.type = "button";
+    addBtn.addEventListener("click", function () { pickFiles(); });
+    pvBtn.addEventListener("click", preview);
+    if (!readOnly) btns.append(addBtn);
+    btns.append(pvBtn);
+    manager.append(heading, row, btns, fileInput);
+    function preview() {
+      var scope = mount.closest("form,.editor-dialog") || document;
+      var val = function (sel) { var n = scope.querySelector(sel); return n ? n.value.trim() : ""; };
+      var wrap = el("div", "jgs-pv-wrap"), card = el("div", "jgs-pv"), top = el("div", "jgs-pv-top"), head = el("div");
+      var art = scope.querySelector("#customPreview,#editImagePreview");
+      if (art && art.getAttribute("src")) { var icon = el("img"); icon.src = art.src; icon.alt = ""; top.append(icon); }
+      head.append(el("h2", "", val('input[maxlength="15"]') || "Untitled app"), el("span", "version-badge", "v" + (val('input[maxlength="10"]') || "1.0")), el("p", "", val("select")));
+      top.append(head);
+      card.append(top, el("p", "", val("textarea") || "No description yet."));
+      items.forEach(function (x) { var im = el("img"); im.src = x.url; im.alt = "Screenshot"; card.append(im); });
+      var foot = el("div", "jgs-pv-foot"), close = el("button", "", "Close preview");
+      close.type = "button";
+      close.addEventListener("click", function () { wrap.remove(); });
+      foot.append(close); card.append(foot); wrap.append(card); document.body.appendChild(wrap);
+    }
+    var drag = null, dragged = false;
+    window.addEventListener("pointerup", function (e) {
+      if (!drag) return;
+      var hit = document.elementFromPoint(e.clientX, e.clientY), t = hit && hit.closest(".jgs-shot-tile");
+      var from = drag.i; dragged = Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 10; drag = null;
+      if (dragged && t && row.contains(t)) move(from, Array.prototype.indexOf.call(row.children, t));
+    });
+    window.addEventListener("pointercancel", function () { drag = null; });
     mount.appendChild(manager);
 
     var crop = el("div", "jgs-shot-crop");
@@ -266,7 +308,9 @@
         img.className = "jgs-shot-thumb";
         img.src = item.url;
         img.alt = "Screenshot " + (idx + 1);
-        img.addEventListener("click", function () { openLightbox(idx); });
+        img.draggable = false;
+        img.addEventListener("click", function () { if (!dragged) openLightbox(idx); dragged = false; });
+        if (!readOnly) img.addEventListener("pointerdown", function (e) { dragged = false; drag = { i: idx, x: e.clientX, y: e.clientY }; });
         tile.append(img);
         if (!readOnly) {
           var rm = el("button", "jgs-badge jgs-badge-trash");
@@ -288,10 +332,11 @@
       heading.style.display = readOnly && !items.length ? "none" : "";
       if (addTile.parentNode === row && (items.length >= limit || limit <= 0)) addTile.remove();
     }
-    function move(idx, dir) {
-      var j = idx + dir;
-      if (j < 0 || j >= items.length) return;
-      var tmp = items[idx]; items[idx] = items[j]; items[j] = tmp;
+    function move(from, to) {
+      if (from === to || to < 0 || to >= items.length) return;
+      var before = items.slice();
+      items.splice(to, 0, items.splice(from, 1)[0]);
+      render();
       if (mode === "local") { render(); return; }
       var ids = items.map(function (x) { return x.id; });
       fetch(API + "/api/screenshots/" + kind + "/" + ownerId + "/order", {
@@ -300,7 +345,7 @@
         body: JSON.stringify({ ids: ids })
       }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Could not reorder screenshots."); return d; }); })
         .then(function (d) { if (d.screenshots) items = d.screenshots.map(function (x) { return { id: x.id, url: x.url }; }); render(); })
-        .catch(function (e) { var tmp2 = items[j]; items[j] = items[idx]; items[idx] = tmp2; render(); alert(e.message || "Could not reorder screenshots."); });
+        .catch(function (e) { items = before; render(); alert(e.message || "Could not reorder screenshots."); });
     }
     function removeAt(idx) {
       var item = items[idx];
