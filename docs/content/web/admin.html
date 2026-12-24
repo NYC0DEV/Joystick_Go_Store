@@ -4569,6 +4569,28 @@ html body .overlay > *,html body .modal-overlay > *,html body .editor-overlay > 
 html body .modal-overlay .modal-box:not(#toast):not(#toast *),html body .editor-overlay .editor-dialog:not(#toast):not(#toast *){width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important}
 }
 </style>
+<style>
+html:not(.jgs-admin-auth-ready) body> :not(#adminPasskeyEntryOverlay){visibility:hidden!important}
+#adminPasskeyEntryOverlay{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:24px;background:rgba(5,6,18,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#adminPasskeyEntryOverlay[hidden]{display:none!important}
+#adminPasskeyEntryOverlay .entry-card{width:min(100%,440px);padding:30px 28px;border:1px solid rgba(167,139,250,.28);border-radius:24px;background:linear-gradient(155deg,rgba(27,25,56,.98),rgba(13,15,34,.99));box-shadow:0 28px 90px rgba(0,0,0,.58);text-align:center;color:#f8f7ff}
+#adminPasskeyEntryOverlay .entry-icon{width:62px;height:62px;margin:0 auto 18px;display:grid;place-items:center;border:1px solid rgba(167,139,250,.38);border-radius:19px;background:rgba(124,58,237,.2);color:#c4b5fd;font-size:27px}
+#adminPasskeyEntryOverlay h2{margin:0 0 9px;font-size:22px;font-weight:850;letter-spacing:-.03em}
+#adminPasskeyEntryOverlay p{margin:0 auto 20px;max-width:340px;color:#b9bad1;font-size:13px;line-height:1.65}
+#adminPasskeyEntryOverlay .entry-actions{display:grid;gap:9px}
+#adminPasskeyEntryOverlay button{min-height:46px;border-radius:12px;font-weight:800;cursor:pointer}
+#adminPasskeyEntryOverlay #adminEntryPasskeyBtn{border:1px solid rgba(167,139,250,.5);background:linear-gradient(100deg,#7c3aed,#5b5de6);color:#fff}
+#adminPasskeyEntryOverlay #adminEntryPasskeyBtn:disabled{opacity:.6;cursor:wait}
+#adminPasskeyEntryOverlay #adminEntrySignOutBtn{border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.04);color:#c6c6d8}
+#adminPasskeyEntryOverlay #adminEntryPasskeyStatus{min-height:18px;margin-top:13px;color:#fca5a5;font-size:12px;line-height:1.5}
+#adminPasskeySettingsGroup #adminPasskeyToggle{appearance:none!important;-webkit-appearance:none!important;position:relative!important;display:inline-block!important;flex:0 0 48px!important;width:48px!important;min-width:48px!important;height:28px!important;margin:0!important;padding:0!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:999px!important;background:#35364c!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.32)!important;cursor:pointer!important;transition:background .18s ease,border-color .18s ease!important}
+#adminPasskeySettingsGroup #adminPasskeyToggle::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#f4f3ff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .18s ease}
+#adminPasskeySettingsGroup #adminPasskeyToggle:checked{background:#16a36a!important;border-color:#31c48d!important}
+#adminPasskeySettingsGroup #adminPasskeyToggle:checked::before{transform:translateX(20px)}
+#adminPasskeySettingsGroup #adminPasskeyToggle:focus-visible{outline:3px solid rgba(167,139,250,.55)!important;outline-offset:3px!important}
+#adminPasskeySettingsGroup #adminPasskeyToggle:disabled{opacity:.55!important;cursor:wait!important}
+@media(max-width:520px){#adminPasskeyEntryOverlay{padding:16px}#adminPasskeyEntryOverlay .entry-card{padding:26px 20px;border-radius:20px}}
+</style>
 </head>
 <body>
 <header class="topline" aria-label="Joystick Go Store navigation">
@@ -4595,6 +4617,19 @@ html body .modal-overlay .modal-box:not(#toast):not(#toast *),html body .editor-
 </div>
 </div>
 </header>
+
+<div id="adminPasskeyEntryOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="adminEntryPasskeyTitle" aria-describedby="adminEntryPasskeyDescription">
+    <div class="entry-card">
+        <div class="entry-icon" aria-hidden="true"><i class="fa-solid fa-fingerprint"></i></div>
+        <h2 id="adminEntryPasskeyTitle">Verify your passkey</h2>
+        <p id="adminEntryPasskeyDescription">Extra administrator security is enabled. Use your registered device passkey to open the Admin Panel.</p>
+        <div class="entry-actions">
+            <button type="button" id="adminEntryPasskeyBtn"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> Continue with passkey</button>
+            <button type="button" id="adminEntrySignOutBtn">Sign out and return to store</button>
+        </div>
+        <div id="adminEntryPasskeyStatus" role="status" aria-live="polite"></div>
+    </div>
+</div>
 
     <div id="toast" class="toast"></div>
 
@@ -5221,10 +5256,10 @@ html body .modal-overlay .modal-box:not(#toast):not(#toast *),html body .editor-
 
             <div class="settings-group" id="adminPasskeySettingsGroup">
                 <div style="font-weight:700;font-size:14px;color:#ddd;margin-bottom:8px;">🔐 Admin Passkey Security</div>
-                <div style="font-size:12px;color:rgba(255,255,255,.48);line-height:1.6;margin-bottom:12px;">Register a device passkey, then enable it to require passkey verification at admin sign-in.</div>
+                <div style="font-size:12px;color:rgba(255,255,255,.48);line-height:1.6;margin-bottom:12px;">Register a device passkey, then enable the switch to require verification whenever an administrator opens the Admin Panel. This switch controls Admin Panel entry only; regular account sign-in settings stay separate.</div>
                 <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap;">
-                    <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:#ddd;cursor:pointer;">
-                        <input type="checkbox" id="adminPasskeyToggle" /> Require passkey at admin login
+                    <label class="admin-passkey-switch" style="display:flex;align-items:center;gap:12px;font-size:13px;color:#ddd;cursor:pointer;">
+                        <input type="checkbox" id="adminPasskeyToggle" role="switch" aria-label="Require passkey when entering Admin Panel" /> <span>Require passkey when entering Admin Panel</span>
                     </label>
                     <span id="adminPasskeyCount" style="font-size:12px;color:rgba(255,255,255,.4);">0 passkeys registered</span>
                 </div>
@@ -5256,9 +5291,15 @@ html body .modal-overlay .modal-box:not(#toast):not(#toast *),html body .editor-
                     </div>
                     <button id="deleteAllUsersBtn" class="btn btn-danger-hidden">🗑 Delete All Non-Admin Users</button>
                 </div>
-                <div>
-                    <div style="font-size:13px;color:rgba(255,255,255,0.4);margin-bottom:6px;">🔄 Store and Submission IDs</div>
-                    <div style="font-size:11px;color:rgba(255,255,255,0.35);line-height:1.6;margin-bottom:8px;">Cloudflare D1 does not allow resetting SQLite auto-increment counters while existing records are kept. Existing store and submission IDs are preserved; new records continue with the next available ID.</div>
+                <div style="margin-top:4px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.07);">
+                    <div style="font-size:13px;color:rgba(255,255,255,0.72);margin-bottom:6px;">🔄 Reset Store Group IDs to 1</div>
+                    <div style="font-size:11px;color:rgba(255,255,255,0.48);line-height:1.6;margin-bottom:8px;">Renumbers published Store Groups consecutively starting at ID 1. Existing versions, submission links, screenshots and download records stay connected. Submission IDs and user IDs are not changed.</div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="resetStoreGroupIdsCheckbox" />
+                        <label for="resetStoreGroupIdsCheckbox">I understand Store Group IDs and their direct links will change</label>
+                    </div>
+                    <button id="resetStoreGroupIdsBtn" class="btn btn-danger-hidden" type="button">🔄 Reset Store Group IDs to 1</button>
+                    <div id="resetStoreGroupIdsStatus" role="status" aria-live="polite" style="font-size:12px;margin-top:7px;color:rgba(255,255,255,0.45);"></div>
                 </div>
                 
                 <div style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,70,70,0.08);margin-bottom:16px;">
@@ -5626,6 +5667,89 @@ document.addEventListener('visibilitychange', function () {
     if (document.hidden)
         saveAdminStateToSession();
 });
+let pendingAdminPasskeyUser = null;
+let adminWorkspaceStarted = false;
+async function continueAdminWorkspace(adminUser) {
+    if (adminWorkspaceStarted) return;
+    adminWorkspaceStarted = true;
+    document.documentElement.classList.add('jgs-admin-auth-ready');
+    const overlay = $('adminPasskeyEntryOverlay');
+    if (overlay) overlay.hidden = true;
+    localStorage.setItem('jgs_current_user', JSON.stringify(adminUser));
+    const restored = restoreAdminStateFromSession();
+    if (restored && users.length > 0) {
+        renderStats();
+        refreshCurrentTab();
+        await loadAdminData(adminUser);
+        renderStats();
+        refreshCurrentTab();
+    }
+    else {
+        await loadAdminData(adminUser);
+    }
+    await focusAdminSubmissionFromLocation();
+    await focusAdminMessageFromLocation();
+    startAdminPolling();
+}
+function showAdminPasskeyEntry() {
+    document.documentElement.classList.remove('jgs-admin-auth-ready');
+    const overlay = $('adminPasskeyEntryOverlay');
+    if (overlay) overlay.hidden = false;
+    const status = $('adminEntryPasskeyStatus');
+    if (status) status.textContent = '';
+}
+async function beginAdminPasskeyEntry() {
+    const button = $('adminEntryPasskeyBtn');
+    const status = $('adminEntryPasskeyStatus');
+    if (!window.isSecureContext || !navigator.credentials || typeof navigator.credentials.get !== 'function') {
+        if (status) status.textContent = 'Passkey verification requires a supported browser on HTTPS.';
+        return;
+    }
+    if (!pendingAdminPasskeyUser) {
+        if (status) status.textContent = 'Administrator session could not be restored. Sign in again.';
+        return;
+    }
+    if (button) button.disabled = true;
+    if (status) status.textContent = 'Waiting for your device passkey…';
+    try {
+        const options = await apiFetch('/api/admin/passkey/entry/options', { method: 'POST', body: JSON.stringify({}) });
+        const credential = await navigator.credentials.get({ publicKey: {
+            challenge: passkeyBase64UrlToBuffer(options.challenge),
+            rpId: options.rpId,
+            timeout: Number(options.timeout || 90000),
+            userVerification: options.userVerification || 'required',
+            allowCredentials: (options.allowCredentials || []).map(item => ({
+                type: 'public-key',
+                id: passkeyBase64UrlToBuffer(item.id),
+                transports: Array.isArray(item.transports) ? item.transports : undefined
+            }))
+        } });
+        if (!credential) throw new Error('No passkey was selected.');
+        const payload = {
+            id: credential.id,
+            rawId: passkeyBufferToBase64Url(credential.rawId),
+            type: credential.type,
+            response: {
+                authenticatorData: passkeyBufferToBase64Url(credential.response.authenticatorData),
+                clientDataJSON: passkeyBufferToBase64Url(credential.response.clientDataJSON),
+                signature: passkeyBufferToBase64Url(credential.response.signature),
+                userHandle: credential.response.userHandle ? passkeyBufferToBase64Url(credential.response.userHandle) : null
+            }
+        };
+        await apiFetch('/api/admin/passkey/entry/verify', { method: 'POST', body: JSON.stringify({ challenge: options.challenge, credential: payload }) });
+        if (status) status.textContent = '';
+        await continueAdminWorkspace(pendingAdminPasskeyUser);
+    }
+    catch (error) {
+        const message = error && error.name === 'NotAllowedError'
+            ? 'Passkey verification was cancelled. Try again.'
+            : (error.message || 'Passkey verification failed. Try again.');
+        if (status) status.textContent = message;
+    }
+    finally {
+        if (button) button.disabled = false;
+    }
+}
 (async function authGuard() {
     try {
         const token = getToken();
@@ -5634,30 +5758,31 @@ document.addEventListener('visibilitychange', function () {
             return;
         }
         const user = await apiFetch('/api/user');
-        if (!user.user || user.user.username !== ADMIN_NAME) {
+        if (!user.user || Number(user.user.is_admin) !== 1) {
             window.location.replace('/');
             return;
         }
-        localStorage.setItem('jgs_current_user', JSON.stringify(user.user));
-        const restored = restoreAdminStateFromSession();
-        if (restored && users.length > 0) {
-            renderStats();
-            refreshCurrentTab();
-            await loadAdminData(user.user);
-            renderStats();
-            refreshCurrentTab();
+        pendingAdminPasskeyUser = user.user;
+        const settings = await apiFetch('/api/admin/passkey/settings');
+        if (settings && settings.enabled) {
+            showAdminPasskeyEntry();
+            return;
         }
-        else {
-            await loadAdminData(user.user);
-        }
-        await focusAdminSubmissionFromLocation();
-        await focusAdminMessageFromLocation();
-        startAdminPolling();
+        await continueAdminWorkspace(user.user);
     }
     catch (e) {
         window.location.replace('/');
     }
 })();
+const adminEntryPasskeyBtn = $('adminEntryPasskeyBtn');
+if (adminEntryPasskeyBtn) adminEntryPasskeyBtn.addEventListener('click', beginAdminPasskeyEntry);
+const adminEntrySignOutBtn = $('adminEntrySignOutBtn');
+if (adminEntrySignOutBtn) adminEntrySignOutBtn.addEventListener('click', function () {
+    try { localStorage.removeItem('jgs_token'); } catch (_) { }
+    try { sessionStorage.removeItem('jgs_session_token'); } catch (_) { }
+    try { localStorage.removeItem('jgs_current_user'); } catch (_) { }
+    window.location.replace('/');
+});
 function startAdminPolling() {
     stopAdminPolling();
     if (!isAdminTabVisible)
@@ -5806,7 +5931,7 @@ async function loadAdminPasskeySettings() {
             count.textContent = `${Number(data.passkeyCount || 0)} passkey${Number(data.passkeyCount || 0) === 1 ? '' : 's'} registered`;
         const status = $('adminPasskeyStatus');
         if (status) {
-            status.textContent = data.enabled ? 'Passkey verification is enabled for admin sign-in.' : (data.passkeyCount ? 'Passkeys are registered. Enable the switch to require one at admin sign-in.' : 'No passkey registered yet. Register this device before enabling this setting.');
+            status.textContent = data.enabled ? 'Passkey verification is required whenever this administrator opens the Admin Panel.' : (data.passkeyCount ? 'Passkeys are registered. Enable the switch to require one whenever this administrator opens the Admin Panel.' : 'No passkey registered yet. Register this device before enabling this setting.');
             status.style.color = data.enabled ? 'rgba(80,220,160,.85)' : 'rgba(255,255,255,.48)';
         }
     }
@@ -5877,6 +6002,14 @@ async function saveAdminPasskeySetting() {
         await apiFetch('/api/admin/passkey/settings', { method: 'PUT', body: JSON.stringify({ enabled }) });
         showToast(enabled ? 'Passkey verification enabled.' : 'Passkey verification disabled.', 'success');
         await loadAdminPasskeySettings();
+        if (enabled) {
+            if (!pendingAdminPasskeyUser) {
+                try { pendingAdminPasskeyUser = JSON.parse(localStorage.getItem('jgs_current_user') || 'null'); } catch (_) { }
+            }
+            adminWorkspaceStarted = false;
+            showAdminPasskeyEntry();
+            await beginAdminPasskeyEntry();
+        }
     }
     catch (error) {
         if (status)
@@ -10476,6 +10609,27 @@ async function resetAllUserIds() {
             button.disabled = false;
     }
 }
+async function resetStoreGroupIds() {
+    const statusEl = $('resetStoreGroupIdsStatus');
+    const button = $('resetStoreGroupIdsBtn');
+    if (!confirm('Reset all Store Group IDs so the first group is ID 1? All published Store Group IDs and their direct links will be renumbered. Versions, screenshots and download records will remain connected. Submission IDs and user IDs will not change.')) return;
+    if (button) button.disabled = true;
+    if (statusEl) statusEl.textContent = 'Renumbering Store Groups and preserving linked data…';
+    try {
+        const result = await apiFetch('/api/admin/reset-store-ids', { method: 'POST', body: '{}' });
+        await loadAdminData();
+        if (statusEl) statusEl.textContent = result.message || `Reset complete. ${Number(result.groupsRenumbered || 0)} Store Group(s) now start at ID 1.`;
+        showToast('Store Group IDs have been reset to start at 1.', 'success');
+        refreshCurrentTab();
+    }
+    catch (error) {
+        if (statusEl) statusEl.textContent = 'Reset failed: ' + (error.message || 'Unknown error');
+        showToast('Store Group ID reset failed: ' + (error.message || 'Unknown error'), 'error');
+    }
+    finally {
+        if (button) button.disabled = false;
+    }
+}
 async function resetAllData() {
     if (!confirmDangerousAction('Reset All Data', 'This permanently deletes all non-admin accounts, all store games, and all submissions. NYC0DEV is preserved and assigned User ID 1. Existing store and submission record IDs are not reset.')) {
         return;
@@ -10578,6 +10732,19 @@ if (resetUserIdsBtn) {
         if (!resetUserIdsCheckbox || !resetUserIdsCheckbox.checked)
             return;
         resetAllUserIds();
+    });
+}
+const resetStoreGroupIdsCheckbox = $('resetStoreGroupIdsCheckbox');
+const resetStoreGroupIdsBtn = $('resetStoreGroupIdsBtn');
+if (resetStoreGroupIdsCheckbox) {
+    resetStoreGroupIdsCheckbox.addEventListener('change', function () {
+        if (resetStoreGroupIdsBtn) resetStoreGroupIdsBtn.classList.toggle('enabled', this.checked);
+    });
+}
+if (resetStoreGroupIdsBtn) {
+    resetStoreGroupIdsBtn.addEventListener('click', function () {
+        if (!resetStoreGroupIdsCheckbox || !resetStoreGroupIdsCheckbox.checked) return;
+        resetStoreGroupIds();
     });
 }
 const resetAllCheckbox = $('resetAllCheckbox');
