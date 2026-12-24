@@ -4323,7 +4323,7 @@ html body .modal-overlay .modal-box:not(#toast):not(#toast *),html body .editor-
         const details = `<details class="upload-extra"><summary>Current version details <span>v${escapeHtml(s.version || "1.0")} · ${escapeHtml(status.label)}</span></summary><div class="upload-detail-grid"><div class="upload-detail"><span class="jgs-field-label">Current version status</span><div>${versionStatus(s)}</div></div><div class="upload-detail"><span class="jgs-field-label">Submitted</span><div>${escapeHtml(formatDate(s.created_at || s.updated_at))}</div></div><div class="upload-detail upload-detail-zip"><span class="jgs-field-label">ZIP file</span><div class="zip-filename-row"><span class="zip-filename" title="${escapeHtml(s.file_name || "Not available")}">${escapeHtml(s.file_name || "Not available")}</span><span class="zip-file-size">· ${escapeHtml(formatBytes(s.file_size))}</span></div></div><div class="upload-detail"><span class="jgs-field-label">Install folder</span><div>${escapeHtml(s.install_folder || "Not specified")}</div></div><div class="upload-detail"><span class="jgs-field-label">Binary path</span><div>${escapeHtml(s.binary_path || "Not specified")}</div></div><div class="upload-detail"><span class="jgs-field-label">Source link</span><div>${safeSource ? `<a href="${escapeHtml(safeSource)}" target="_blank" rel="noopener noreferrer">Open source</a>` : "Not provided"}</div></div></div>${desc ? `<p class="upload-description" style="display:block;-webkit-line-clamp:unset;margin-top:12px">${escapeHtml(desc)}</p>` : ""}</details>`;
         const previewAction = `<button class="btn" type="button" data-preview-app="${escapeHtml(id)}"><i class="fa-solid fa-eye" aria-hidden="true"></i> Preview</button>`;
         const desktopActions = `${previewAction}${viewStore}${editAction}${deleteAction}${versionsAction}${`<button class="btn" type="button" data-download-main="${escapeHtml(id)}" data-store-id="${escapeHtml(downloadStoreId)}"><i class="fa-solid fa-download" aria-hidden="true"></i> ${escapeHtml(downloadButtonLabel(group))}</button>`}`;
-        const mobileActions = `${previewAction}${viewStore}${download}<div class="upload-more upload-more-inline"><div class="upload-more-menu">${editAction}${deleteAction}${versionsAction}</div></div>`;
+        const mobileActions = `${viewStore}${download}${editAction}<details class="jgs-dots"><summary class="btn" aria-label="More options"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></summary><div>${previewAction}${versionsAction}${deleteAction}</div></details>`;
         return `<article class="upload-app-card" data-card-key="${escapeHtml(id)}" data-submission-ids="${escapeHtml(submissionIds)}"><span class="card-version-badge" title="Current version">v${escapeHtml(s.version || "1.0")}</span><div class="upload-app-head"><div class="upload-thumb"><img src="${escapeHtml(image || DEFAULT_ARTWORK)}" alt="${escapeHtml(title)}" width="154" height="115" loading="lazy" decoding="async" onerror="jgArt(this)"></div><div class="upload-app-copy"><div class="upload-title-row"><h3>${escapeHtml(title)}</h3><span class="upload-status ${status.key}">${status.icon} ${escapeHtml(status.label)}</span></div><div class="upload-meta"><span>${escapeHtml(s.category || "Game")}</span><span class="dot">•</span>${authorMeta}<span>${escapeHtml(formatDate(s.created_at || s.updated_at))}</span><span class="dot">•</span><span>${escapeHtml(formatBytes(s.file_size))}</span></div>${desc ? `<p class="upload-description">${escapeHtml(desc)}</p>` : ""}</div></div><div class="upload-actions upload-actions-desktop">${desktopActions}</div><div class="upload-actions upload-actions-mobile">${mobileActions}</div>${details}</article>`;
     }
     document.addEventListener("click", function (e) {
@@ -8138,5 +8138,20 @@ html body:not(#z1):not(#jgsR9) :is(.card-version-badge,.version-group-badge,.siz
 html body #grid.grid,html body #section-store .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;gap:12px!important}
 @media (max-width:700px){html body #grid.grid,html body #section-store .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:10px!important}}
 </style>
-<script src="https://joystick-store-proxy.joystick-go-store.workers.dev/assets/jgs-translate.js"></script></body>
+<style id="jgs-window-parity">
+/* bottom bars stay filled while scrolling */
+html body :is(.overlay-actions,.crop-actions,.editor-actions,.jgsp-foot,.notifications-footer){position:sticky!important;bottom:0!important;z-index:6;background:#11142a!important;box-shadow:0 48px 0 #11142a!important;padding-top:12px!important;padding-bottom:12px!important}
+/* one close button everywhere */
+html body :is(.editor-close,.jgsp-x,.overlay-card .close){display:grid!important;place-items:center;width:38px!important;height:38px!important;min-width:38px;padding:0!important;border:1px solid #353750!important;border-radius:11px!important;background:#1b1e35!important;color:#fff!important}
+/* artwork and screenshots: matching boxes */
+html body .edit-media-pair{align-items:stretch!important}
+html body .edit-media-col{display:flex;flex-direction:column;min-width:0}
+html body .edit-media-col>[id="editScreenshots"],html body #editScreenshots .jgs-shot-manager{display:flex;flex-direction:column;flex:1}
+html body .jgs-shot-row{display:flex!important;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start;gap:10px;flex:1;min-height:180px;box-sizing:border-box;padding:13px;border:1px solid #353750;border-radius:14px}
+html body .jgs-shot-row>*{width:118px!important;height:88px!important;flex:0 0 118px}
+html body .jgs-shot-heading{margin:0 0 8px!important}
+.jgs-dots{position:relative}.jgs-dots summary{list-style:none;cursor:pointer;min-width:42px;justify-content:center}.jgs-dots summary::-webkit-details-marker{display:none}
+.jgs-dots>div{position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;display:grid;gap:6px;min-width:180px;padding:8px;border:1px solid #353750;border-radius:12px;background:#11142a}
+</style>
+</body>
 </html>
